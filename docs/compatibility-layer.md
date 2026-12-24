@@ -2,7 +2,7 @@
 
 Freak Fortress 2 Rewrite (FF2R) can load boss configs and ability plugins ("subplugins") written for older FF2 versions. This document says what that layer does and where it differs from the old behavior. Its known bugs are listed in [porting-todo.md](porting-todo.md#known-bugs-in-the-compatibility-layer).
 
-How this was checked: by reading this repository at `f60b75d` against [Batfoxkid/FreakFortressBat](https://github.com/Batfoxkid/FreakFortressBat) `4090e7e` ("Bat"), [50DKP/FF2-Official](https://github.com/50DKP/FF2-Official) `131a2d5` ("50DKP") and [Steell/Freak-Fortress-2](https://github.com/Steell/Freak-Fortress-2) `9623ab6` ("Steell"). Nothing here has been confirmed on a live server yet.
+How this was checked: by reading this repository at `f60b75d` against [Batfoxkid/FreakFortressBat](https://github.com/Batfoxkid/FreakFortressBat) `4090e7e` ("Bat"), [50DKP/FF2-Official](https://github.com/50DKP/FF2-Official) `131a2d5` ("50DKP") and [Steell/Freak-Fortress-2](https://github.com/Steell/Freak-Fortress-2) `9623ab6` ("Steell"). Except where the to-do list says otherwise, it has not been confirmed on a live server.
 
 **We are not expanding this layer.** Every old boss gets rewritten for FF2R's own API, `ff2r.inc`, even if it already runs through the layer. Functionality that old bosses need and FF2R lacks is added to FF2R itself. Use this document to understand an original boss while porting it.
 
