@@ -6077,11 +6077,11 @@
 			"settings": [
 				{
 					"name": "button",
-					"example": "2",
-					"description": "Button (2=Jump, 11=M2, 13=Reload, 25=M3)",
+					"example": "1",
+					"description": "Button (1=Jump, 11=M2, 13=Reload, 25=M3)",
 					"options": [
 						{
-							"value": 2,
+							"value": 1,
 							"text": "Jump"
 						},
 						{

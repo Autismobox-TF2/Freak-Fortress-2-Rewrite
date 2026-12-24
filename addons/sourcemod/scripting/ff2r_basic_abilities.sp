@@ -1271,8 +1271,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	if(!StrContains(ability, "rage_target_class", false))
 	{
-		int target = GetTarget(client);
-		if(target)
+		int target = GetClientOfUserId(TargetOf[client]);	// Also one that just died
+		if(target && IsClientInGame(target))
 		{
 			char name[16];
 			TF2Tools_GetClassName(TF2_GetPlayerClass(target), name, sizeof(name));

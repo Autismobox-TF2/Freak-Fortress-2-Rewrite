@@ -83,7 +83,7 @@
 	
 	"special_flight"	// The boss flies up while a button is held, as long as there is fuel
 	{
-		"button"		"2"			// Button (2=Jump, 11=M2, 13=Reload, 25=M3)
+		"button"		"1"			// Button (1=Jump, 11=M2, 13=Reload, 25=M3)
 		"lift"			"1000.0"	// Upward speed added every second. Normal gravity takes away 800
 		"duration"		"3.0"		// How long a full tank lasts
 		"refill"		"10.0"		// How long it takes to fill an empty tank
@@ -732,7 +732,7 @@ void Fly(int client, int buttons)
 	if(passed > 0.1)
 		passed = 0.1;
 	
-	if((buttons & (1 << cfg.GetInt("button", 2))) && Fuel[client] > 0.0 && GetEntityMoveType(client) == MOVETYPE_WALK && !TF2_IsPlayerInCondition(client, TFCond_Dazed))
+	if((buttons & (1 << cfg.GetInt("button", 1))) && Fuel[client] > 0.0 && GetEntityMoveType(client) == MOVETYPE_WALK && !TF2_IsPlayerInCondition(client, TFCond_Dazed))
 	{
 		float duration = cfg.GetFloat("duration", 3.0);
 		Fuel[client] -= duration > 0.0 ? passed / duration : 1.0;
