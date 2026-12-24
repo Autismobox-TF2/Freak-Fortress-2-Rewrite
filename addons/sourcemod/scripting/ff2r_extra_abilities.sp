@@ -2826,18 +2826,26 @@ void OnSentryProjectile(int entity)
 	
 	char classname[64];
 	if(GetEntityClassname(entity, classname, sizeof(classname)) && StrEqual(classname, SentryProjectile[client], false))
-		RequestFrame(Frame_SentryShoot, EntIndexToEntRef(entity));
+	{
+		// Grenades no longer have an owner in the next frame
+		DataPack pack = new DataPack();
+		pack.WriteCell(EntIndexToEntRef(entity));
+		pack.WriteCell(GetClientUserId(client));
+		RequestFrame(Frame_SentryShoot, pack);
+	}
 }
 
-void Frame_SentryShoot(int ref)
+void Frame_SentryShoot(DataPack pack)
 {
-	int entity = EntRefToEntIndex(ref);
+	pack.Reset();
+	int entity = EntRefToEntIndex(pack.ReadCell());
+	int client = GetClientOfUserId(pack.ReadCell());
+	delete pack;
 	if(entity == INVALID_ENT_REFERENCE)
 		return;
 	
-	int client = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
 	RemoveEntity(entity);
-	if(client > 0 && client <= MaxClients && IsPlayerAlive(client))
+	if(client && IsPlayerAlive(client))
 		DoSentrySlots(client, "shoot low", "shoot high");
 }
 
