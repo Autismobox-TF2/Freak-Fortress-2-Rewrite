@@ -1079,6 +1079,323 @@
 			]
 		},
 		{
+			"name": "rage_strike",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "A beam from the sky that hits everyone near one place after a while",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "aim",
+					"example": "true",
+					"description": "If it hits where the boss looks. If false, where the boss stands",
+					"type": "boolean"
+				},
+				{
+					"name": "delay",
+					"example": "6.0",
+					"description": "Time before it hits. Beams move in to warn players",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "800.0",
+					"description": "Damage in the middle",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "500.0",
+					"description": "How far from the middle it hurts",
+					"type": "number"
+				},
+				{
+					"name": "falloff",
+					"example": "1.0",
+					"description": "How much less damage at the edge (0.0=None, 1.0=No damage at the edge)",
+					"options": [
+						{
+							"value": 0,
+							"text": "None"
+						},
+						{
+							"value": 0,
+							"text": "No damage at the edge"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "push",
+					"example": "1000.0",
+					"description": "How hard players are thrown away from the middle",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "0 ; 255 ; 255 ; 255",
+					"description": "Red, green, blue and alpha of the beams",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "asplode_hoodoo",
+					"description": "Particle effect of the hit",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_strike_warning",
+					"example": [
+						{
+							"name": "ambient/energy/weld1.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_strike",
+					"example": [
+						{
+							"name": "ambient/explosions/citadel_end_explosion1.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_dizzy",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Makes the view of players sway",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "sway",
+					"example": "42.0",
+					"description": "How far the view tilts",
+					"type": "number"
+				},
+				{
+					"name": "aim",
+					"example": "true",
+					"description": "If the sway also moves their aim, so they can't choose where to look",
+					"type": "boolean"
+				},
+				{
+					"name": "fov",
+					"example": "160",
+					"description": "Field of view (0=Don't change)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Don't change"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "flash",
+					"example": "true",
+					"description": "If the screen flashes in random colors",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to affect the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to affect allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_touch",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Players the boss walks into get hurt",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "500.0",
+					"description": "Damage of a touch",
+					"type": "number"
+				},
+				{
+					"name": "type",
+					"example": "1",
+					"description": "Damage types added together (1=Crush, 8=Fire, 8192=Always gibs)",
+					"options": [
+						{
+							"value": 1,
+							"text": "Crush"
+						},
+						{
+							"value": 8,
+							"text": "Fire"
+						},
+						{
+							"value": 8192,
+							"text": "Always gibs"
+						}
+					],
+					"type": "flags"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time before the same player can be hurt again",
+					"type": "number"
+				},
+				{
+					"name": "push",
+					"example": "0.0",
+					"description": "How hard the player is thrown away",
+					"type": "number"
+				},
+				{
+					"name": "front",
+					"example": "true",
+					"description": "If it only works on players in front of the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "through",
+					"example": "true",
+					"description": "If the boss can walk through players meanwhile",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "special_respawn",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Enemies come back after they die, a few times. The round still ends when all of them are dead",
+			"settings": [
+				{
+					"name": "lives",
+					"example": "2",
+					"description": "How often every enemy can come back",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "10.0",
+					"description": "Time before they do",
+					"type": "number"
+				},
+				{
+					"name": "place",
+					"example": "2",
+					"description": "Where (0=Where they died, 1=At a random teammate, 2=At their spawn)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Where they died"
+						},
+						{
+							"value": 1,
+							"text": "At a random teammate"
+						},
+						{
+							"value": 2,
+							"text": "At their spawn"
+						}
+					],
+					"type": "flags"
+				},
+				{
+					"name": "uber",
+					"example": "5.0",
+					"description": "How long they are invulnerable after",
+					"type": "number"
+				},
+				{
+					"name": "model",
+					"example": "models/props_mvm/mvm_revive_tombstone.mdl",
+					"description": "Model that stands where they died until then",
+					"type": "model"
+				},
+				{
+					"name": "text",
+					"example": "You will be back in %d seconds. Lives left: %d",
+					"description": "Shown to the player who died",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_respawn",
+					"example": [
+						{
+							"name": "mvm/mvm_revive.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "special_glide",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "passive",
