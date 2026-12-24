@@ -1325,6 +1325,166 @@
 			]
 		},
 		{
+			"name": "rage_music",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Plays other music for everyone",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "path",
+					"example": "ui/gamestartup1.mp3",
+					"description": "Filepath, without \"sound\"",
+					"type": "text"
+				},
+				{
+					"name": "time",
+					"example": "60.0",
+					"description": "Length of the music. It starts again after",
+					"type": "number"
+				},
+				{
+					"name": "name",
+					"example": "",
+					"description": "Name of the music, shown in chat",
+					"type": "text"
+				},
+				{
+					"name": "artist",
+					"example": "",
+					"description": "Artist, shown in chat",
+					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "Time before the boss's own music comes back (0=Not until the round ends)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Not until the round ends"
+						}
+					],
+					"type": "choice"
+				}
+			]
+		},
+		{
+			"name": "rage_heal",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Gives health",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "amount",
+					"example": "0.1",
+					"description": "Health to give, as a part of the maximum health (0.1=10%), or as points when above 1",
+					"options": [
+						{
+							"value": 1,
+							"text": "10%"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "overheal",
+					"example": "1.0",
+					"description": "Healing stops at this many times the maximum health",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to heal the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to heal the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to heal enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to heal allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_charge",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Gives the boss rage, or takes it away",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "4",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "amount",
+					"example": "10.0",
+					"description": "Rage to add. Below 0 to take away",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_players_left",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Activates slots once when only a few enemies are left",
+			"settings": [
+				{
+					"name": "players",
+					"example": "3",
+					"description": "How many enemies are left",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
 			"name": "special_respawn",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "passive",

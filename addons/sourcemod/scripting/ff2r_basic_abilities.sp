@@ -389,6 +389,53 @@
 	}
 	
 	
+	"rage_music"	// Plays other music for everyone
+	{
+		"slot"			"0"			// Ability slot
+		"path"			"ui/gamestartup1.mp3"	// Filepath, without "sound"
+		"time"			"60.0"		// Length of the music. It starts again after
+		"name"			""			// Name of the music, shown in chat
+		"artist"		""			// Artist, shown in chat
+		"duration"		"0.0"		// Time before the boss's own music comes back (0=Not until the round ends)
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_heal"	// Gives health
+	{
+		"slot"			"0"			// Ability slot
+		"amount"		"0.1"		// Health to give, as a part of the maximum health (0.1=10%), or as points when above 1
+		"overheal"		"1.0"		// Healing stops at this many times the maximum health
+		"boss"			"true"		// If to heal the boss
+		"target"		"false"		// If to heal the target
+		"enemies"		"false"		// If to heal enemies
+		"allies"		"false"		// If to heal allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_charge"	// Gives the boss rage, or takes it away
+	{
+		"slot"			"4"			// Ability slot
+		"amount"		"10.0"		// Rage to add. Below 0 to take away
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_players_left"	// Activates slots once when only a few enemies are left
+	{
+		"players"		"3"			// How many enemies are left
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
 	"special_respawn"	// Enemies come back after they die, a few times. The round still ends when all of them are dead
 	{
 		"lives"			"2"			// How often every enemy can come back
@@ -542,6 +589,13 @@ char TouchAbility[MAXTF2PLAYERS][64];
 float TouchUntil[MAXTF2PLAYERS];	// 0.0 when it doesn't hurt to touch this boss
 float TouchedAt[MAXTF2PLAYERS];
 
+bool PlayersLeftDone[MAXTF2PLAYERS];
+
+// There is one changed music at a time
+FF2RMusicInfo Music;
+int MusicBy;
+Handle MusicTimer;
+
 int BeamSprite;
 
 bool HasGlide[MAXTF2PLAYERS];
@@ -649,6 +703,8 @@ public void OnMapStart()
 
 public void OnMapEnd()
 {
+	MusicBy = 0;
+	delete MusicTimer;
 	delete FogTimer;
 	FogBy = 0;
 	FogRef = INVALID_ENT_REFERENCE;
@@ -686,6 +742,9 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	HasConditions[client] = cfg.GetAbility("special_condition").IsMyPlugin();
 	ConditionsReadyAt[client] = 0.0;
 	
+	if(setup)
+		PlayersLeftDone[client] = false;
+	
 	HasFlap[client] = cfg.GetAbility("special_flap").IsMyPlugin();
 	FlapAt[client] = 0.0;
 	
@@ -717,6 +776,7 @@ public void FF2R_OnBossRemoved(int client)
 {
 	StopConditions(client);
 	EndTouch(client);
+	EndMusic(client);
 	HasConditions[client] = false;
 	
 	if(HasSpecialColor(client))
@@ -814,6 +874,21 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_damage", false))
 	{
 		Rage_Damage(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_music", false))
+	{
+		Rage_Music(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_heal", false))
+	{
+		Rage_Heal(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_charge", false))
+	{
+		BossData boss = FF2R_GetBossData(client);
+		float rage = boss.GetFloat("charge0") + cfg.GetFloat("amount", 10.0);
+		float maximum = boss.RageMax;
+		boss.SetFloat("charge0", rage < 0.0 ? 0.0 : rage > maximum ? maximum : rage);
 	}
 	else if(!StrContains(ability, "rage_strike", false))
 	{
@@ -930,7 +1005,54 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		LivesUsed[client] = 0;
+		PlayersLeftDone[client] = false;
 	}
+}
+
+public void FF2R_OnAliveChanged2(const int[] alive, const int[] total, int teams)
+{
+	RoundState state = GameRules_GetRoundState();
+	if(state != RoundState_RoundRunning && state != RoundState_Stalemate)
+		return;
+	
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(PlayersLeftDone[client] || !IsClientInGame(client) || !IsPlayerAlive(client))
+			continue;
+		
+		BossData boss = FF2R_GetBossData(client);
+		if(!boss)
+			continue;
+		
+		AbilityData cfg = boss.GetAbility("special_players_left");
+		if(!cfg.IsMyPlugin())
+			continue;
+		
+		int count;
+		int team = GetClientTeam(client);
+		for(int i = TFTeam_Spectator + 1; i < teams; i++)
+		{
+			if(i != team)
+				count += alive[i];
+		}
+		
+		if(count > 0 && count <= cfg.GetInt("players", 3))
+		{
+			PlayersLeftDone[client] = true;
+			DoSlots(client, cfg, "low", "high");
+		}
+	}
+}
+
+public Action FF2R_OnMusicStart(int client, FF2RMusicInfo info)
+{
+	// Music for the end of the round stays
+	RoundState state = GameRules_GetRoundState();
+	if(!MusicBy || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
+		return Plugin_Continue;
+	
+	info = Music;
+	return Plugin_Changed;
 }
 
 // The boss's target, 0 if there is none or it can't be used anymore
@@ -1571,6 +1693,88 @@ void DoDamage(int client, ConfigData cfg)
 		for(int i; i < count; i++)
 		{
 			SDKHooks_TakeDamage(players[i], client, client, damage, type | DMG_PREVENT_PHYSICS_FORCE);
+		}
+	}
+}
+
+void Rage_Music(int client, const char[] ability, ConfigData cfg)
+{
+	FF2RMusicInfo info;
+	if(!cfg.GetString("path", info.path, sizeof(info.path)) || !PrecacheSound(info.path))
+	{
+		LogError("[Boss] '%s' is missing 'path', or the file can't be used: '%s'", ability, info.path);
+		return;
+	}
+	
+	info.duration = cfg.GetFloat("time", 60.0);
+	cfg.GetString("name", info.name, sizeof(info.name));
+	cfg.GetString("artist", info.artist, sizeof(info.artist));
+	
+	FF2R_StopMusic();
+	Music = info;
+	MusicBy = client;
+	FF2R_PlayMusic();
+	
+	delete MusicTimer;
+	float duration = cfg.GetFloat("duration");
+	if(duration > 0.0)
+		MusicTimer = CreateTimer(duration, Timer_EndMusic);
+}
+
+Action Timer_EndMusic(Handle timer)
+{
+	MusicTimer = null;
+	if(MusicBy)
+	{
+		FF2R_StopMusic();
+		MusicBy = 0;
+		FF2R_PlayMusic();
+	}
+	return Plugin_Continue;
+}
+
+// The round is over, so FF2 takes care of what plays next
+void EndMusic(int client)
+{
+	if(MusicBy == client)
+	{
+		MusicBy = 0;
+		delete MusicTimer;
+	}
+}
+
+void Rage_Heal(int client, ConfigData cfg)
+{
+	float amount = cfg.GetFloat("amount", 0.1);
+	float overheal = cfg.GetFloat("overheal", 1.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			BossData boss = FF2R_GetBossData(target);
+			int maximum = boss ? boss.MaxHealth : GetEntProp(target, Prop_Data, "m_iMaxHealth");
+			int limit = RoundFloat(maximum * overheal);
+			int before = GetClientHealth(target);
+			int health = before + RoundToCeil(amount > 1.0 ? amount : maximum * amount);
+			if(health > limit)
+				health = limit;
+			
+			if(health > before)
+			{
+				SetEntityHealth(target, health);
+				
+				Event event = CreateEvent("player_healonhit", true);
+				event.SetInt("entindex", target);
+				event.SetInt("amount", health - before);
+				event.Fire();
+			}
 		}
 	}
 }
