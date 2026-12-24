@@ -375,6 +375,34 @@
 			]
 		},
 		{
+			"name": "special_start",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Activates slots when the round starts, or when the boss joins later",
+			"settings": [
+				{
+					"name": "delay",
+					"example": "0.0",
+					"description": "Time to wait after the start",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
 			"name": "special_button",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "passive",
@@ -1210,8 +1238,14 @@
 				{
 					"name": "duration",
 					"example": "8.0",
-					"description": "Duration",
-					"type": "number"
+					"description": "Duration (0=Until the round ends)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Until the round ends"
+						}
+					],
+					"type": "choice"
 				},
 				{
 					"name": "boss",

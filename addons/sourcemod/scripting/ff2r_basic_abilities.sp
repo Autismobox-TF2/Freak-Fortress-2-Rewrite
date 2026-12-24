@@ -122,6 +122,16 @@
 	}
 	
 	
+	"special_start"	// Activates slots when the round starts, or when the boss joins later
+	{
+		"delay"			"0.0"		// Time to wait after the start
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
 	"special_button"	// A button activates slots. Use more than one with other names, such as "special_button_slam"
 	{
 		"button"		"13"		// Button (11=M2, 13=Reload, 25=M3)
@@ -355,7 +365,7 @@
 		"start"			"64.0"		// Distance where the fog begins
 		"end"			"384.0"		// Distance where it is thickest
 		"density"		"1.0"		// Thickness at the end, from 0.0 to 1.0
-		"duration"		"8.0"		// Duration
+		"duration"		"8.0"		// Duration (0=Until the round ends)
 		"boss"			"true"		// If the boss sees it
 		"enemies"		"true"		// If enemies see it
 		"allies"		"true"		// If allies see it
@@ -770,6 +780,7 @@ public void OnPluginStart()
 	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
 	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
+	HookEvent("arena_round_start", OnArenaStart, EventHookMode_PostNoCopy);
 	
 	TF2Tools_PluginStart();
 	Subplugin_PluginStart();
@@ -873,6 +884,10 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	if(setup)
 		PlayersLeftDone[client] = false;
+	
+	RoundState state = GameRules_GetRoundState();
+	if(setup && (state == RoundState_RoundRunning || state == RoundState_Stalemate))
+		StartSlots(client, cfg);
 	
 	HasImmune[client] = cfg.GetAbility("special_immune").IsMyPlugin();
 	HidesOutline[client] = HasImmune[client] && !cfg.GetAbility("special_immune").GetBool("outline", true);
@@ -2544,6 +2559,50 @@ bool CanSeeFrom(int client, int target)
 	return clear;
 }
 
+void OnArenaStart(Event event, const char[] name, bool dontBroadcast)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsClientInGame(client))
+			continue;
+		
+		BossData boss = FF2R_GetBossData(client);
+		if(boss)
+			StartSlots(client, boss);
+	}
+}
+
+void StartSlots(int client, BossData boss)
+{
+	AbilityData cfg = boss.GetAbility("special_start");
+	if(!cfg.IsMyPlugin())
+		return;
+	
+	// Never at once, the other plugins may not know this boss yet
+	float delay = cfg.GetFloat("delay");
+	DataPack pack;
+	CreateDataTimer(delay > 0.1 ? delay : 0.1, Timer_StartSlots, pack, TIMER_FLAG_NO_MAPCHANGE);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+}
+
+Action Timer_StartSlots(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || !IsPlayerAlive(client) || pack.ReadCell() != BossLife[client])
+		return Plugin_Continue;
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(boss)
+	{
+		AbilityData cfg = boss.GetAbility("special_start");
+		if(cfg)
+			DoSlots(client, cfg, "low", "high");
+	}
+	return Plugin_Continue;
+}
+
 void FindButtons(int client, BossData cfg)
 {
 	ButtonCount[client] = 0;
@@ -3331,7 +3390,10 @@ void Rage_Fog(int client, ConfigData cfg)
 	
 	FogRef = EntIndexToEntRef(fog);
 	FogBy = client;
-	FogTimer = CreateTimer(cfg.GetFloat("duration", 8.0), Timer_EndFog);
+	
+	float duration = cfg.GetFloat("duration", 8.0);
+	if(duration > 0.0)
+		FogTimer = CreateTimer(duration, Timer_EndFog);
 	
 	bool boss = cfg.GetBool("boss", true);
 	bool enemies = cfg.GetBool("enemies", true);
