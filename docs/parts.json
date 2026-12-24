@@ -2982,6 +2982,12 @@
 					"type": "number"
 				},
 				{
+					"name": "add",
+					"example": "false",
+					"description": "If to add these amounts to what players have, instead of setting them",
+					"type": "boolean"
+				},
+				{
 					"name": "boss",
 					"example": "true",
 					"description": "If to change the boss",

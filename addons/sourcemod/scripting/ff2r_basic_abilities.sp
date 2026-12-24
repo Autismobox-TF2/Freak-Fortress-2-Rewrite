@@ -783,6 +783,7 @@
 		"primary"		""			// Ammo for the primary weapon. If left blank, it stays the same
 		"secondary"		""			// Ammo for the secondary weapon. If left blank, it stays the same
 		"metal"			"200"		// Metal for building. If left blank, it stays the same
+		"add"			"false"		// If to add these amounts to what players have, instead of setting them
 		"boss"			"true"		// If to change the boss
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
@@ -3907,6 +3908,7 @@ void Rage_Ammo(int client, ConfigData cfg)
 {
 	static const char Types[][] = { "primary", "secondary", "metal" };
 	
+	bool add = cfg.GetBool("add", false);
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
@@ -3919,8 +3921,13 @@ void Rage_Ammo(int client, ConfigData cfg)
 			for(int type; type < sizeof(Types); type++)
 			{
 				int amount = cfg.GetInt(Types[type], -1);
-				if(amount >= 0)
-					SetEntProp(players[i], Prop_Data, "m_iAmmo", amount, _, type + 1);
+				if(amount < 0)
+					continue;
+				
+				if(add)
+					amount += GetEntProp(players[i], Prop_Data, "m_iAmmo", _, type + 1);
+				
+				SetEntProp(players[i], Prop_Data, "m_iAmmo", amount, _, type + 1);
 			}
 		}
 	}
