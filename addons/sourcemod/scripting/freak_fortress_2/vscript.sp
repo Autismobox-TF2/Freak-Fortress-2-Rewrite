@@ -585,6 +585,9 @@ static void VScriptPushBossKey(ScriptContext context)
 		else if(type == ScriptField_HScript)
 		{
 			ConfigMap cfg = Client(client).Cfg.GetSection(key);
+			if(!cfg)
+				cfg = Client(client).Cfg.SetSection(key);
+			
 			ScriptHandle table = context.GetArgHScript(2);
 
 			TableToCfg(cfg, table);
