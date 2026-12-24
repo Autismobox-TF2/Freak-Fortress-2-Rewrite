@@ -157,6 +157,13 @@ stock void PushAway(int client, const float from[3], float force)
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vec);
 }
 
+// FF2 triples hits up to 160 damage of most bosses. This is what a hit needs for the damage in the config
+stock float ConfigDamage(int client, float damage)
+{
+	BossData boss = FF2R_GetBossData(client);
+	return (boss && damage <= 160.0 && boss.GetBool("triple", false)) ? damage / 3.0 : damage;
+}
+
 stock bool TraceRay_NoPlayers(int entity, int mask)
 {
 	return entity > MaxClients || !entity;

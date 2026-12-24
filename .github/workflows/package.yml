@@ -42,6 +42,7 @@ jobs:
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_default_abilities.smx" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_epic_abilities.smx" ff2r_epic_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_extra_abilities.smx" ff2r_extra_abilities.sp
+          spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_special_abilities.smx" ff2r_special_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_gray_abilities.smx" ff2r_gray_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_menu_abilities.smx" ff2r_menu_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_spell_abilities.smx" ff2r_spell_abilities.sp
@@ -120,6 +121,7 @@ jobs:
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_default_abilities.smx" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_epic_abilities.smx" ff2r_epic_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_extra_abilities.smx" ff2r_extra_abilities.sp
+          spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_special_abilities.smx" ff2r_special_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_gray_abilities.smx" ff2r_gray_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_menu_abilities.smx" ff2r_menu_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_spell_abilities.smx" ff2r_spell_abilities.sp
