@@ -1656,7 +1656,10 @@ bool TryTeleport(int client, ConfigData ability)
 		maxDist = distance - 1.0;	// shave just a tiny bit off the end position so our point isn't directly on top of a wall
 	
 	ConstrainDistance(startPos, endPos, distance, maxDist);
-		
+
+	// The tests below leave out an axis on which both positions are the same
+	testPos = endPos;
+
 	float mins[3] = {-24.0, -24.0, 0.0};
 	float maxs[3] = {24.0, 24.0, 82.0};
 	ScaleVector(mins, size);
