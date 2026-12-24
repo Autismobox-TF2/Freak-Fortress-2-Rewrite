@@ -2151,6 +2151,95 @@
 			]
 		},
 		{
+			"name": "special_climb",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Hold a button in midair to cling to a wall. Look up or down and walk to climb, jump to leap away",
+			"settings": [
+				{
+					"name": "button",
+					"example": "11",
+					"description": "Button to hold (11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "distance",
+					"example": "45.0",
+					"description": "How close the wall has to be, from the middle of the boss",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "400.0",
+					"description": "Climbing speed",
+					"type": "number"
+				},
+				{
+					"name": "look",
+					"example": "25.0",
+					"description": "How far to look up or down before walking climbs, in degrees",
+					"type": "number"
+				},
+				{
+					"name": "turn",
+					"example": "45.0",
+					"description": "How far the boss can look away from the wall, in degrees. 180 for no limit",
+					"type": "number"
+				},
+				{
+					"name": "jump",
+					"example": "550.0",
+					"description": "Speed of a leap from the wall",
+					"type": "number"
+				},
+				{
+					"name": "jump angle",
+					"example": "25.0",
+					"description": "How far upwards a leap goes, in degrees",
+					"type": "number"
+				},
+				{
+					"name": "airblast",
+					"example": "0.75",
+					"description": "Time without climbing after an airblast. 0 to stay on the wall",
+					"type": "number"
+				},
+				{
+					"name": "attack",
+					"example": "true",
+					"description": "If the boss can attack while clinging",
+					"type": "boolean"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_climb",
+					"example": [
+						{
+							"name": "player/taunt_yeti_standee_engineer_kick.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "special_glide",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "passive",
@@ -2873,6 +2962,18 @@
 					"type": "formula"
 				},
 				{
+					"name": "limit",
+					"example": "0",
+					"description": "Summons nobody while this many minions are alive on the boss's team (0=No limit)",
+					"options": [
+						{
+							"value": 0,
+							"text": "No limit"
+						}
+					],
+					"type": "choice"
+				},
+				{
 					"name": "die on boss death",
 					"example": "true",
 					"description": "If clones die when the boss dies",
@@ -3454,6 +3555,12 @@
 					"name": "muffle",
 					"example": "true",
 					"description": "If to confuse the player (For majority screen blocking overlays)",
+					"type": "boolean"
+				},
+				{
+					"name": "killed",
+					"example": "false",
+					"description": "If to only show it to each player the boss kills, when they die (Slot and distance aren't used)",
 					"type": "boolean"
 				}
 			]

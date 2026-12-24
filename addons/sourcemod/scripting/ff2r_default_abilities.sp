@@ -3,6 +3,7 @@
 	{
 		"slot"				"0"			// Ability slot
 		"amount"			"n/3 + 1"	// Amount of clones to summon
+		"limit"				"0"			// Summons nobody while this many minions are alive on the boss's team (0=No limit)
 		"die on boss death"	"true"		// If clones die when the boss dies
 		"allow bosses"		"false"		// Allow bosses to become minions (in the process the boss becomes normal player)
 		"rival"				"false"		// Whether players will spawn on ally or rival team
@@ -146,6 +147,7 @@
 		"distance"		"0.0"								// How far away it reaches (0=No limit)
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
+		"killed"		"false"								// If to only show it to each player the boss kills, when they die (Slot and distance aren't used)
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -1446,6 +1448,9 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_overlay", false))
 	{
+		if(cfg.GetBool("killed", false))
+			return;
+		
 		char file[128];
 		cfg.GetString("path", file, sizeof(file));
 		
@@ -1901,7 +1906,60 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 			delete CloneTimer[victim];
 			CloneTimer[victim] = CreateTimer(0.5, Timer_RemoveCloneStatus, victim);
 		}
+		
+		// Comes last, as dying removes the overlay the player had
+		if(victim != attacker && attacker > 0 && attacker <= MaxClients)
+			ShowKillOverlays(attacker, victim);
 	}
+}
+
+static void ShowKillOverlays(int client, int victim)
+{
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss || (!CvarFriendlyFire.BoolValue && GetClientTeam(client) == GetClientTeam(victim)))
+		return;
+	
+	StringMapSnapshot snap = boss.Snapshot();
+	
+	int entries = snap.Length;
+	for(int i; i < entries; i++)
+	{
+		int length = snap.KeyBufferSize(i) + 1;
+		char[] name = new char[length];
+		snap.GetKey(i, name, length);
+		if(StrContains(name, "rage_overlay", false))
+			continue;
+		
+		AbilityData ability = boss.GetAbility(name);
+		if(!ability.IsMyPlugin() || !ability.GetBool("killed", false))
+			continue;
+		
+		char file[128];
+		ability.GetString("path", file, sizeof(file));
+		float duration = GetFormula(ability, "duration", TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : GetClientTeam(client)), 6.0);
+		
+		delete OverlayTimer[victim];
+		
+		SetVariantString(file);
+		AcceptEntityInput(victim, "SetScriptOverlayMaterial", victim, victim);
+		OverlayTimer[victim] = CreateTimer(duration, Timer_RemoveOverlay, victim);
+		OverlayMuffled[victim] = ability.GetBool("muffle");
+		
+		if(ability.GetBool("blind"))
+		{
+			BfWrite msg = view_as<BfWrite>(StartMessageOne("Fade", victim));
+			msg.WriteShort(100);
+			msg.WriteShort(RoundFloat(duration * 500.0));
+			msg.WriteShort(0x0001);
+			msg.WriteByte(0);
+			msg.WriteByte(0);
+			msg.WriteByte(0);
+			msg.WriteByte(255);
+			EndMessage();
+		}
+	}
+	
+	delete snap;
 }
 
 Action Timer_RemoveCloneStatus(Handle timer, int client)
@@ -2529,7 +2587,23 @@ Action Timer_RemoveItem(Handle timer, DataPack pack)
 void Rage_CloneAttack(int client, ConfigData cfg)
 {
 	int team1 = GetClientTeam(client);
-	int amount = RoundToCeil(GetFormula(cfg, "amount", TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : team1), 1.0));
+	int enemies = TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : team1);
+	int amount = RoundToCeil(GetFormula(cfg, "amount", enemies, 1.0));
+	
+	int limit = RoundToCeil(GetFormula(cfg, "limit", enemies));
+	if(limit > 0)
+	{
+		int minions;
+		for(int target = 1; target <= MaxClients; target++)
+		{
+			if(IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) == team1 && FF2R_GetClientMinion(target))
+				minions++;
+		}
+		
+		if(minions >= limit)
+			return;
+	}
+	
 	if(amount > 0)
 	{
 		float pos[3];

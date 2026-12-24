@@ -598,6 +598,27 @@
 	}
 	
 	
+	"special_climb"	// Hold a button in midair to cling to a wall. Look up or down and walk to climb, jump to leap away
+	{
+		"button"		"11"		// Button to hold (11=M2, 13=Reload, 25=M3)
+		"distance"		"45.0"		// How close the wall has to be, from the middle of the boss
+		"speed"			"400.0"		// Climbing speed
+		"look"			"25.0"		// How far to look up or down before walking climbs, in degrees
+		"turn"			"45.0"		// How far the boss can look away from the wall, in degrees. 180 for no limit
+		"jump"			"550.0"		// Speed of a leap from the wall
+		"jump angle"	"25.0"		// How far upwards a leap goes, in degrees
+		"airblast"		"0.75"		// Time without climbing after an airblast. 0 to stay on the wall
+		"attack"		"true"		// If the boss can attack while clinging
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_climb"
+	{
+		"player/taunt_yeti_standee_engineer_kick.wav"	""
+	}
+	
+	
 	"special_glide"	// Jump in midair to fall slowly
 	{
 		"speed"			"50.0"		// Falling speed
@@ -780,6 +801,12 @@ float MoveSince[MAXTF2PLAYERS];
 float MoveAngles[MAXTF2PLAYERS][3];
 bool MoveThirdPerson[MAXTF2PLAYERS];
 
+bool HasClimb[MAXTF2PLAYERS];
+bool Climbing[MAXTF2PLAYERS];
+bool ClimbJumpHeld[MAXTF2PLAYERS];
+float ClimbYaw[MAXTF2PLAYERS];	// Direction of the wall
+float ClimbReadyAt[MAXTF2PLAYERS];
+
 bool HasGlide[MAXTF2PLAYERS];
 bool GlideJumpHeld[MAXTF2PLAYERS];
 float GlideSince[MAXTF2PLAYERS];	// 0.0 when not gliding
@@ -828,6 +855,7 @@ public void OnPluginStart()
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
 	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
+	HookEvent("object_deflected", OnAirblast);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 	HookEvent("arena_round_start", OnArenaStart, EventHookMode_PostNoCopy);
 	
@@ -947,6 +975,10 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	HasFlap[client] = cfg.GetAbility("special_flap").IsMyPlugin();
 	FlapAt[client] = 0.0;
 	
+	EndClimb(client);
+	HasClimb[client] = cfg.GetAbility("special_climb").IsMyPlugin();
+	ClimbReadyAt[client] = 0.0;
+	
 	HasGlide[client] = cfg.GetAbility("special_glide").IsMyPlugin();
 	GlideSince[client] = 0.0;
 	GlideReadyAt[client] = 0.0;
@@ -990,6 +1022,8 @@ public void FF2R_OnBossRemoved(int client)
 	BossLife[client]++;
 	TargetOf[client] = 0;
 	HasHudText[client] = false;
+	EndClimb(client);
+	HasClimb[client] = false;
 	HasGlide[client] = false;
 	HasFlap[client] = false;
 	ImmuneCount[client] = 0;
@@ -1176,10 +1210,12 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 
 public Action OnPlayerRunCmd(int client, int &buttons)
 {
-	if(AttackUntil[client] && AttackAlone(client, buttons))
-		return Plugin_Changed;
+	bool changed = AttackUntil[client] && AttackAlone(client, buttons);
 	
-	return Plugin_Continue;
+	if(HasClimb[client] && Climb(client, buttons))
+		changed = true;
+	
+	return changed ? Plugin_Changed : Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)
@@ -3840,6 +3876,208 @@ void Flap(int client)
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	
 	FF2R_EmitBossSoundToAll("sound_flap", client, _, client, SNDCHAN_AUTO, SNDLEVEL_NORMAL);
+}
+
+// Returns true if it took away buttons
+bool Climb(int client, int &buttons)
+{
+	bool jump = view_as<bool>(buttons & IN_JUMP);
+	bool jumped = jump && !ClimbJumpHeld[client];
+	ClimbJumpHeld[client] = jump;
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_climb");
+	
+	float time = GetGameTime();
+	if(!cfg || !(buttons & (1 << cfg.GetInt("button", 11))) || ClimbReadyAt[client] > time || !IsPlayerAlive(client)
+		|| (GetEntityFlags(client) & (FL_ONGROUND|FL_INWATER)) || !FindWall(client, cfg.GetFloat("distance", 45.0)))
+	{
+		EndClimb(client);
+		return false;
+	}
+	
+	if(!Climbing[client])
+	{
+		Climbing[client] = true;
+		SetEntityGravity(client, 0.00001);	// 0 means the default
+		FF2R_EmitBossSoundToAll("sound_climb", client, _, client, _, SNDLEVEL_NORMAL);
+	}
+	
+	int side;
+	if(buttons & IN_MOVELEFT)
+		side++;
+	
+	if(buttons & IN_MOVERIGHT)
+		side--;
+	
+	float ang[3], vel[3];
+	if(jumped)
+	{
+		// A bit away from the wall, also to the sides
+		ang[0] = -cfg.GetFloat("jump angle", 25.0);
+		ang[1] = ClimbYaw[client] + (side ? side * 105.0 : 180.0);
+		GetAngleVectors(ang, vel, NULL_VECTOR, NULL_VECTOR);
+		ScaleVector(vel, cfg.GetFloat("jump", 550.0));
+		
+		EndClimb(client);
+		ClimbReadyAt[client] = time + 0.2;
+		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+		
+		buttons &= ~IN_JUMP;
+		return true;
+	}
+	
+	float eyes[3];
+	GetClientEyeAngles(client, eyes);
+	
+	int up;
+	if(FloatAbs(eyes[0]) >= cfg.GetFloat("look", 25.0))
+	{
+		if(buttons & IN_FORWARD)
+			up++;
+		
+		if(buttons & IN_BACK)
+			up--;
+		
+		if(eyes[0] > 0.0)
+			up = -up;
+	}
+	
+	if(side || up)
+	{
+		float direction[3];
+		ang[1] = ClimbYaw[client] + 90.0;
+		GetAngleVectors(ang, direction, NULL_VECTOR, NULL_VECTOR);
+		vel[0] = direction[0] * side;
+		vel[1] = direction[1] * side;
+		vel[2] = float(up);
+		NormalizeVector(vel, vel);
+		ScaleVector(vel, cfg.GetFloat("speed", 400.0));
+	}
+	
+	// Pushes against the wall, harder than the boss can walk away from it
+	float wall[3];
+	ang[1] = ClimbYaw[client];
+	GetAngleVectors(ang, wall, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(wall, 200.0);
+	AddVectors(vel, wall, vel);
+	
+	float turn = cfg.GetFloat("turn", 45.0);
+	float away = AngleBetween(eyes[1], ClimbYaw[client]);
+	if(FloatAbs(away) > turn)
+	{
+		eyes[1] = ClimbYaw[client] + (away > 0.0 ? turn : -turn);
+		TeleportEntity(client, NULL_VECTOR, eyes, vel);
+	}
+	else
+	{
+		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+	}
+	
+	int taken = IN_JUMP;
+	if(!cfg.GetBool("attack", true))
+		taken |= IN_ATTACK|IN_ATTACK2|IN_ATTACK3;
+	
+	if(!(buttons & taken))
+		return false;
+	
+	buttons &= ~taken;
+	return true;
+}
+
+void EndClimb(int client)
+{
+	if(!Climbing[client])
+		return;
+	
+	Climbing[client] = false;
+	SetEntityGravity(client, 1.0);
+}
+
+// Looks around for the closest wall. Keeps the one the boss is on when another is about as close
+bool FindWall(int client, float distance)
+{
+	static const float mins[] = {-4.0, -4.0, -20.0};
+	static const float maxs[] = {4.0, 4.0, 20.0};
+	
+	float start[3];
+	GetClientAbsOrigin(client, start);
+	start[2] += 42.0;
+	
+	float closest = 9999.0;
+	float yaw;
+	for(int i; i < 16; i++)
+	{
+		float ang[3], end[3];
+		ang[1] = i * 22.5 + (Climbing[client] ? ClimbYaw[client] : 0.0);
+		GetAngleVectors(ang, end, NULL_VECTOR, NULL_VECTOR);
+		ScaleVector(end, distance);
+		AddVectors(start, end, end);
+		
+		TR_TraceHullFilter(start, end, mins, maxs, MASK_PLAYERSOLID_BRUSHONLY, TraceNoEntities);
+		if(!TR_DidHit() || TR_StartSolid())
+			continue;
+		
+		float normal[3];
+		TR_GetPlaneNormal(null, normal);
+		if(FloatAbs(normal[2]) > 0.7)
+			continue;	// A floor or a ceiling
+		
+		float away = TR_GetFraction() * distance;
+		if(away >= closest - 4.0)
+			continue;
+		
+		closest = away;
+		yaw = RadToDeg(ArcTangent2(-normal[1], -normal[0]));
+	}
+	
+	if(closest > distance)
+		return false;
+	
+	ClimbYaw[client] = yaw;
+	return true;
+}
+
+bool TraceNoEntities(int entity, int contentsMask)
+{
+	return !entity;
+}
+
+// From -180 to 180
+float AngleBetween(float to, float from)
+{
+	float angle = to - from;
+	while(angle > 180.0)
+		angle -= 360.0;
+	
+	while(angle < -180.0)
+		angle += 360.0;
+	
+	return angle;
+}
+
+void OnAirblast(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("ownerid"));
+	if(event.GetInt("weaponid") || !client || !Climbing[client])
+		return;
+	
+	float duration;
+	BossData boss = FF2R_GetBossData(client);
+	if(boss)
+	{
+		AbilityData cfg = boss.GetAbility("special_climb");
+		if(cfg)
+			duration = cfg.GetFloat("airblast", 0.75);
+	}
+	
+	if(duration <= 0.0)
+		return;
+	
+	EndClimb(client);
+	ClimbReadyAt[client] = GetGameTime() + duration;
 }
 
 void Glide(int client, int buttons)

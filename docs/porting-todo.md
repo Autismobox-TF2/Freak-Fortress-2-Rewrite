@@ -19,10 +19,10 @@ Abilities are split into small parts that any boss can combine, as described in 
 - [ ] Medics reviving players from markers (`revive_markers`)
 - [x] Lunges and slams (`saxton_lunge`, `saxton_slam`): `rage_lunge` and `rage_slam`, with `rage_touch` and `rage_strike` for the damage
 - [x] A weapon that is taken away again after a while (`rage_timed_new_weapon`): `lifetime` of `rage_new_weapon`
-- [ ] Holding on to walls and climbing them (`dynamic_parkour`)
+- [x] Holding on to walls and climbing them (`dynamic_parkour`): `special_climb`
 - [ ] A disease that spreads by touch (`plague_passive`)
 - [ ] A disguise as an enemy (`special_mimicer`)
-- [ ] A limit on living minions for `rage_cloneattack`
+- [x] A limit on living minions: `limit` of `rage_cloneattack`
 
 ## Features to add to FF2R
 
