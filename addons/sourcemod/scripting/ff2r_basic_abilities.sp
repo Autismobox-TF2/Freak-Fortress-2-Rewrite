@@ -420,11 +420,44 @@
 	{
 		"slot"			"0"			// Ability slot
 		"through uber"	"false"		// If invulnerable players have to taunt too
+		"thriller"		"false"		// If they dance Thriller, whatever taunts they have
+		"repeat"		"0"			// How many more times to do it, to everyone who is in range by then
+		"interval"		"3.0"		// Time between those
 		"boss"			"false"		// If the boss taunts
 		"target"		"false"		// If the target taunts
 		"enemies"		"true"		// If enemies taunt
 		"allies"		"false"		// If allies taunt
 		"distance"		"800.0"		// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_class"	// Changes the class of the boss, until something else changes it. Health stays the same
+	{
+		"slot"			"0"			// Ability slot
+		"class"			"heavy"		// Class name
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_hazard"	// Activates slots when the map hurts the boss, such as in a pit
+	{
+		"damage"		"50.0"		// Damage a hit has to do
+		"cooldown"		"1.0"		// Time before it works again
+		"block"			"false"		// If the boss takes no damage from that hit
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_damage_limit"	// Limits the damage of one hit by the boss, before crits. A Half-Zatoichi kills another one's owner at once otherwise
+	{
+		"damage"		"65.0"				// Highest damage
+		"classname"		"tf_weapon_katana"	// Only for this weapon. All weapons if left blank
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -845,6 +878,10 @@ float MoveSince[MAXTF2PLAYERS];
 float MoveAngles[MAXTF2PLAYERS][3];
 bool MoveThirdPerson[MAXTF2PLAYERS];
 
+bool HasHazard[MAXTF2PLAYERS];
+float HazardReadyAt[MAXTF2PLAYERS];
+bool HasDamageLimit[MAXTF2PLAYERS];
+
 bool HasClimb[MAXTF2PLAYERS];
 bool Climbing[MAXTF2PLAYERS];
 bool ClimbJumpHeld[MAXTF2PLAYERS];
@@ -904,6 +941,13 @@ public void OnPluginStart()
 	HookEvent("arena_round_start", OnArenaStart, EventHookMode_PostNoCopy);
 	
 	TF2Tools_PluginStart();
+	
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+			OnClientPutInServer(client);
+	}
+	
 	Subplugin_PluginStart();
 }
 
@@ -929,6 +973,7 @@ public void OnPluginEnd()
 			ReleaseHold(client);
 			UndoChanges(client);
 			StopConditions(client);
+			EndClimb(client);
 			EndTouch(client);
 			if(GetSpecialScale(client) != 1.0)
 				SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
@@ -980,6 +1025,11 @@ public void OnMapEnd()
 	}
 }
 
+public void OnClientPutInServer(int client)
+{
+	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
+}
+
 public void OnClientDisconnect(int client)
 {
 	delete HoldTimer[client];
@@ -1019,6 +1069,10 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	HasFlap[client] = cfg.GetAbility("special_flap").IsMyPlugin();
 	FlapAt[client] = 0.0;
+	
+	HasHazard[client] = cfg.GetAbility("special_hazard").IsMyPlugin();
+	HazardReadyAt[client] = 0.0;
+	HasDamageLimit[client] = cfg.GetAbility("special_damage_limit").IsMyPlugin();
 	
 	EndClimb(client);
 	HasClimb[client] = cfg.GetAbility("special_climb").IsMyPlugin();
@@ -1069,6 +1123,8 @@ public void FF2R_OnBossRemoved(int client)
 	HasHudText[client] = false;
 	EndClimb(client);
 	HasClimb[client] = false;
+	HasHazard[client] = false;
+	HasDamageLimit[client] = false;
 	HasGlide[client] = false;
 	HasFlap[client] = false;
 	ImmuneCount[client] = 0;
@@ -1226,7 +1282,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_taunt", false))
 	{
-		Rage_Taunt(client, cfg);
+		Rage_Taunt(client, ability, cfg);
 	}
 	else if(!StrContains(ability, "rage_command", false))
 	{
@@ -1235,6 +1291,21 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_model", false))
 	{
 		Rage_Model(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_class", false))
+	{
+		char buffer[16];
+		cfg.GetString("class", buffer, sizeof(buffer));
+		TFClassType class = TF2_GetClass(buffer);
+		if(class == TFClass_Unknown)
+		{
+			LogError("[Boss] rage_class has no class called '%s'", buffer);
+		}
+		else
+		{
+			TF2_SetPlayerClass(client, class, _, false);
+			FF2R_UpdateBossAttributes(client);
+		}
 	}
 	else if(!StrContains(ability, "rage_scale", false))
 	{
@@ -2250,6 +2321,51 @@ void Rage_Shield(int client, const char[] ability, ConfigData cfg)
 	
 	float duration = cfg.GetFloat("duration", 10.0);
 	ShieldUntil[client] = GetGameTime() + (duration > 0.0 ? duration : 99999.0);
+}
+
+Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	bool player = attacker > 0 && attacker <= MaxClients;
+	if(player && attacker != victim && HasDamageLimit[attacker])
+	{
+		BossData boss = FF2R_GetBossData(attacker);
+		AbilityData cfg;
+		if(boss)
+			cfg = boss.GetAbility("special_damage_limit");
+		
+		if(!cfg)
+			return Plugin_Continue;
+		
+		float most = cfg.GetFloat("damage", 65.0);
+		if(damage <= most)
+			return Plugin_Continue;
+		
+		char wanted[36], classname[36];
+		if(cfg.GetString("classname", wanted, sizeof(wanted)))
+		{
+			if(weapon == -1 || !GetEntityClassname(weapon, classname, sizeof(classname)) || !StrEqual(wanted, classname))
+				return Plugin_Continue;
+		}
+		
+		damage = most;
+		return Plugin_Changed;
+	}
+	
+	if(player || !HasHazard[victim] || HazardReadyAt[victim] > GetGameTime() || (!attacker && (damagetype & DMG_FALL)))
+		return Plugin_Continue;
+	
+	BossData boss = FF2R_GetBossData(victim);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_hazard");
+	
+	if(!cfg || damage < cfg.GetFloat("damage", 50.0))
+		return Plugin_Continue;
+	
+	HazardReadyAt[victim] = GetGameTime() + cfg.GetFloat("cooldown", 1.0);
+	bool block = cfg.GetBool("block", false);
+	DoSlots(victim, cfg, "low", "high");
+	return block ? Plugin_Handled : Plugin_Continue;
 }
 
 void EndShield(int client)
@@ -3863,9 +3979,55 @@ void EndFog()
 		RemoveEntity(fog);
 }
 
-void Rage_Taunt(int client, ConfigData cfg)
+void Rage_Taunt(int client, const char[] ability, ConfigData cfg)
+{
+	int count = cfg.GetInt("repeat");
+	if(count > 0)
+	{
+		DataPack pack;
+		CreateDataTimer(cfg.GetFloat("interval", 3.0), Timer_RepeatTaunt, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(BossLife[client]);
+		pack.WriteString(ability);
+		pack.WriteCell(count);
+	}
+	
+	DoTaunt(client, cfg);
+}
+
+Action Timer_RepeatTaunt(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg)
+		return Plugin_Stop;
+	
+	DataPackPos position = pack.Position;
+	int left = pack.ReadCell() - 1;
+	DoTaunt(client, cfg);
+	if(left < 1)
+		return Plugin_Stop;
+	
+	pack.Position = position;
+	pack.WriteCell(left);
+	return Plugin_Continue;
+}
+
+void DoTaunt(int client, ConfigData cfg)
 {
 	bool uber = cfg.GetBool("through uber", false);
+	bool thriller = cfg.GetBool("thriller", false);
 	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
@@ -3876,8 +4038,16 @@ void Rage_Taunt(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			if(uber || !TF2_IsPlayerInCondition(players[i], TFCond_Ubercharged))
-				FakeClientCommand(players[i], "taunt");
+			if(!uber && TF2_IsPlayerInCondition(players[i], TFCond_Ubercharged))
+				continue;
+			
+			if(thriller)
+			{
+				TF2Tools_RemoveCondition(players[i], TFCond_Taunting);
+				TF2Tools_AddCondition(players[i], TFCond_HalloweenThriller, 3.0);
+			}
+			
+			FakeClientCommand(players[i], "taunt");
 		}
 	}
 }

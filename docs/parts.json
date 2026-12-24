@@ -1438,6 +1438,24 @@
 					"type": "boolean"
 				},
 				{
+					"name": "thriller",
+					"example": "false",
+					"description": "If they dance Thriller, whatever taunts they have",
+					"type": "boolean"
+				},
+				{
+					"name": "repeat",
+					"example": "0",
+					"description": "How many more times to do it, to everyone who is in range by then",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "3.0",
+					"description": "Time between those",
+					"type": "number"
+				},
+				{
 					"name": "boss",
 					"example": "false",
 					"description": "If the boss taunts",
@@ -1466,6 +1484,86 @@
 					"example": "800.0",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_class",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Changes the class of the boss, until something else changes it. Health stays the same",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "class",
+					"example": "heavy",
+					"description": "Class name",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "special_hazard",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Activates slots when the map hurts the boss, such as in a pit",
+			"settings": [
+				{
+					"name": "damage",
+					"example": "50.0",
+					"description": "Damage a hit has to do",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "1.0",
+					"description": "Time before it works again",
+					"type": "number"
+				},
+				{
+					"name": "block",
+					"example": "false",
+					"description": "If the boss takes no damage from that hit",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "special_damage_limit",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Limits the damage of one hit by the boss, before crits. A Half-Zatoichi kills another one's owner at once otherwise",
+			"settings": [
+				{
+					"name": "damage",
+					"example": "65.0",
+					"description": "Highest damage",
+					"type": "number"
+				},
+				{
+					"name": "classname",
+					"example": "tf_weapon_katana",
+					"description": "Only for this weapon. All weapons if left blank",
+					"type": "text"
 				}
 			]
 		},
@@ -3712,8 +3810,21 @@
 				{
 					"name": "killed",
 					"example": "false",
-					"description": "If to only show it to each player the boss kills, when they die (Slot and distance aren't used)",
+					"description": "If to only show it to each player the boss kills, when they die (Slot and distance aren't used). The path can be blank to only play the sound",
 					"type": "boolean"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_overlay",
+					"example": [
+						{
+							"name": "ui/killsound_electro.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		},

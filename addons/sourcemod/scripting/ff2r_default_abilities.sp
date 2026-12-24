@@ -147,9 +147,14 @@
 		"distance"		"0.0"								// How far away it reaches (0=No limit)
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
-		"killed"		"false"								// If to only show it to each player the boss kills, when they die (Slot and distance aren't used)
+		"killed"		"false"								// If to only show it to each player the boss kills, when they die (Slot and distance aren't used). The path can be blank to only play the sound
 		
 		"plugin_name"	"ff2r_default_abilities"
+	}
+	
+	"sound_overlay"	// Only with "killed", for the player who died
+	{
+		"ui/killsound_electro.wav"	""
 	}
 	
 	
@@ -1934,8 +1939,14 @@ static void ShowKillOverlays(int client, int victim)
 		if(!ability.IsMyPlugin() || !ability.GetBool("killed", false))
 			continue;
 		
+		int players[1];
+		players[0] = victim;
+		FF2R_EmitBossSound(players, 1, "sound_overlay", client);
+		
 		char file[128];
-		ability.GetString("path", file, sizeof(file));
+		if(!ability.GetString("path", file, sizeof(file)))
+			continue;
+		
 		float duration = GetFormula(ability, "duration", TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : GetClientTeam(client)), 6.0);
 		
 		delete OverlayTimer[victim];
