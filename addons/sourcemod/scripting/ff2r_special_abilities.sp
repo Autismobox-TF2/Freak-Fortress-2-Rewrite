@@ -165,6 +165,7 @@
 		"time"			"180"		// Time in seconds
 		"text"			"%s"		// Text with the time. Can use "text_en", etc.
 		"y"				"0.25"		// Height on the screen (0.0-1.0)
+		"win"			""			// Who wins the round in the end: "boss", "enemies" or "draw". Nobody if left blank
 		"low"			""			// Lowest slot to activate in the end. If left blank, "high" is used
 		"high"			""			// Highest slot to activate in the end. If left blank, "low" is used
 		
@@ -1904,6 +1905,36 @@ void RunCountdown(float time)
 	CountdownBoss = 0;
 	if(IsPlayerAlive(client))
 		DoSlots(client, cfg, "low", "high");
+	
+	char win[12];
+	if(cfg.GetString("win", win, sizeof(win)))
+	{
+		int team = GetClientTeam(client);
+		if(StrEqual(win, "enemies", false))
+		{
+			team = team == 2 ? 3 : 2;
+		}
+		else if(StrEqual(win, "draw", false))
+		{
+			team = 0;
+		}
+		
+		WinRound(team);
+	}
+}
+
+void WinRound(int team)
+{
+	int entity = CreateEntityByName("game_round_win");
+	if(entity == -1)
+		return;
+	
+	DispatchKeyValue(entity, "force_map_reset", "1");
+	DispatchSpawn(entity);
+	SetVariantInt(team);
+	AcceptEntityInput(entity, "SetTeam");
+	AcceptEntityInput(entity, "RoundWin");
+	RemoveEntity(entity);
 }
 
 void OnRoundEnd(Event event, const char[] name, bool dontBroadcast)

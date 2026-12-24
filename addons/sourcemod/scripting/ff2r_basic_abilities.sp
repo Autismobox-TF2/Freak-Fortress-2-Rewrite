@@ -738,7 +738,7 @@
 	"rage_heal"	// Gives health
 	{
 		"slot"			"0"			// Ability slot
-		"amount"		"0.1"		// Health to give, as a part of the maximum health (0.1=10%), or as points when above 1
+		"amount"		"0.1"		// Health to give, as a part of the maximum health (0.1=10%), or as points when above 1. Below 0 takes health away, but never the last point
 		"overheal"		"1.0"		// Healing stops at this many times the maximum health
 		"boss"			"true"		// If to heal the boss
 		"target"		"false"		// If to heal the target
@@ -1015,6 +1015,7 @@
 		"target"		"false"		// If the target switches
 		"enemies"		"true"		// If enemies switch
 		"distance"		"800.0"		// Max distance of enemies
+		"back"			"false"		// If everyone who switched goes back instead
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -1138,6 +1139,9 @@
 		"stun"			"0.0"						// How long players are stunned when they are hit
 		"blast"			"0.0"						// Damage to every enemy near the place where they end
 		"blast radius"	"150.0"						// How near they have to be
+		"blast buildings"	"0.0"					// Damage to every enemy building that near
+		"blast low"		""							// Lowest slot to activate for every enemy that near, who becomes the target. If left blank, "blast high" is used
+		"blast high"	""							// Highest slot to activate for them. If left blank, "blast low" is used
 		"sound"			""							// Sound of every shot
 		"freeze"		"false"						// If the boss stands still meanwhile
 		"model"			""							// Another model
@@ -1251,6 +1255,7 @@
 		"slot"			"0"			// Ability slot
 		"duration"		"5.0"		// Duration
 		"walk"			"true"		// If they walk to the boss, or only look
+		"free"			"false"		// With "walk" off, if they can still move and attack while they look
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
 		"distance"		"800.0"		// Max distance of enemies
@@ -1737,6 +1742,9 @@ int ShotRef[2049];
 float ShotStun[2049];
 float ShotBlast[2049];
 float ShotRadius[2049];
+float ShotBuildings[2049];
+int ShotLow[2049];
+int ShotHigh[2049];
 
 char BeamAbility[MAXTF2PLAYERS][64];
 float BeamAt[MAXTF2PLAYERS];	// Next hit, 0.0 when there is no beam
@@ -1747,6 +1755,7 @@ float BeamAngles[MAXTF2PLAYERS][3];
 float CharmUntil[MAXTF2PLAYERS];
 int CharmBy[MAXTF2PLAYERS];	// Userid of the boss
 bool CharmWalk[MAXTF2PLAYERS];
+bool CharmFree[MAXTF2PLAYERS];
 
 bool Disguised[MAXTF2PLAYERS];
 Handle DisarmTimer[MAXTF2PLAYERS];
@@ -4301,7 +4310,15 @@ void DoHeal(int client, ConfigData cfg)
 			int maximum = boss ? boss.MaxHealth : GetEntProp(target, Prop_Data, "m_iMaxHealth");
 			int limit = RoundFloat(maximum * overheal);
 			int before = GetClientHealth(target);
-			int health = before + RoundToCeil(amount > 1.0 ? amount : maximum * amount);
+			int health = before + RoundToCeil((amount > 1.0 || amount < -1.0) ? amount : maximum * amount);
+			if(amount < 0.0)
+			{
+				if(health < before)
+					SetEntityHealth(target, health < 1 ? 1 : health);
+				
+				continue;
+			}
+			
 			if(health > limit)
 				health = limit;
 			
@@ -6854,6 +6871,16 @@ void KillAfter(int entity, float time)
 
 void Rage_SwitchTeam(int client, ConfigData cfg)
 {
+	if(cfg.GetBool("back", false))
+	{
+		for(int target = 1; target <= MaxClients; target++)
+		{
+			if(SwitchedBy[target] == client)
+				SwitchBack(target);
+		}
+		return;
+	}
+	
 	float duration = cfg.GetFloat("duration", 8.0);
 	float uber = cfg.GetFloat("uber", 1.0);
 	int team = GetClientTeam(client);
@@ -7674,6 +7701,9 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		ShotStun[entity] = cfg.GetFloat("stun");
 		ShotBlast[entity] = cfg.GetFloat("blast");
 		ShotRadius[entity] = cfg.GetFloat("blast radius", 150.0);
+		ShotBuildings[entity] = cfg.GetFloat("blast buildings");
+		ShotLow[entity] = cfg.GetInt("blast low", cfg.GetInt("blast high"));
+		ShotHigh[entity] = cfg.GetInt("blast high", ShotLow[entity]);
 	}
 	
 	if(cfg.GetString("sound", buffer, sizeof(buffer)))
@@ -7692,8 +7722,10 @@ bool IsShot(int entity)
 void BlastShot(int entity)
 {
 	float damage = ShotBlast[entity];
+	float buildings = ShotBuildings[entity];
 	ShotRef[entity] = 0;
-	if(damage <= 0.0)
+	int low = ShotLow[entity], high = ShotHigh[entity];
+	if(damage <= 0.0 && buildings <= 0.0 && !low)
 		return;
 	
 	int client = GetProjectileOwner(entity);
@@ -7707,8 +7739,32 @@ void BlastShot(int entity)
 	for(int i; i < count; i++)
 	{
 		GetClientAbsOrigin(players[i], pos2);
-		if(GetVectorDistance(pos1, pos2) <= ShotRadius[entity])
+		if(GetVectorDistance(pos1, pos2) > ShotRadius[entity])
+			continue;
+		
+		if(damage > 0.0)
 			SDKHooks_TakeDamage(players[i], client, client, damage, DMG_BLAST|DMG_PREVENT_PHYSICS_FORCE);
+		
+		if(low && IsPlayerAlive(players[i]))
+		{
+			SetTarget(client, players[i]);
+			FF2R_DoBossSlot(client, low, high);
+		}
+	}
+	
+	if(buildings <= 0.0)
+		return;
+	
+	int team = GetClientTeam(client);
+	int building = -1;
+	while((building = FindEntityByClassname(building, "obj_*")) != -1)
+	{
+		if(GetEntProp(building, Prop_Send, "m_iTeamNum") == team)
+			continue;
+		
+		GetEntPropVector(building, Prop_Data, "m_vecAbsOrigin", pos2);
+		if(GetVectorDistance(pos1, pos2) <= ShotRadius[entity])
+			SDKHooks_TakeDamage(building, client, client, buildings, DMG_BLAST);
 	}
 }
 
@@ -8174,6 +8230,7 @@ void Rage_Charm(int client, ConfigData cfg)
 {
 	float until = GetGameTime() + cfg.GetFloat("duration", 5.0);
 	bool walk = cfg.GetBool("walk", true);
+	bool free = !walk && cfg.GetBool("free", false);
 	
 	int players[MAXTF2PLAYERS];
 	for(int group = Group_Target; group <= Group_Enemies; group++)
@@ -8187,6 +8244,7 @@ void Rage_Charm(int client, ConfigData cfg)
 			CharmUntil[players[i]] = until;
 			CharmBy[players[i]] = GetClientUserId(client);
 			CharmWalk[players[i]] = walk;
+			CharmFree[players[i]] = free;
 		}
 	}
 }
@@ -8212,6 +8270,9 @@ bool Charmed(int client, int &buttons, float vel[3], float angles[3])
 		TeleportEntity(client, NULL_VECTOR, look, NULL_VECTOR);
 	
 	angles = look;
+	if(CharmFree[client])
+		return true;
+	
 	buttons &= ~(IN_ATTACK|IN_ATTACK2|IN_ATTACK3|IN_JUMP|IN_DUCK|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT);
 	vel[1] = 0.0;
 	if(CharmWalk[client])
