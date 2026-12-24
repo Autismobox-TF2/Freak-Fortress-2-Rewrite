@@ -2150,6 +2150,18 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "repeat",
+					"example": "0",
+					"description": "How many more times to heal, to everyone who is in range by then",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "1.0",
+					"description": "Time between those",
+					"type": "number"
 				}
 			]
 		},
@@ -6364,6 +6376,30 @@
 					"example": "false",
 					"description": "If it only looks dangerous",
 					"type": "boolean"
+				},
+				{
+					"name": "follow",
+					"example": "false",
+					"description": "If it stays on the boss, or flies after the boss with \"speed\"",
+					"type": "boolean"
+				},
+				{
+					"name": "damage",
+					"example": "",
+					"description": "Damage of every hit instead of its own",
+					"type": "text"
+				},
+				{
+					"name": "pull",
+					"example": "0.0",
+					"description": "Speed at which it pulls in enemies next to it, less when further away",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "600.0",
+					"description": "How far away it pulls enemies",
+					"type": "number"
 				}
 			]
 		},
@@ -7318,6 +7354,401 @@
 						}
 					],
 					"type": "section"
+				}
+			]
+		},
+		{
+			"name": "special_kill_streak",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "Activates slots when the boss kills enemies quickly after each other",
+			"settings": [
+				{
+					"name": "kills",
+					"example": "3",
+					"description": "How many kills",
+					"type": "number"
+				},
+				{
+					"name": "time",
+					"example": "8.0",
+					"description": "Longest time between two of them",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "special_rage_gain",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "The boss slowly gets rage, more when fewer enemies are left",
+			"settings": [
+				{
+					"name": "amount",
+					"example": "2.0",
+					"description": "Rage every second with one enemy left",
+					"type": "number"
+				},
+				{
+					"name": "players",
+					"example": "5",
+					"description": "It starts when this many enemies are left, with a small part of the amount",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_pierce",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Hits of the boss take away what protects enemies, such as an ÜberCharge",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long it lasts",
+					"type": "number"
+				},
+				{
+					"name": "conditions",
+					"example": "5 ; 8 ; 14 ; 26 ; 42 ; 51 ; 52 ; 57 ; 58 ; 59 ; 60 ; 67 ; 68 ; 69 ; 70",
+					"description": "Conditions to take away",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_swallow",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "The boss breathes in enemies, holds who it touches inside, and spits them out in the end",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "5.0",
+					"description": "How long it lasts. 0 until the same part with \"end\" is activated",
+					"type": "number"
+				},
+				{
+					"name": "end",
+					"example": "false",
+					"description": "If this ends it instead",
+					"type": "boolean"
+				},
+				{
+					"name": "radius",
+					"example": "1000.0",
+					"description": "How far away it pulls enemies",
+					"type": "number"
+				},
+				{
+					"name": "pull",
+					"example": "750.0",
+					"description": "Speed that enemies next to the boss gain ten times a second, less when further away",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "1500.0",
+					"description": "It doesn't make enemies faster than this",
+					"type": "number"
+				},
+				{
+					"name": "reach",
+					"example": "48.0",
+					"description": "How close they have to be to get swallowed",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "7.0",
+					"description": "Damage for every second inside, all at once in the end",
+					"type": "number"
+				},
+				{
+					"name": "max damage",
+					"example": "120.0",
+					"description": "The most damage it does",
+					"type": "number"
+				},
+				{
+					"name": "throw",
+					"example": "900.0",
+					"description": "Speed at which they come out, where they look",
+					"type": "number"
+				},
+				{
+					"name": "safe",
+					"example": "5.0",
+					"description": "Time after that in which the map can't hurt them. A pit brings them back to where they came out",
+					"type": "number"
+				},
+				{
+					"name": "overlay",
+					"example": "",
+					"description": "Picture on their screens while inside",
+					"type": "text"
+				},
+				{
+					"name": "sound interval",
+					"example": "5.0",
+					"description": "Time between the sounds",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_swallow",
+					"example": [
+						{
+							"name": "ambient/wind/wind_hit2.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "special_late_kill",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "Enemies don't die right away from the boss: they stand still for a while first",
+			"settings": [
+				{
+					"name": "delay",
+					"example": "3.0",
+					"description": "Time until they die",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on them",
+					"type": "text"
+				},
+				{
+					"name": "hit duration",
+					"example": "0.0",
+					"description": "How long the particle effect shows on enemies who survive a hit",
+					"type": "number"
+				},
+				{
+					"name": "gib",
+					"example": "true",
+					"description": "If they fall apart",
+					"type": "boolean"
+				},
+				{
+					"name": "minimum",
+					"example": "1.0",
+					"description": "Every hit of the boss does its damage times a random number, from this",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "1.0",
+					"description": "to this",
+					"type": "number"
+				},
+				{
+					"name": "crit chance",
+					"example": "0.0",
+					"description": "Chance of a crit with every hit, in percent",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_late_kill",
+					"example": [
+						{
+							"name": "vo/scout_apexofjump01.mp3",
+							"example": "1",
+							"description": "",
+							"type": "number"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_sky_dive",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "The boss falls from high above the map as a bomb it can steer, and comes back after the hit",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "height",
+					"example": "5000.0",
+					"description": "How high it starts, through ceilings",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Longest time until it hits",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "600.0",
+					"description": "Speed at the start",
+					"type": "number"
+				},
+				{
+					"name": "end speed",
+					"example": "950.0",
+					"description": "Speed at the end",
+					"type": "number"
+				},
+				{
+					"name": "angle",
+					"example": "60.0",
+					"description": "How far it can turn from straight down (0-90)",
+					"type": "number"
+				},
+				{
+					"name": "button",
+					"example": "11",
+					"description": "Button to hit (11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "arm",
+					"example": "1.0",
+					"description": "Time from the button to the hit",
+					"type": "number"
+				},
+				{
+					"name": "airblast",
+					"example": "true",
+					"description": "If an airblast makes it hit right away",
+					"type": "boolean"
+				},
+				{
+					"name": "safe",
+					"example": "1.0",
+					"description": "Time the boss can't be hurt after it is back",
+					"type": "number"
+				},
+				{
+					"name": "outline",
+					"example": "true",
+					"description": "If the boss sees enemies through walls",
+					"type": "boolean"
+				},
+				{
+					"name": "decoy",
+					"example": "",
+					"description": "Model that stands where the boss was",
+					"type": "text"
+				},
+				{
+					"name": "decoy push",
+					"example": "100.0",
+					"description": "Speed at which it pushes enemies away",
+					"type": "number"
+				},
+				{
+					"name": "decoy radius",
+					"example": "100.0",
+					"description": "How close enemies have to be for that",
+					"type": "number"
+				},
+				{
+					"name": "text",
+					"example": "Look to steer, ALT-FIRE to hit",
+					"description": "Text shown to the boss. Can use \"text_en\", etc.",
+					"type": "text"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate at the hit, such as with \"rage_strike\". If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate at the hit. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "end_low",
+					"example": "",
+					"description": "Lowest slot to activate when the boss is back. If left blank, \"end_high\" is used",
+					"default": "\"end_high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "end_high",
+					"example": "",
+					"description": "Highest slot to activate when the boss is back. If left blank, \"end_low\" is used",
+					"default": "\"end_low\"",
+					"type": "slot to activate"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_dive_arm",
+					"example": [
+						{
+							"name": "weapons/sentry_spot.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		}

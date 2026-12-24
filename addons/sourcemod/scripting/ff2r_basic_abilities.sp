@@ -598,6 +598,8 @@
 		"enemies"		"false"		// If to heal enemies
 		"allies"		"false"		// If to heal allies
 		"distance"		""			// Max distance of enemies and allies
+		"repeat"		"0"			// How many more times to heal, to everyone who is in range by then
+		"interval"		"1.0"		// Time between those
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -1422,7 +1424,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_heal", false))
 	{
-		Rage_Heal(client, cfg);
+		Rage_Heal(client, ability, cfg);
 	}
 	else if(!StrContains(ability, "rage_shield", false))
 	{
@@ -2750,7 +2752,50 @@ void Rage_Ammo(int client, ConfigData cfg)
 	}
 }
 
-void Rage_Heal(int client, ConfigData cfg)
+void Rage_Heal(int client, const char[] ability, ConfigData cfg)
+{
+	int count = cfg.GetInt("repeat");
+	if(count > 0)
+	{
+		DataPack pack;
+		CreateDataTimer(cfg.GetFloat("interval", 1.0), Timer_RepeatHeal, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(BossLife[client]);
+		pack.WriteString(ability);
+		pack.WriteCell(count);
+	}
+	
+	Heal(client, cfg);
+}
+
+Action Timer_RepeatHeal(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg)
+		return Plugin_Stop;
+	
+	DataPackPos pos = pack.Position;
+	int left = pack.ReadCell() - 1;
+	pack.Position = pos;
+	pack.WriteCell(left);
+	
+	Heal(client, cfg);
+	return left > 0 ? Plugin_Continue : Plugin_Stop;
+}
+
+void Heal(int client, ConfigData cfg)
 {
 	float amount = cfg.GetFloat("amount", 0.1);
 	float overheal = cfg.GetFloat("overheal", 1.0);
