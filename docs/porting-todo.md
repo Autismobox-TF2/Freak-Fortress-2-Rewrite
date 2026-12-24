@@ -21,8 +21,6 @@ Abilities are split into small parts that any boss can combine, as described in 
 - [x] A weapon that is taken away again after a while (`rage_timed_new_weapon`): `lifetime` of `rage_new_weapon`
 - [ ] Holding on to walls and climbing them (`dynamic_parkour`)
 - [ ] A disease that spreads by touch (`plague_passive`)
-- [ ] Resistance to one kind of damage (`rage_vaccinator`, `special_resistance`)
-- [ ] Building tools for bosses who are not Engineers (`rage_buildable`)
 - [ ] A disguise as an enemy (`special_mimicer`)
 - [ ] A limit on living minions for `rage_cloneattack`
 
