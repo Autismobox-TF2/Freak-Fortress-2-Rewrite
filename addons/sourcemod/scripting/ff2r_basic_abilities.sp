@@ -5,6 +5,10 @@
 	Pick a target with "rage_target_aim" and let it activate the slots that need one.
 	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
 	
+	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	Groups that are left out are not affected. The boss is not one of the allies.
+	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
+	
 	
 	"rage_target_aim"	// Picks the enemy under the crosshair as the boss's target
 	{
@@ -77,18 +81,93 @@
 		"duration"		"2.0"	// Hold duration
 		"boss"			"true"	// If to hold the boss
 		"target"		"true"	// If to hold the target
+		"enemies"		"false"	// If to hold enemies
+		"allies"		"false"	// If to hold allies
+		"distance"		""		// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
 	
 	
 	"rage_condition"	// Gives conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond
-	{
+	{					// 22 sets players on fire and 25 makes them bleed, with the boss as attacker
 		"slot"			"0"				// Ability slot
 		"boss"			"33 ; 5.0"		// Conditions and durations for the boss
 		"target"		"50 ; 2.0"		// Conditions and durations for the target
+		"enemies"		"30 ; 8.0"		// Conditions and durations for enemies
+		"allies"		"16 ; 8.0"		// Conditions and durations for allies
+		"distance"		"800.0"			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_speed"	// Sets the movement speed. A Scout has 400, most classes 300
+	{
+		"slot"			"0"			// Ability slot
+		"boss"			"520.0"		// Speed of the boss
+		"target"		""			// Speed of the target
+		"enemies"		"150.0"		// Speed of enemies
+		"allies"		""			// Speed of allies
+		"distance"		"500.0"		// Max distance of enemies and allies
+		"duration"		"10.0"		// Duration
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_model"	// Changes the model
+	{
+		"slot"			"0"			// Ability slot
+		"model"			"models/player/saxton_hale/w_easteregg.mdl"	// Filepath
+		"animations"	"true"		// If the model plays the class's animations
+		"duration"		"10.0"		// Duration, the old model comes back after. 0 to keep it
+		"boss"			"true"		// If to change the boss
+		"target"		"false"		// If to change the target
+		"enemies"		"false"		// If to change enemies
+		"allies"		"false"		// If to change allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_scale"	// Changes the size. Growing in a tight space can get a player stuck
+	{
+		"slot"			"0"			// Ability slot
+		"boss"			"1.5"		// Size of the boss
+		"target"		""			// Size of the target
+		"enemies"		"0.5"		// Size of enemies
+		"allies"		""			// Size of allies
+		"distance"		"500.0"		// Max distance of enemies and allies
+		"duration"		"10.0"		// Duration
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_scale"	// Size of the boss when "rage_scale" is not changing it
+	{
+		"scale"			"0.7"		// Size
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_glide"	// Jump in midair to fall slowly
+	{
+		"speed"			"50.0"		// Falling speed
+		"decay"			"0.0"		// Falling speed added every second
+		"duration"		"5.0"		// Max duration, 0 for no limit
+		"cooldown"		"2.0"		// Time after gliding before it can be used again
+		"hold"			"false"		// If jump has to be held. If false, jumping again stops the glide
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_glide"
+	{
+		"items/para_open.wav"	""
 	}
 	
 	
@@ -126,6 +205,7 @@
 */
 
 #include <sourcemod>
+#include <sdkhooks>
 #include <sdktools>
 #include <tf2_stocks>
 #include <cfgmap>
@@ -140,12 +220,26 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 #define NO_SLOT			-2147483647
+#define NO_LIMIT		1000000.0
 
 #include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
 
+enum
+{
+	Group_Boss = 0,
+	Group_Target,
+	Group_Enemies,
+	Group_Allies,
+	
+	Group_MAX
+}
+
+static const char GroupNames[][] = { "boss", "target", "enemies", "allies" };
+
 Handle SDKGiveNamedItem;
+Handle SDKSetSpeed;
 Handle SyncHud;
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
@@ -153,6 +247,22 @@ int TargetOf[MAXTF2PLAYERS];	// Userid of the boss's target
 Handle HoldTimer[MAXTF2PLAYERS];
 bool HasHudText[MAXTF2PLAYERS];
 float HudTextAt[MAXTF2PLAYERS];
+
+// Temporary changes to any player. "By" is the boss that made them, 0 if there is no change
+int SpeedBy[MAXTF2PLAYERS];
+float SpeedValue[MAXTF2PLAYERS];
+float SpeedUntil[MAXTF2PLAYERS];
+int ModelBy[MAXTF2PLAYERS];
+Handle ModelTimer[MAXTF2PLAYERS];
+char ModelOld[MAXTF2PLAYERS][PLATFORM_MAX_PATH];
+bool ModelOldAnims[MAXTF2PLAYERS];
+int ScaleBy[MAXTF2PLAYERS];
+Handle ScaleTimer[MAXTF2PLAYERS];
+
+bool HasGlide[MAXTF2PLAYERS];
+bool GlideJumpHeld[MAXTF2PLAYERS];
+float GlideSince[MAXTF2PLAYERS];	// 0.0 when not gliding
+float GlideReadyAt[MAXTF2PLAYERS];
 
 public Plugin myinfo =
 {
@@ -182,6 +292,12 @@ public void OnPluginStart()
 	if(!SDKGiveNamedItem)
 		LogError("[Gamedata] Could not find CTFPlayer::GiveNamedItem");
 	
+	StartPrepSDKCall(SDKCall_Player);
+	PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "CTFPlayer::TeamFortress_SetSpeed");
+	SDKSetSpeed = EndPrepSDKCall();
+	if(!SDKSetSpeed)
+		LogError("[Gamedata] Could not find CTFPlayer::TeamFortress_SetSpeed");
+	
 	delete gamedata;
 	
 	SyncHud = CreateHudSynchronizer();
@@ -210,7 +326,12 @@ public void OnPluginEnd()
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client))
+		{
 			ReleaseHold(client);
+			UndoChanges(client);
+			if(GetSpecialScale(client) != 1.0)
+				SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
+		}
 	}
 }
 
@@ -231,18 +352,33 @@ public void OnMapEnd()
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		delete HoldTimer[client];
+		ForgetChanges(client);
 	}
 }
 
 public void OnClientDisconnect(int client)
 {
 	delete HoldTimer[client];
+	ForgetChanges(client);
 }
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
 	HasHudText[client] = cfg.GetAbility("special_hud_text").IsMyPlugin();
 	HudTextAt[client] = 0.0;
+	
+	HasGlide[client] = cfg.GetAbility("special_glide").IsMyPlugin();
+	GlideSince[client] = 0.0;
+	GlideReadyAt[client] = 0.0;
+	
+	if(!ScaleBy[client] && GetSpecialScale(client) != 1.0)
+		SetEntPropFloat(client, Prop_Send, "m_flModelScale", GetSpecialScale(client));
+}
+
+public void FF2R_OnBossEquipped(int client, bool weapons)
+{
+	if(!ScaleBy[client] && GetSpecialScale(client) != 1.0)
+		SetEntPropFloat(client, Prop_Send, "m_flModelScale", GetSpecialScale(client));
 }
 
 public void FF2R_OnBossRemoved(int client)
@@ -250,7 +386,26 @@ public void FF2R_OnBossRemoved(int client)
 	BossLife[client]++;
 	TargetOf[client] = 0;
 	HasHudText[client] = false;
+	HasGlide[client] = false;
 	ReleaseHold(client);
+	
+	if(GetSpecialScale(client) != 1.0)
+		SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target))
+			continue;
+		
+		if(SpeedBy[target] == client || target == client)
+			UndoSpeed(target);
+		
+		if(ModelBy[target] == client || target == client)
+			UndoModel(target);
+		
+		if(ScaleBy[target] == client || target == client)
+			UndoScale(target, target == client);
+	}
 }
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
@@ -294,23 +449,23 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_hold", false))
 	{
-		float duration = cfg.GetFloat("duration", 2.0);
-		if(cfg.GetBool("boss", true))
-			HoldPlayer(client, duration);
-		
-		int target = GetTarget(client);
-		if(target && cfg.GetBool("target", true))
-			HoldPlayer(target, duration);
+		Rage_Hold(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_condition", false))
 	{
-		char buffer[256];
-		if(cfg.GetString("boss", buffer, sizeof(buffer)))
-			AddConditions(client, buffer, client);
-		
-		int target = GetTarget(client);
-		if(target && cfg.GetString("target", buffer, sizeof(buffer)))
-			AddConditions(target, buffer, client);
+		Rage_Condition(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_speed", false))
+	{
+		Rage_Speed(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_model", false))
+	{
+		Rage_Model(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_scale", false))
+	{
+		Rage_Scale(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_delay", false))
 	{
@@ -327,9 +482,15 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
-	if(!HasHudText[client] || (buttons & IN_SCORE) || !IsPlayerAlive(client))
-		return;
+	if(HasGlide[client])
+		Glide(client, buttons);
 	
+	if(HasHudText[client] && !(buttons & IN_SCORE) && IsPlayerAlive(client))
+		DrawHudText(client);
+}
+
+void DrawHudText(int client)
+{
 	float time = GetEngineTime();
 	if(HudTextAt[client] > time || !FF2R_GetClientHud(client))
 		return;
@@ -358,7 +519,10 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(client && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	{
 		ReleaseHold(client);
+		UndoChanges(client);
+	}
 }
 
 // The boss's target, 0 if there is none or it can't be used anymore
@@ -366,6 +530,48 @@ int GetTarget(int client)
 {
 	int target = GetClientOfUserId(TargetOf[client]);
 	return (target && IsClientInGame(target) && IsPlayerAlive(target)) ? target : 0;
+}
+
+// The living players of a group, "distance" limits enemies and allies
+int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS])
+{
+	int count;
+	switch(group)
+	{
+		case Group_Boss:
+		{
+			players[count++] = client;
+		}
+		case Group_Target:
+		{
+			int target = GetTarget(client);
+			if(target)
+				players[count++] = target;
+		}
+		default:
+		{
+			float distance = cfg.GetFloat("distance", NO_LIMIT);
+			distance *= distance;
+			
+			float pos1[3], pos2[3];
+			GetClientAbsOrigin(client, pos1);
+			int team = GetClientTeam(client);
+			
+			for(int target = 1; target <= MaxClients; target++)
+			{
+				if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target))
+					continue;
+				
+				if((GetClientTeam(target) == team) != (group == Group_Allies))
+					continue;
+				
+				GetClientAbsOrigin(target, pos2);
+				if(GetVectorDistance(pos1, pos2, true) <= distance)
+					players[count++] = target;
+			}
+		}
+	}
+	return count;
 }
 
 // Activates the slots between two keys, either of which can be left out
@@ -602,6 +808,24 @@ Action Timer_Delay(Handle timer, DataPack pack)
 	return Plugin_Continue;
 }
 
+void Rage_Hold(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 2.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], group == Group_Boss || group == Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			HoldPlayer(players[i], duration);
+		}
+	}
+}
+
 void HoldPlayer(int client, float duration)
 {
 	delete HoldTimer[client];
@@ -637,6 +861,23 @@ void EndHold(int client)
 	}
 }
 
+void Rage_Condition(int client, ConfigData cfg)
+{
+	char buffer[256];
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetString(GroupNames[group], buffer, sizeof(buffer)))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			AddConditions(players[i], buffer, client);
+		}
+	}
+}
+
 // Reads "condition ; duration ; condition ; duration"
 void AddConditions(int client, const char[] list, int inflictor)
 {
@@ -644,6 +885,251 @@ void AddConditions(int client, const char[] list, int inflictor)
 	int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
 	for(int i; i + 1 < count; i += 2)
 	{
-		TF2Tools_AddCondition(client, view_as<TFCond>(StringToInt(buffers[i])), StringToFloat(buffers[i + 1]), inflictor);
+		TFCond condition = view_as<TFCond>(StringToInt(buffers[i]));
+		float duration = StringToFloat(buffers[i + 1]);
+		
+		// These two only show an effect without the damage when given as a condition
+		if(condition == TFCond_OnFire)
+		{
+			TF2_IgnitePlayer(client, inflictor, duration);
+		}
+		else if(condition == TFCond_Bleeding)
+		{
+			TF2Tools_MakeBleed(client, inflictor, duration);
+		}
+		else
+		{
+			TF2Tools_AddCondition(client, condition, duration, inflictor);
+		}
+	}
+}
+
+void Rage_Speed(int client, ConfigData cfg)
+{
+	float until = GetGameTime() + cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		float speed = cfg.GetFloat(GroupNames[group]);
+		if(speed <= 0.0)
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			if(!SpeedBy[target])
+				SDKHook(target, SDKHook_PreThinkPost, SpeedThink);
+			
+			SpeedBy[target] = client;
+			SpeedValue[target] = speed;
+			SpeedUntil[target] = until;
+		}
+	}
+}
+
+// The game sets the speed again on many occasions, so keep changing it
+void SpeedThink(int client)
+{
+	if(SpeedUntil[client] < GetGameTime())
+	{
+		UndoSpeed(client);
+	}
+	else if(!TF2_IsPlayerInCondition(client, TFCond_Dazed) && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
+	{
+		SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", SpeedValue[client]);
+	}
+}
+
+void UndoSpeed(int client)
+{
+	if(SpeedBy[client])
+	{
+		SpeedBy[client] = 0;
+		SDKUnhook(client, SDKHook_PreThinkPost, SpeedThink);
+		if(SDKSetSpeed)
+			SDKCall(SDKSetSpeed, client);
+	}
+}
+
+void Rage_Model(int client, const char[] ability, ConfigData cfg)
+{
+	char model[PLATFORM_MAX_PATH];
+	if(!cfg.GetString("model", model, sizeof(model)) || !PrecacheModel(model))
+	{
+		LogError("[Boss] '%s' is missing 'model', or the file can't be used: '%s'", ability, model);
+		return;
+	}
+	
+	float duration = cfg.GetFloat("duration", 10.0);
+	bool animations = cfg.GetBool("animations", true);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], group == Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			if(!ModelBy[target])
+			{
+				GetEntPropString(target, Prop_Send, "m_iszCustomModel", ModelOld[target], sizeof(ModelOld[]));
+				ModelOldAnims[target] = view_as<bool>(GetEntProp(target, Prop_Send, "m_bUseClassAnimations"));
+			}
+			
+			ModelBy[target] = client;
+			delete ModelTimer[target];
+			if(duration > 0.0)
+				ModelTimer[target] = CreateTimer(duration, Timer_UndoModel, target);
+			
+			SetModel(target, model, animations);
+		}
+	}
+}
+
+void SetModel(int client, const char[] model, bool animations)
+{
+	SetVariantString(model);
+	AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", animations);
+}
+
+Action Timer_UndoModel(Handle timer, int client)
+{
+	ModelTimer[client] = null;
+	UndoModel(client);
+	return Plugin_Continue;
+}
+
+void UndoModel(int client)
+{
+	if(ModelBy[client])
+	{
+		ModelBy[client] = 0;
+		delete ModelTimer[client];
+		SetModel(client, ModelOld[client], ModelOldAnims[client]);
+	}
+}
+
+void Rage_Scale(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		float scale = cfg.GetFloat(GroupNames[group]);
+		if(scale <= 0.0)
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			ScaleBy[target] = client;
+			delete ScaleTimer[target];
+			ScaleTimer[target] = CreateTimer(duration, Timer_UndoScale, target);
+			SetEntPropFloat(target, Prop_Send, "m_flModelScale", scale);
+		}
+	}
+}
+
+Action Timer_UndoScale(Handle timer, int client)
+{
+	ScaleTimer[client] = null;
+	UndoScale(client);
+	return Plugin_Continue;
+}
+
+void UndoScale(int client, bool removed = false)
+{
+	if(ScaleBy[client])
+	{
+		ScaleBy[client] = 0;
+		delete ScaleTimer[client];
+		SetEntPropFloat(client, Prop_Send, "m_flModelScale", removed ? 1.0 : GetSpecialScale(client));
+	}
+}
+
+// The size a player has when nothing is changing it
+float GetSpecialScale(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	if(boss)
+	{
+		AbilityData cfg = boss.GetAbility("special_scale");
+		if(cfg.IsMyPlugin())
+			return cfg.GetFloat("scale", 1.0);
+	}
+	return 1.0;
+}
+
+void UndoChanges(int client)
+{
+	UndoSpeed(client);
+	UndoModel(client);
+	UndoScale(client);
+}
+
+// For players who are leaving
+void ForgetChanges(int client)
+{
+	SpeedBy[client] = 0;
+	ModelBy[client] = 0;
+	ScaleBy[client] = 0;
+	delete ModelTimer[client];
+	delete ScaleTimer[client];
+}
+
+void Glide(int client, int buttons)
+{
+	bool jump = view_as<bool>(buttons & IN_JUMP);
+	bool pressed = jump && !GlideJumpHeld[client];
+	GlideJumpHeld[client] = jump;
+	
+	bool midair = IsPlayerAlive(client) && !(GetEntityFlags(client) & (FL_ONGROUND|FL_INWATER));
+	if(!GlideSince[client] && (!midair || !pressed))
+		return;
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_glide");
+	
+	if(!cfg)
+		return;
+	
+	float time = GetGameTime();
+	if(!GlideSince[client])
+	{
+		if(GlideReadyAt[client] > time)
+			return;
+		
+		GlideSince[client] = time;
+		FF2R_EmitBossSoundToAll("sound_glide", client, _, client, _, SNDLEVEL_TRAFFIC);
+	}
+	else
+	{
+		float duration = cfg.GetFloat("duration", 5.0);
+		bool stopped = cfg.GetBool("hold") ? !jump : pressed;
+		if(stopped || !midair || (duration > 0.0 && GlideSince[client] + duration <= time))
+		{
+			GlideSince[client] = 0.0;
+			GlideReadyAt[client] = time + cfg.GetFloat("cooldown", 2.0);
+			return;
+		}
+	}
+	
+	float velocity[3];
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", velocity);
+	float lowest = -(cfg.GetFloat("speed", 50.0) + (time - GlideSince[client]) * cfg.GetFloat("decay"));
+	if(velocity[2] < lowest)
+	{
+		velocity[2] = lowest;
+		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, velocity);
 	}
 }
