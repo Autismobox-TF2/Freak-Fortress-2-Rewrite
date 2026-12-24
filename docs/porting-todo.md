@@ -1,43 +1,37 @@
 # Engine to-do list for porting old bosses
 
-Changes to Freak Fortress 2 Rewrite that would let more old bosses run. The details behind each item are in [compatibility-layer.md](compatibility-layer.md).
+What Freak Fortress 2 Rewrite (FF2R) needs so that old bosses can be rewritten for it. New functionality goes into FF2R itself, not into the [compatibility layer](compatibility-layer.md).
 
 Rules for this list:
 
 - Add an item when a real boss needs it, and name the boss.
-- Remove an item in the pull request that finishes it, and update `compatibility-layer.md` in the same pull request.
-- Items under "Fix" were found by reading the code. Reproduce each one on a server before closing it.
+- Design each feature as an FF2R option or ability that any boss can use. It does not have to copy the old name or format.
+- Remove an item in the pull request that finishes it, and document the feature in the same pull request.
 
-## Fix: the layer does the wrong thing
+## Features to add to FF2R
 
-- [ ] `FF2_SetClientGlow`: add `time1` to the glow, then let `time2` override it when it is 0 or more.
-- [ ] `FF2_ReportError`: give it its own handler that takes the boss index first and the message second.
-- [ ] `FF2_DoAbility`: strip `.smx` from the plugin name, as `FF2_HasAbility` already does.
-- [ ] Boss index `-1`: make `FindClientOfBossIndex` return -1 for negative indexes. Check its other callers first.
-- [ ] `DisableSubplugins` looks for `freaks\`. Plugin paths on Linux should use `/`, so old plugins probably never unload there. Test on Linux, then accept both.
+Old boss options with no FF2R equivalent found by the same key name. Before starting one, check whether FF2R already does it another way. The order is a guess. Re-order it once the boss list shows which ones are used.
 
-## Add: missing, and an old plugin may need it
-
-- [ ] `FF2_GetBossMax`. Without it, Steell-era plugins that use it fail to load.
-- [ ] `FF2_OnDifficulty`, or a documented way to convert it to `FF2R_OnBossModifier`.
-- [ ] `FF2_SelectBoss`, now a stub.
-- [ ] `FF2_IsBossVsBoss` returning the real state. Find out why it always returns true before changing it.
-- [ ] `VSH_OnDoJump`, `VSH_OnDoRage` and `VSH_OnDoWeighdown`.
-- [ ] Shield health for `FF2_SetClientShield` and `FF2_GetClientShield`.
-
-## Add: old boss options that are ignored
-
-Ordered by a guess at how much they change a fight. Re-order once the boss list shows which ones are used.
-
-- [ ] `countdowntime`, `countdownhealth`, `countdownalive`, `countdownovertime` (round timer)
-- [ ] `pointtype`, `blockcap` (control point rules)
-- [ ] `healing_over`, `healing_lives`
+- [ ] Round timer set per boss: `countdowntime`, `countdownhealth`, `countdownalive`, `countdownovertime`
+- [ ] Control point rules set per boss: `pointtype`, `blockcap`
+- [ ] Healing on life loss and overheal: `healing_lives`, `healing_over`
 - [ ] `rocketjump`, `miniontimer`
-- [ ] `nofirst`, `noversus`, `donator`, `theme` (who can get the boss, and when)
+- [ ] Who can get the boss, and when: `nofirst`, `noversus`, `donator`, `theme`
 - [ ] `icon`
-- [ ] Log a warning when a config uses a known old key that FF2R ignores
+- [ ] Shield health that a plugin can read and set (old `FF2_SetClientShield`)
+- [ ] Choosing a player's next boss from a plugin (old `FF2_SelectBoss`)
 
-## Undecided
+## Known bugs in the compatibility layer
 
-- [ ] **50DKP 2.0 bosses:** support its natives and `"version" "2"`, or convert those bosses by hand. Decide once the boss list shows how many there are.
-- [ ] **Two abilities with the same name in one boss:** keep both when loading, or rename them while porting.
+Ported bosses do not use this code, so these come after the features above. They were found by reading the code, and none has been reproduced on a server yet.
+
+- [ ] **`FF2_SetClientGlow` ignores `time1`.** `FF2_SetClientGlow(client, 5.0)` shortens the glow by one second and does not add five. Fix: add `time1`, then let `time2` override it when it is 0 or more.
+- [ ] **`FF2_ReportError` reads the wrong parameter.** It shares a handler with `FF2_LogError`, which takes the message from parameter 1. Here parameter 1 is the boss index and the message is parameter 2. Fix: give it its own handler.
+- [ ] **`FF2_DoAbility` does nothing when the plugin name ends in `.smx`** and the config sets `plugin_name`. Old plugins pass `this_plugin_name`, which has that ending. Fix: strip it, as `FF2_HasAbility` does.
+- [ ] **Boss index `-1` can resolve to a player who is not a boss**, because -1 is also the "no boss" value. Fix: make `FindClientOfBossIndex` return -1 for negative indexes, after checking its other callers.
+- [ ] **Old plugins probably never unload on Linux.** `DisableSubplugins` looks for `freaks\`, but Linux paths should use `/`. Fix: accept both.
+
+## Not planned
+
+- Adding missing old natives or forwards, or support for the 50DKP FF2 2.0 format. Those bosses are rewritten like any other.
+- Loading two abilities with the same name in one boss. Give them different names while porting.

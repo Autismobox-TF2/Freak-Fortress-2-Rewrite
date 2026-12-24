@@ -4,8 +4,9 @@ This repository is a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github
 
 ## What belongs here
 
-- Fixes to the core plugin, the bundled ability plugins and the compatibility layer
-- Features that more than one boss can use
+- Fixes to the core plugin and the bundled ability plugins
+- Features that more than one boss can use, including ones old FF2 versions had
+- Bug fixes to the compatibility layer, but not additions to it
 - Documentation of the above
 
 A new boss, or an ability only one boss uses, does not belong here.
@@ -19,9 +20,29 @@ A new boss, or an ability only one boss uses, does not belong here.
 5. Compile, then test on a server.
 6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
 
+## Working with agents
+
+Agents are welcome, under these rules. They apply to everyone.
+
+- **Label it.** Anything an agent writes on GitHub, such as a pull request, issue or comment, starts with 🤖 and says an agent wrote it. Pull request and issue titles start with 🤖 too.
+- **A human reviews everything.** Nothing an agent wrote is merged until a person has read it and understands it. Say "Reviewed by" only when that has happened, and name the person.
+- **People talk to people.** Do not use a bot to answer someone, argue a review or hold a discussion for you. An agent may give you facts or a draft. The reply is yours to write.
+- **You are responsible** for what your agent submits.
+
+Use this opening, and update the second sentence after the review:
+
+> 🤖 Written by an agent. Not yet reviewed by a human.
+
 ## Sending changes to the original project
 
-Work is merged into this fork's `main` first. Do not open pull requests on Batfoxkid's repository unless the project owner asks: it is not yet known whether it accepts contributions written with AI. To keep that option open, keep each change small, keep fork-only changes in separate commits, and do not reformat code you are not changing.
+Work is merged into this fork's `main` first. Agents post nothing on [Batfoxkid's repository](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite): no issues, pull requests or comments. An agent may hand the project owner a short outline, and the owner writes and posts the rest:
+
+- What is wrong, in one sentence
+- Where it is in the code
+- How to reproduce it, and whether that was done on a server
+- The suggested fix, in one sentence
+
+To keep changes easy to send, keep each one small and do not reformat code you are not changing.
 
 ## Compiling
 

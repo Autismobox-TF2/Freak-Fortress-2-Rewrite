@@ -1,10 +1,10 @@
 # Compatibility layer for old FF2 plugins
 
-Freak Fortress 2 Rewrite (FF2R) can load boss configs and ability plugins ("subplugins") written for older FF2 versions. This document says what that layer does, where it differs from the old behavior, and what is missing. The work list is in [porting-todo.md](porting-todo.md).
+Freak Fortress 2 Rewrite (FF2R) can load boss configs and ability plugins ("subplugins") written for older FF2 versions. This document says what that layer does and where it differs from the old behavior. Its known bugs are listed in [porting-todo.md](porting-todo.md#known-bugs-in-the-compatibility-layer).
 
 How this was checked: by reading this repository at `f60b75d` against [Batfoxkid/FreakFortressBat](https://github.com/Batfoxkid/FreakFortressBat) `4090e7e` ("Bat"), [50DKP/FF2-Official](https://github.com/50DKP/FF2-Official) `131a2d5` ("50DKP") and [Steell/Freak-Fortress-2](https://github.com/Steell/Freak-Fortress-2) `9623ab6` ("Steell"). Nothing here has been confirmed on a live server yet.
 
-**This covers only old plugins that have not been ported.** A finished port is written for FF2R's own API, `ff2r.inc`, and needs neither this layer nor the old include files.
+**We are not expanding this layer.** Every old boss gets rewritten for FF2R's own API, `ff2r.inc`, even if it already runs through the layer. Functionality that old bosses need and FF2R lacks is added to FF2R itself. Use this document to understand an original boss while porting it.
 
 ## Where the code is
 
@@ -63,12 +63,10 @@ Compiling an unported plugin from source, for example to see how the original be
 
 ### Natives that differ from Bat
 
+Some natives also have bugs, which are in the [to-do list](porting-todo.md#known-bugs-in-the-compatibility-layer).
+
 | Native | What happens in FF2R |
 | --- | --- |
-| `FF2_SetClientGlow` | **Bug.** Ignores `time1`. `FF2_SetClientGlow(client, 5.0)` shortens the glow by one second and does not add five. |
-| `FF2_ReportError` | **Bug.** Shares its handler with `FF2_LogError`, which reads the message from parameter 1. In `FF2_ReportError`, parameter 1 is the boss index and the message is parameter 2. |
-| `FF2_DoAbility` | **Bug.** Does not strip `.smx` from the plugin name. When the config sets `plugin_name` and the caller passes `this_plugin_name`, nothing happens. |
-| Most natives taking a boss index | **Bug.** Index `-1` can resolve to a player who is not a boss, because that is also the "no boss" value. Bat returns -1 from `FF2_GetBossUserId(-1)`. |
 | `FF2_SelectBoss` | Stub, always returns false |
 | `FF2_SetClientShield` | Stub, does nothing |
 | `FF2_GetClientShield` | Returns 100 for a Demo shield or Razorback and -1 otherwise. There is no partial shield health. |
