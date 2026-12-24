@@ -8325,6 +8325,137 @@
 					"type": "text"
 				}
 			]
+		},
+		{
+			"name": "special_rope",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "A rope with a hook to swing and climb on, thrown in midair. Forward and back swing, crouch goes down, jump lets go",
+			"settings": [
+				{
+					"name": "button",
+					"example": "11",
+					"description": "Button that throws it, and that climbs while it is held (11=Alt-fire, 13=Reload, 25=Special attack)",
+					"options": [
+						{
+							"value": 11,
+							"text": "Alt-fire"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "Special attack"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "cost",
+					"example": "0.0",
+					"description": "Rage used up by a throw",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "1.5",
+					"description": "Time after it ends before the next throw",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Longest time on one rope",
+					"type": "number"
+				},
+				{
+					"name": "steepest",
+					"example": "-45.0",
+					"description": "The boss has to look up at least this far, in degrees. -90.0 is straight up, 90.0 allows every direction",
+					"type": "number"
+				},
+				{
+					"name": "up",
+					"example": "400.0",
+					"description": "Speed of climbing",
+					"type": "number"
+				},
+				{
+					"name": "down",
+					"example": "400.0",
+					"description": "Speed of going down",
+					"type": "number"
+				},
+				{
+					"name": "swing",
+					"example": "600.0",
+					"description": "Highest speed from swinging with forward and back",
+					"type": "number"
+				},
+				{
+					"name": "sway",
+					"example": "0.7",
+					"description": "How hard the rope pulls the boss below the hook, for its length",
+					"type": "number"
+				},
+				{
+					"name": "pull",
+					"example": "1.0",
+					"description": "How hard a rope that is too long pulls the boss in",
+					"type": "number"
+				},
+				{
+					"name": "fall",
+					"example": "0.65",
+					"description": "How much of the speed of a fall stays when the rope gets tight, 20 times per second",
+					"type": "number"
+				},
+				{
+					"name": "model",
+					"example": "models/weapons/c_models/c_grapple_proj/c_grapple_proj.mdl",
+					"description": "Model of the hook",
+					"type": "model"
+				},
+				{
+					"name": "material",
+					"example": "materials/cable/rope.vmt",
+					"description": "Material of the rope",
+					"type": "text"
+				},
+				{
+					"name": "width",
+					"example": "1.0",
+					"description": "Width of the rope",
+					"type": "number"
+				},
+				{
+					"name": "text",
+					"example": "Rope: ALT-FIRE in midair",
+					"description": "Text while it can be thrown. Also \"text_en\" and so on",
+					"type": "text"
+				},
+				{
+					"name": "rope text",
+					"example": "ALT-FIRE: up   CROUCH: down   JUMP: let go",
+					"description": "Text on the rope",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_rope",
+					"example": [
+						{
+							"name": "weapons/grappling_hook_shoot.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
 		}
 	]
 }

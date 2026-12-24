@@ -268,6 +268,34 @@
 		
 		"plugin_name"	"ff2r_special_abilities"
 	}
+	
+	
+	"special_rope"	// A rope with a hook to swing and climb on, thrown in midair. Forward and back swing, crouch goes down, jump lets go
+	{
+		"button"		"11"		// Button that throws it, and that climbs while it is held (11=Alt-fire, 13=Reload, 25=Special attack)
+		"cost"			"0.0"		// Rage used up by a throw
+		"cooldown"		"1.5"		// Time after it ends before the next throw
+		"duration"		"10.0"		// Longest time on one rope
+		"steepest"		"-45.0"		// The boss has to look up at least this far, in degrees. -90.0 is straight up, 90.0 allows every direction
+		"up"			"400.0"		// Speed of climbing
+		"down"			"400.0"		// Speed of going down
+		"swing"			"600.0"		// Highest speed from swinging with forward and back
+		"sway"			"0.7"		// How hard the rope pulls the boss below the hook, for its length
+		"pull"			"1.0"		// How hard a rope that is too long pulls the boss in
+		"fall"			"0.65"		// How much of the speed of a fall stays when the rope gets tight, 20 times per second
+		"model"			"models/weapons/c_models/c_grapple_proj/c_grapple_proj.mdl"	// Model of the hook
+		"material"		"materials/cable/rope.vmt"	// Material of the rope
+		"width"			"1.0"		// Width of the rope
+		"text"			"Rope: ALT-FIRE in midair"	// Text while it can be thrown. Also "text_en" and so on
+		"rope text"		"ALT-FIRE: up   CROUCH: down   JUMP: let go"	// Text on the rope
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	"sound_rope"
+	{
+		"weapons/grappling_hook_shoot.wav"	""
+	}
 */
 
 #include <sourcemod>
@@ -392,6 +420,21 @@ ArrayList TrapList;
 int TrappedCount[MAXTF2PLAYERS];
 bool TrapHurts;
 
+#define ROPE_INTERVAL	0.05	// Time between changes of the speed on a rope
+#define ROPE_SLACK		100.0	// How much closer than its length the boss has to be for the rope to hang loose
+
+bool HasRope[MAXTF2PLAYERS];
+bool OnRope[MAXTF2PLAYERS];
+int RopeButtons[MAXTF2PLAYERS];
+float RopeReadyAt[MAXTF2PLAYERS];
+float RopeUntil[MAXTF2PLAYERS];
+float RopeLength[MAXTF2PLAYERS];
+float RopeMovedAt[MAXTF2PLAYERS];
+float RopeTextAt[MAXTF2PLAYERS];
+float RopePos[MAXTF2PLAYERS][3];
+int RopeHook[MAXTF2PLAYERS] = { INVALID_ENT_REFERENCE, ... };
+int RopeBeams[MAXTF2PLAYERS][2];
+
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Special Abilities",
@@ -511,6 +554,8 @@ void ForgetClient(int client)
 	DoomShownUntil[client] = 0.0;
 	DiveSince[client] = 0.0;
 	PierceUntil[client] = 0.0;
+	HasRope[client] = false;
+	EndRope(client);
 	
 	int entity = EntRefToEntIndex(DiveDecoy[client]);
 	if(entity != INVALID_ENT_REFERENCE)
@@ -546,6 +591,8 @@ void ClearAll()
 			
 			if(DiveSince[client])
 				EndDive(client, false);
+			
+			EndRope(client);
 		}
 		
 		DoomedBy[client] = 0;
@@ -591,6 +638,11 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	HasClassDamage[client] = cfg.GetAbility("special_class_damage").IsMyPlugin();
 	NextHits[client] = 0;
 	
+	EndRope(client);
+	HasRope[client] = cfg.GetAbility("special_rope").IsMyPlugin();
+	RopeReadyAt[client] = 0.0;
+	RopeTextAt[client] = 0.0;
+	
 	AbilityData ability = cfg.GetAbility("special_countdown");
 	if(ability.IsMyPlugin() && !CountdownBoss)
 	{
@@ -627,6 +679,9 @@ public void FF2R_OnBossRemoved(int client)
 	NextHits[client] = 0;
 	ChoiceCount[client] = 0;
 	PierceUntil[client] = 0.0;
+	
+	EndRope(client);
+	HasRope[client] = false;
 	
 	if(SwallowUntil[client])
 		EndSwallow(client);
@@ -756,6 +811,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(ChoiceCount[client])
 		RunChoices(client, buttons);
+	
+	if(HasRope[client])
+		RunRope(client, buttons);
 }
 
 // The settings of an ability that goes on, or null when it is not there anymore
@@ -2047,4 +2105,249 @@ void Rage_LightCross(int client, ConfigData cfg)
 		TE_SetupBeamPoints(pos, end, BeamSprite, 0, 0, 0, duration, width * 0.4, width * 0.4, 0, 0.0, {255, 255, 255, 255}, 0);
 		TE_SendToAll();
 	}
+}
+
+void RunRope(int client, int buttons)
+{
+	int pressed = buttons & ~RopeButtons[client];
+	RopeButtons[client] = buttons;
+	if(!IsPlayerAlive(client))
+	{
+		EndRope(client);
+		return;
+	}
+	
+	AbilityData cfg = GetSettings(client, "special_rope");
+	if(!cfg)
+		return;
+	
+	float time = GetGameTime();
+	int button = 1 << cfg.GetInt("button", 11);
+	bool able = !TF2_IsPlayerInCondition(client, TFCond_Dazed);
+	bool midair = !(GetEntityFlags(client) & (FL_ONGROUND|FL_SWIM|FL_INWATER));
+	
+	if(OnRope[client])
+	{
+		if(!midair || time >= RopeUntil[client] || (able && (pressed & IN_JUMP)) || IsRopeCut(client))
+		{
+			EndRope(client);
+			RopeReadyAt[client] = time + cfg.GetFloat("cooldown", 1.5);
+		}
+		else
+		{
+			Swing(client, cfg, able ? buttons : 0, button);
+		}
+	}
+	else if(able && midair && (pressed & button) && time >= RopeReadyAt[client] && GetEntityMoveType(client) != MOVETYPE_NONE && GetEntityGravity(client) <= 1.0)
+	{
+		ThrowRope(client, cfg);
+	}
+	
+	if(time >= RopeTextAt[client] && !(buttons & IN_SCORE))
+	{
+		RopeTextAt[client] = time + 0.2;
+		
+		char text[256];
+		if(OnRope[client] ? cfg.GetString("rope text", text, sizeof(text)) > 0 : GetText(client, cfg, text, sizeof(text)))
+		{
+			bool ready = time >= RopeReadyAt[client];
+			if(!ready)
+				Format(text, sizeof(text), "%s (%.0f)", text, float(RoundToCeil(RopeReadyAt[client] - time)));
+			
+			SetHudTextParams(-1.0, 0.82, 0.35, 255, ready ? 255 : 64, ready ? 255 : 64, 255, _, _, 0.01, 0.1);
+			ShowSyncHudText(client, SyncText, "%s", text);
+		}
+	}
+}
+
+void ThrowRope(int client, ConfigData cfg)
+{
+	float pos[3], ang[3];
+	GetClientEyeAngles(client, ang);
+	
+	BossData boss = FF2R_GetBossData(client);
+	float cost = cfg.GetFloat("cost");
+	float rage = boss.GetFloat("charge0") - cost;
+	if(ang[0] > cfg.GetFloat("steepest", -45.0) || (cost > 0.0 && rage < 0.0))
+	{
+		ClientCommand(client, "playgamesound items/medshotno1.wav");
+		return;
+	}
+	
+	GetClientEyePosition(client, pos);
+	TR_TraceRayFilter(pos, ang, MASK_PLAYERSOLID, RayType_Infinite, TraceRay_NoPlayers);
+	TR_GetEndPosition(RopePos[client]);
+	
+	if(cost > 0.0)
+		boss.SetFloat("charge0", rage);
+	
+	GetClientAbsOrigin(client, pos);
+	float time = GetGameTime();
+	OnRope[client] = true;
+	RopeBeams[client] = { INVALID_ENT_REFERENCE, INVALID_ENT_REFERENCE };
+	RopeUntil[client] = time + cfg.GetFloat("duration", 10.0);
+	RopeLength[client] = GetVectorDistance(pos, RopePos[client]);
+	RopeMovedAt[client] = time;
+	RopeTextAt[client] = 0.0;
+	SetEntProp(client, Prop_Send, "m_iAirDash", 30);	// No more double jumps
+	FF2R_EmitBossSoundToAll("sound_rope", client, _, client, _, SNDLEVEL_TRAFFIC);
+	
+	char model[PLATFORM_MAX_PATH];
+	if(!cfg.GetString("model", model, sizeof(model)) || !PrecacheModel(model))
+		return;
+	
+	int hook = CreateEntityByName("prop_dynamic_override");
+	if(hook == -1)
+		return;
+	
+	DispatchKeyValue(hook, "model", model);
+	DispatchKeyValue(hook, "solid", "0");
+	TeleportEntity(hook, RopePos[client], ang);
+	DispatchSpawn(hook);
+	RopeHook[client] = EntIndexToEntRef(hook);
+	
+	char material[PLATFORM_MAX_PATH];
+	if(!cfg.GetString("material", material, sizeof(material)))
+		return;
+	
+	PrecacheModel(material);
+	pos[2] += 75.0;
+	
+	// A beam goes between two of them, and one follows the boss
+	char names[2][32];
+	FormatEx(names[0], sizeof(names[]), "ff2_rope_%d_0", client);
+	FormatEx(names[1], sizeof(names[]), "ff2_rope_%d_1", client);
+	for(int i; i < 2; i++)
+	{
+		int beam = CreateEntityByName("env_beam");
+		if(beam == -1)
+			return;
+		
+		DispatchKeyValue(beam, "targetname", names[i]);
+		DispatchKeyValue(beam, "texture", material);
+		DispatchKeyValueFloat(beam, "BoltWidth", cfg.GetFloat("width", 1.0));
+		DispatchKeyValue(beam, "life", "0");
+		DispatchKeyValue(beam, "rendercolor", "255 255 255");
+		DispatchKeyValue(beam, "renderamt", "255");
+		DispatchKeyValue(beam, "TextureScroll", "0");
+		DispatchKeyValue(beam, "LightningStart", names[i]);
+		DispatchKeyValue(beam, "LightningEnd", names[1 - i]);
+		TeleportEntity(beam, i ? RopePos[client] : pos);
+		DispatchSpawn(beam);
+		SetVariantString("!activator");
+		AcceptEntityInput(beam, "SetParent", i ? hook : client, beam);
+		RopeBeams[client][i] = EntIndexToEntRef(beam);
+	}
+	
+	for(int i; i < 2; i++)
+	{
+		ActivateEntity(RopeBeams[client][i]);
+		AcceptEntityInput(RopeBeams[client][i], "TurnOn");
+	}
+}
+
+void Swing(int client, ConfigData cfg, int buttons, int button)
+{
+	float time = GetGameTime();
+	float delta = time - RopeMovedAt[client];
+	if(delta < ROPE_INTERVAL)
+		return;
+	
+	RopeMovedAt[client] = time;
+	
+	// Falling fast works against the rope
+	if(GetEntityGravity(client) > 1.0)
+		SetEntityGravity(client, 1.0);
+	
+	if(buttons & button)
+	{
+		RopeLength[client] -= delta * cfg.GetFloat("up", 400.0);
+		if(RopeLength[client] < 20.0)
+			RopeLength[client] = 20.0;
+	}
+	
+	if(buttons & IN_DUCK)
+		RopeLength[client] += delta * cfg.GetFloat("down", 400.0);
+	
+	float pos[3], vel[3], to[3];
+	GetClientAbsOrigin(client, pos);
+	float excess = GetVectorDistance(pos, RopePos[client]) - RopeLength[client];
+	if(excess <= -ROPE_SLACK)
+		return;
+	
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+	MakeVectorFromPoints(pos, RopePos[client], to);
+	NormalizeVector(to, to);
+	
+	if(excess > 0.0 && vel[2] < 0.0)
+		vel[2] *= cfg.GetFloat("fall", 0.65);
+	
+	float sway = cfg.GetFloat("sway", 0.7) * RopeLength[client] * delta;
+	vel[0] += to[0] * sway;
+	vel[1] += to[1] * sway;
+	
+	if(!(buttons & IN_FORWARD) != !(buttons & IN_BACK))
+	{
+		float ang[3], forwards[3];
+		GetClientEyeAngles(client, ang);
+		ang[0] = 0.0;
+		GetAngleVectors(ang, forwards, NULL_VECTOR, NULL_VECTOR);
+		
+		float limit = cfg.GetFloat("swing", 600.0);
+		if(buttons & IN_BACK)
+			limit = -limit;
+		
+		for(int i; i < 2; i++)
+		{
+			float most = forwards[i] * limit;
+			if(most > 0.0 ? vel[i] < most : vel[i] > most)
+			{
+				vel[i] += most * delta;
+				if(most > 0.0 ? vel[i] > most : vel[i] < most)
+					vel[i] = most;
+			}
+		}
+	}
+	
+	if(excess > 0.0)
+	{
+		ScaleVector(to, cfg.GetFloat("pull", 1.0) * excess * 9.0 * delta);
+		AddVectors(vel, to, vel);
+	}
+	
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+}
+
+// If something is between the boss and the hook
+bool IsRopeCut(int client)
+{
+	float eyes[3], pos[3];
+	GetClientEyePosition(client, eyes);
+	TR_TraceRayFilter(eyes, RopePos[client], MASK_PLAYERSOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	if(!TR_DidHit())
+		return false;
+	
+	TR_GetEndPosition(pos);
+	return GetVectorDistance(pos, RopePos[client]) > 50.0;
+}
+
+void EndRope(int client)
+{
+	if(!OnRope[client])
+		return;
+	
+	OnRope[client] = false;
+	RopeTextAt[client] = 0.0;
+	for(int i; i < 2; i++)
+	{
+		if(IsValidEntity(RopeBeams[client][i]))
+			RemoveEntity(RopeBeams[client][i]);
+		
+		RopeBeams[client][i] = INVALID_ENT_REFERENCE;
+	}
+	
+	if(IsValidEntity(RopeHook[client]))
+		RemoveEntity(RopeHook[client]);
+	
+	RopeHook[client] = INVALID_ENT_REFERENCE;
 }
