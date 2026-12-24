@@ -1102,6 +1102,8 @@
 		"blast"			"0.0"						// Damage to every enemy near the place where they end
 		"blast radius"	"150.0"						// How near they have to be
 		"blast buildings"	"0.0"					// Damage to every enemy building that near
+		"blast low"		""							// Lowest slot to activate for every enemy that near, who becomes the target. If left blank, "blast high" is used
+		"blast high"	""							// Highest slot to activate for them. If left blank, "blast low" is used
 		"sound"			""							// Sound of every shot
 		"freeze"		"false"						// If the boss stands still meanwhile
 		"model"			""							// Another model
@@ -1600,6 +1602,8 @@ float ShotStun[2049];
 float ShotBlast[2049];
 float ShotRadius[2049];
 float ShotBuildings[2049];
+int ShotLow[2049];
+int ShotHigh[2049];
 
 char BeamAbility[MAXTF2PLAYERS][64];
 float BeamAt[MAXTF2PLAYERS];	// Next hit, 0.0 when there is no beam
@@ -7221,6 +7225,8 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		ShotBlast[entity] = cfg.GetFloat("blast");
 		ShotRadius[entity] = cfg.GetFloat("blast radius", 150.0);
 		ShotBuildings[entity] = cfg.GetFloat("blast buildings");
+		ShotLow[entity] = cfg.GetInt("blast low", cfg.GetInt("blast high"));
+		ShotHigh[entity] = cfg.GetInt("blast high", ShotLow[entity]);
 	}
 	
 	if(cfg.GetString("sound", buffer, sizeof(buffer)))
@@ -7241,7 +7247,8 @@ void BlastShot(int entity)
 	float damage = ShotBlast[entity];
 	float buildings = ShotBuildings[entity];
 	ShotRef[entity] = 0;
-	if(damage <= 0.0 && buildings <= 0.0)
+	int low = ShotLow[entity], high = ShotHigh[entity];
+	if(damage <= 0.0 && buildings <= 0.0 && !low)
 		return;
 	
 	int client = GetProjectileOwner(entity);
@@ -7251,12 +7258,21 @@ void BlastShot(int entity)
 	float pos1[3], pos2[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos1);
 	int players[MAXTF2PLAYERS];
-	int count = damage > 0.0 ? GetGroup(client, Group_Enemies, null, players) : 0;
+	int count = GetGroup(client, Group_Enemies, null, players);
 	for(int i; i < count; i++)
 	{
 		GetClientAbsOrigin(players[i], pos2);
-		if(GetVectorDistance(pos1, pos2) <= ShotRadius[entity])
+		if(GetVectorDistance(pos1, pos2) > ShotRadius[entity])
+			continue;
+		
+		if(damage > 0.0)
 			SDKHooks_TakeDamage(players[i], client, client, damage, DMG_BLAST|DMG_PREVENT_PHYSICS_FORCE);
+		
+		if(low && IsPlayerAlive(players[i]))
+		{
+			SetTarget(client, players[i]);
+			FF2R_DoBossSlot(client, low, high);
+		}
 	}
 	
 	if(buildings <= 0.0)

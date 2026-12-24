@@ -4177,6 +4177,20 @@
 					"type": "number"
 				},
 				{
+					"name": "blast low",
+					"example": "",
+					"description": "Lowest slot to activate for every enemy that near, who becomes the target. If left blank, \"blast high\" is used",
+					"default": "\"blast high\"",
+					"type": "text"
+				},
+				{
+					"name": "blast high",
+					"example": "",
+					"description": "Highest slot to activate for them. If left blank, \"blast low\" is used",
+					"default": "\"blast low\"",
+					"type": "text"
+				},
+				{
 					"name": "sound",
 					"example": "",
 					"description": "Sound of every shot",
