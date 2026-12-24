@@ -12,10 +12,15 @@ Rules for this list:
 
 Abilities are split into small parts that any boss can combine, as described in the boss repository's best practices. Parts for targets, freezing, delays and loadouts are in `ff2r_basic_abilities.sp`, and its opening comment lists them.
 
-- [ ] List the parts FF2R's bundled abilities already offer, and which of them do several jobs at once
-- [ ] Agree on shared argument names, such as `duration`, `distance` and `delay`, and on one way to describe targets
+- [x] List the parts FF2R's bundled abilities already offer: [parts.json](parts.json), made by `tools/list_parts.py` from the plugins' opening comments. Run it again after changing one
+- [x] Agree on shared argument names. Newer parts use `duration`, `distance` and `delay`, and pick players with `boss`, `target`, `enemies` and `allies`
 - [ ] Let `rage_ability_management` set the aim distance and width for its "Aimed" flag. They are fixed at 10000 and 20
 - [ ] When a port needs a one-off ability, add its missing parts here with the boss's name
+- [ ] Medics reviving players from markers (`revive_markers`)
+- [ ] A pull or jump at the enemy the boss looks at (`saxton_lunge`)
+- [ ] A weapon that is taken away again after a while (`rage_timed_new_weapon`)
+- [ ] A disguise as an enemy (`special_mimicer`)
+- [ ] A limit on living minions for `rage_cloneattack`
 
 ## Features to add to FF2R
 
