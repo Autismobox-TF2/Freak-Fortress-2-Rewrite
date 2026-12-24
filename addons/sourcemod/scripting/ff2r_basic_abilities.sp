@@ -737,7 +737,7 @@
 		"enemies"		"false"		// If to heal enemies
 		"allies"		"false"		// If to heal allies
 		"distance"		""			// Max distance of enemies and allies
-		"repeat"		"0"			// How many more times to heal, to everyone who is in range by then
+		"repeat"		"0"			// How many more times to heal, to everyone who is in range by then. -1 only ends the healing and damage that still repeat
 		"interval"		"1.0"		// Time between those
 		
 		"plugin_name"	"ff2r_basic_abilities"
@@ -996,6 +996,7 @@
 		"enemies"		"false"		// If to pull enemies
 		"allies"		"false"		// If to pull allies
 		"distance"		""			// Max distance of enemies and allies
+		"angle"			"0.0"		// If above 0, only those the boss sees and who are this many degrees from where the boss looks
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -1460,6 +1461,7 @@ float ShieldUntil[MAXTF2PLAYERS];	// 0.0 when this boss has no shield
 float ShieldHealth[MAXTF2PLAYERS];
 float ShieldSoundAt[MAXTF2PLAYERS];
 char ShieldAbility[MAXTF2PLAYERS][64];
+int RepeatStop[MAXTF2PLAYERS];	// Goes up when the repeated parts of a boss have to end
 bool Reflecting;	// While a shield gives damage back
 
 float TouchUntil[MAXTF2PLAYERS];	// 0.0 when it doesn't hurt to touch this boss
@@ -2058,8 +2060,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_heal", false))
 	{
-		StartRepeat(client, ability, cfg);
-		DoHeal(client, cfg);
+		if(StartRepeat(client, ability, cfg))
+			DoHeal(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_shield", false))
 	{
@@ -3503,30 +3505,38 @@ void Rage_Chain(int client, ConfigData cfg)
 
 void Rage_Damage(int client, const char[] ability, ConfigData cfg)
 {
-	StartRepeat(client, ability, cfg);
-	DoDamage(client, cfg);
+	if(StartRepeat(client, ability, cfg))
+		DoDamage(client, cfg);
 }
 
 // Does the same part again a few times, for parts with "repeat" and "interval"
-void StartRepeat(int client, const char[] ability, ConfigData cfg)
+bool StartRepeat(int client, const char[] ability, ConfigData cfg)
 {
 	int count = cfg.GetInt("repeat");
+	if(count < 0)
+	{
+		RepeatStop[client]++;
+		return false;
+	}
+	
 	if(count > 0)
 	{
 		DataPack pack;
 		CreateDataTimer(cfg.GetFloat("interval", 0.5), Timer_Repeat, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(BossLife[client]);
+		pack.WriteCell(RepeatStop[client]);
 		pack.WriteString(ability);
 		pack.WriteCell(count);
 	}
+	return true;
 }
 
 Action Timer_Repeat(Handle timer, DataPack pack)
 {
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
-	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+	if(!client || pack.ReadCell() != BossLife[client] || pack.ReadCell() != RepeatStop[client] || !IsPlayerAlive(client))
 		return Plugin_Stop;
 	
 	char ability[64];

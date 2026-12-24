@@ -153,6 +153,7 @@
 		"distance"		"0.0"								// How far away it reaches (0=No limit)
 		"boss"			"false"								// If the boss sees it
 		"enemies"		"true"								// If enemies see it
+		"target"		"false"								// If the target sees it, at any distance. In slot 4 that is who the boss just killed
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
 		"killed"		"false"								// If to only show it to each player the boss kills, when they die (Slot and distance aren't used). The path can be blank to only play the sound
@@ -172,6 +173,7 @@
 		"delay"			"0.1"		// Ability delay
 		"duration"		"2.25"		// Base stun duration
 		"distance"		"800.0"		// Stun radius
+		"target"		"false"		// If to only stun the target, at any distance
 		"flags"			"97"		// Stun flags
 		// 1: Slows movement
 		// 2: Bonk stun, with stars
@@ -1488,14 +1490,15 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 
 		bool self = cfg.GetBool("boss", false);
 		bool enemies = cfg.GetBool("enemies", true);
+		int only = cfg.GetBool("target", false) ? GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid")) : 0;
 		int victims;
 		int[] victim = new int[MaxClients];
 		for(int target = 1; target <= MaxClients; target++)
 		{
-			if(target == client ? self : (enemies && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team))
+			if(target == client ? self : ((target == only && IsClientInGame(target)) || (enemies && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)))
 			{
 				GetClientEyePosition(target, pos2);
-				if(distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
+				if(target != only && distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
 					continue;
 				
 				delete OverlayTimer[target];
@@ -2189,11 +2192,16 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
 		
+		int only = cfg.GetBool("target", false) ? GetTarget(client) : -1;
+		
 		int victims;
 		int[] victim = new int[MaxClients - 1];
 		for(int target = 1; target <= MaxClients; target++)
 		{
 			if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target))
+				continue;
+			
+			if(only != -1 && target != only)
 				continue;
 			
 			if(!friendly)
@@ -2215,7 +2223,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 			}
 			
 			GetClientEyePosition(target, pos2);
-			if(GetVectorDistance(pos1, pos2, true) > distance)
+			if(only == -1 && GetVectorDistance(pos1, pos2, true) > distance)
 				continue;
 			
 			victim[victims++] = target;
@@ -2226,6 +2234,10 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		if(victims == 0)
 		{
 			duration = 0.0;
+		}
+		else if(only != -1)
+		{
+			// One player is all it can hit, so that isn't a solo rage
 		}
 		else if(victims == 1)
 		{

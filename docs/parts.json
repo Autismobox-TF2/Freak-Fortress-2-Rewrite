@@ -2778,7 +2778,7 @@
 				{
 					"name": "repeat",
 					"example": "0",
-					"description": "How many more times to heal, to everyone who is in range by then",
+					"description": "How many more times to heal, to everyone who is in range by then. -1 only ends the healing and damage that still repeat",
 					"type": "number"
 				},
 				{
@@ -3759,6 +3759,12 @@
 					"name": "distance",
 					"example": "",
 					"description": "Max distance of enemies and allies",
+					"type": "number"
+				},
+				{
+					"name": "angle",
+					"example": "0.0",
+					"description": "If above 0, only those the boss sees and who are this many degrees from where the boss looks",
 					"type": "number"
 				}
 			]
@@ -6237,6 +6243,12 @@
 					"type": "boolean"
 				},
 				{
+					"name": "target",
+					"example": "false",
+					"description": "If the target sees it, at any distance. In slot 4 that is who the boss just killed",
+					"type": "boolean"
+				},
+				{
 					"name": "blind",
 					"example": "false",
 					"description": "If to blind the player (For full-screen overlays)",
@@ -6298,6 +6310,12 @@
 					"example": "800.0",
 					"description": "Stun radius",
 					"type": "number"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to only stun the target, at any distance",
+					"type": "boolean"
 				},
 				{
 					"name": "flags",
