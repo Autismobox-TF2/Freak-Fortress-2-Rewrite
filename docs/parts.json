@@ -818,6 +818,12 @@
 					"type": "choice"
 				},
 				{
+					"name": "while",
+					"example": "",
+					"description": "If filled, only while the boss has this condition, such as 4 for being cloaked",
+					"type": "text"
+				},
+				{
 					"name": "outline",
 					"example": "true",
 					"description": "If players can see the boss's outline. If false, it's always off",
@@ -955,6 +961,12 @@
 					"example": "90.0",
 					"description": "How far to the side of their crosshair the boss can be, in degrees. Half of that up and down",
 					"type": "number"
+				},
+				{
+					"name": "while",
+					"example": "",
+					"description": "If filled, only while the boss has this condition, such as 4 for being cloaked",
+					"type": "text"
 				}
 			]
 		},
@@ -2043,6 +2055,24 @@
 					"type": "boolean"
 				},
 				{
+					"name": "target",
+					"example": "false",
+					"description": "If it hits where the target stands instead",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If there is one for every enemy instead, where they stand",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of those enemies",
+					"type": "number"
+				},
+				{
 					"name": "delay",
 					"example": "6.0",
 					"description": "Time before it hits. Beams move in to warn players",
@@ -3117,6 +3147,24 @@
 					"example": "",
 					"description": "If filled, only enemies without this condition count",
 					"type": "text"
+				},
+				{
+					"name": "weapons",
+					"example": "",
+					"description": "If filled, only hits while holding one of these weapons count, by index. For example \"5 ; 1105\"",
+					"type": "text"
+				},
+				{
+					"name": "every",
+					"example": "1",
+					"description": "How many hits it takes, such as 3 for every third hit",
+					"type": "number"
+				},
+				{
+					"name": "within",
+					"example": "0.0",
+					"description": "With \"every\": the count starts over when the next hit takes longer than this, 0 for no limit",
+					"type": "number"
 				}
 			]
 		},
@@ -3565,6 +3613,24 @@
 					"type": "number"
 				},
 				{
+					"name": "turn",
+					"example": "0.0",
+					"description": "How many degrees every shot is turned to the side from the one before, 36 for ten in a circle",
+					"type": "number"
+				},
+				{
+					"name": "pitch",
+					"example": "0.0",
+					"description": "With \"eyes\", how many degrees they go up. Below 0 for down",
+					"type": "number"
+				},
+				{
+					"name": "auto aim",
+					"example": "0.0",
+					"description": "With \"eyes\", every shot goes to an enemy the boss can see within this many degrees. No shot when there is none. 0 to shoot straight ahead",
+					"type": "number"
+				},
+				{
 					"name": "from",
 					"example": "eyes",
 					"description": "\"eyes\" shoots where the boss looks, \"sky\" lets them fall down, \"ground\" throws them up",
@@ -3673,6 +3739,50 @@
 					"example": "1",
 					"description": "Amount, for thin effects",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_projectile_blast",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "The boss's projectiles blow up when they come close to an enemy",
+			"settings": [
+				{
+					"name": "projectile",
+					"example": "tf_projectile_stun_ball",
+					"description": "Kind of projectile. If left blank, it counts for all of them",
+					"type": "text"
+				},
+				{
+					"name": "distance",
+					"example": "80.0",
+					"description": "How close they have to come",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "80.0",
+					"description": "Radius of the explosion",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "40.0",
+					"description": "Damage to every enemy in it",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "ExplosionCore_MidAir",
+					"description": "Particle effect of the explosion",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "weapons/explode3.wav",
+					"description": "Sound of the explosion",
+					"type": "text"
 				}
 			]
 		},
@@ -4296,6 +4406,122 @@
 					"example": [
 						{
 							"name": "ui/item_mtp_drop.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_trap",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "A thing in the world that hurts enemies who touch it, such as a saw blade. It stays where the boss looks, or gets thrown",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "model",
+					"example": "models/props_forest/sawblade_moving.mdl",
+					"description": "Model",
+					"type": "model"
+				},
+				{
+					"name": "scale",
+					"example": "1.0",
+					"description": "Size",
+					"type": "number"
+				},
+				{
+					"name": "animation",
+					"example": "idle",
+					"description": "Animation it plays once it works",
+					"type": "text"
+				},
+				{
+					"name": "height",
+					"example": "90.0",
+					"description": "How far from the wall or ground it stands",
+					"type": "number"
+				},
+				{
+					"name": "throw",
+					"example": "0.0",
+					"description": "Speed to throw it with. 0 to put it where the boss looks",
+					"type": "number"
+				},
+				{
+					"name": "minimum speed",
+					"example": "200.0",
+					"description": "When thrown, it does nothing below this speed, and less damage the slower it is",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "2.0",
+					"description": "Time before it works",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "30.0",
+					"description": "Time before it goes away",
+					"type": "number"
+				},
+				{
+					"name": "health",
+					"example": "0",
+					"description": "Enemies can destroy it when above 0",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "100.0",
+					"description": "Damage",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time before the same enemy can be hurt again",
+					"type": "number"
+				},
+				{
+					"name": "bleed",
+					"example": "0.0",
+					"description": "How long enemies bleed after",
+					"type": "number"
+				},
+				{
+					"name": "reach",
+					"example": "15.0",
+					"description": "How close to it counts as touching",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_trap",
+					"example": [
+						{
+							"name": "ambient/sawblade.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_trap_hit",
+					"example": [
+						{
+							"name": "ambient/sawblade_impact1.wav",
 							"example": "",
 							"description": "",
 							"type": "text"
