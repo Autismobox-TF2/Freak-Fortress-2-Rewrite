@@ -86,6 +86,12 @@
 					"type": "boolean"
 				},
 				{
+					"name": "count",
+					"example": "1",
+					"description": "Number of enemies. The slots are activated for each, one after the other",
+					"type": "number"
+				},
+				{
 					"name": "low",
 					"example": "10",
 					"description": "Lowest slot to activate when a target was found. If left blank, \"high\" is used",
@@ -110,6 +116,162 @@
 					"example": "",
 					"description": "",
 					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "rage_shuffle",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Players trade places with each other",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "keep speed",
+					"example": "true",
+					"description": "If they go on with the speed of the one whose place they get",
+					"type": "boolean"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on each of them",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss takes part",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If enemies take part",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies take part",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_meters",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Sets the meters of players to a random amount, such as cloak and ÜberCharge",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "uber",
+					"example": "0.0 ; 100.0",
+					"description": "Least and most ÜberCharge of a Medic, in percent. If left blank, it stays as it is. Same for the others",
+					"type": "text"
+				},
+				{
+					"name": "cloak",
+					"example": "0.0 ; 100.0",
+					"description": "Cloak of a Spy",
+					"type": "text"
+				},
+				{
+					"name": "charge",
+					"example": "0.0 ; 100.0",
+					"description": "Shield charge of a Demoman",
+					"type": "text"
+				},
+				{
+					"name": "hype",
+					"example": "0.0 ; 100.0",
+					"description": "Boost and hype of a Scout",
+					"type": "text"
+				},
+				{
+					"name": "rage",
+					"example": "0.0 ; 100.0",
+					"description": "Banner of a Soldier and Mmmph of a Pyro",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to affect the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to affect allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_steal_conditions",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss takes conditions from the target, such as Mannpower powerups",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "conditions",
+					"example": "90 ; 91 ; 92 ; 93 ; 94 ; 95 ; 96 ; 97 ; 103 ; 109 ; 110 ; 111",
+					"description": "Conditions to take. The boss gets those that the target has",
+					"type": "text"
+				},
+				{
+					"name": "extra",
+					"example": "65",
+					"description": "Conditions that go along, but aren't worth anything on their own",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "20.0",
+					"description": "How long the boss has them",
+					"type": "number"
 				}
 			]
 		},
@@ -1194,6 +1356,12 @@
 						}
 					],
 					"type": "flags"
+				},
+				{
+					"name": "heal",
+					"example": "0.0",
+					"description": "Part of the damage that the boss gets as health",
+					"type": "number"
 				},
 				{
 					"name": "repeat",
@@ -2693,6 +2861,18 @@
 					"name": "heal",
 					"example": "0.0",
 					"description": "Part of the blocked damage that they get back as health",
+					"type": "number"
+				},
+				{
+					"name": "reflect",
+					"example": "0.0",
+					"description": "Part of the damage that attackers get themselves",
+					"type": "number"
+				},
+				{
+					"name": "chance",
+					"example": "1.0",
+					"description": "Chance for a hit to be blocked, from 0.0 to 1.0",
 					"type": "number"
 				},
 				{
