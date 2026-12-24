@@ -1763,8 +1763,14 @@ void SetAlpha(int entity, int alpha)
 {
 	int red, green, blue, old;
 	GetEntityRenderColor(entity, red, green, blue, old);
-	if(old == alpha || (!old && alpha == 255))
+	if(!old)
 		return;	// Weapons hidden by their config stay hidden
+	
+	if(alpha < 1)
+		alpha = 1;	// Looks the same as 0, but can be told apart when it ends
+	
+	if(old == alpha)
+		return;
 	
 	SetEntityRenderMode(entity, alpha == 255 ? RENDER_NORMAL : RENDER_TRANSCOLOR);
 	SetEntityRenderColor(entity, red, green, blue, alpha);
