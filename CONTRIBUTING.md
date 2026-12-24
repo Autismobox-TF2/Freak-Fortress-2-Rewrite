@@ -27,6 +27,19 @@ Work is merged into this fork's `main` first. Do not open pull requests on Batfo
 
 Continuous integration compiles every pull request to `main` with SourceMod 1.12 and 1.13, first without the optional includes and then with them. Both must pass, so code that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
 
+To compile on your own Linux machine, download SourceMod from [sourcemod.net](https://www.sourcemod.net/downloads.php) and work in a copy of the repository, because the setup scripts edit version numbers in the source:
+
+```bash
+SM=/path/to/sourcemod/addons/sourcemod/scripting
+export GITHUB_ENV=/dev/null PLUGIN_VERSION_REVISION=local
+bash .github/setup.sh
+bash .github/optional.sh
+cd addons/sourcemod/scripting
+$SM/spcomp64 -E -O2 -v2 -i include -i $SM/include freak_fortress_2.sp
+```
+
+Skip `optional.sh` to check the build without the optional includes.
+
 Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change.
 
 ## Testing on a server
