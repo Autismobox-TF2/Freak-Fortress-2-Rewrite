@@ -5488,6 +5488,12 @@
 					"type": "boolean"
 				},
 				{
+					"name": "sentry",
+					"example": "false",
+					"description": "If one dead player comes back at each Sentry Gun of the boss that is upgraded, which is then gone. The slot isn't used",
+					"type": "boolean"
+				},
+				{
 					"name": "low prio",
 					"example": "false",
 					"description": "If clones can be resummoned while still alive and bypasses \"allow bosses\" (if true, does not resummon other low prio)",
@@ -8077,6 +8083,144 @@
 					"example": "",
 					"description": "Particle effect on each",
 					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_sentry",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Places or throws a Sentry Gun of the boss, which works at once",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "level",
+					"example": "1",
+					"description": "Level of the Sentry Gun",
+					"type": "number"
+				},
+				{
+					"name": "max",
+					"example": "0",
+					"description": "Most Sentry Guns the boss can have. The one furthest away moves here when there are more. 0 for no limit",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "0.0",
+					"description": "Speed at which it is thrown where the boss looks. 0 to place it in front of the boss",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "80.0",
+					"description": "How far in front of the boss it appears",
+					"type": "number"
+				},
+				{
+					"name": "health",
+					"example": "0",
+					"description": "Health it costs the boss. It never kills the boss",
+					"type": "number"
+				},
+				{
+					"name": "sound",
+					"example": "",
+					"description": "Sound of the Sentry Gun when it appears",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on the Sentry Gun",
+					"type": "text"
+				},
+				{
+					"name": "beam",
+					"example": "",
+					"description": "Particle effect from the boss to the Sentry Gun, such as \"dxhr_sniper_rail_blue\"",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_sentry_boost",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Gives the boss's own Sentry Guns ammo and levels",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "ammo",
+					"example": "true",
+					"description": "If to fill up their ammo",
+					"type": "boolean"
+				},
+				{
+					"name": "level",
+					"example": "0",
+					"description": "Level they get. Higher ones stay as they are. 0 to not change it",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on each",
+					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "How long the particle effect lasts",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_sentry",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "passive",
+			"description": "Activates slots when the boss builds or shoots, for use with \"rage_sentry\"",
+			"settings": [
+				{
+					"name": "build low",
+					"example": "-1",
+					"description": "Lowest ability slot to activate when the boss takes out the construction PDA, which is put away again. -1 to not use it",
+					"type": "number"
+				},
+				{
+					"name": "build high",
+					"example": "-1",
+					"description": "Highest ability slot to activate then. If left blank, the same as the lowest",
+					"type": "number"
+				},
+				{
+					"name": "projectile",
+					"example": "",
+					"description": "Kind of projectile that disappears and activates slots instead, such as \"tf_projectile_pipe\"",
+					"type": "text"
+				},
+				{
+					"name": "shoot low",
+					"example": "-1",
+					"description": "Lowest ability slot to activate for a projectile",
+					"type": "number"
+				},
+				{
+					"name": "shoot high",
+					"example": "-1",
+					"description": "Highest ability slot to activate then. If left blank, the same as the lowest",
+					"type": "number"
 				}
 			]
 		},

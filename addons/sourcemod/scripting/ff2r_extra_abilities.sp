@@ -201,6 +201,46 @@
 	}
 	
 	
+	"rage_sentry"	// Places or throws a Sentry Gun of the boss, which works at once
+	{
+		"slot"			"0"			// Ability slot
+		"level"			"1"			// Level of the Sentry Gun
+		"max"			"0"			// Most Sentry Guns the boss can have. The one furthest away moves here when there are more. 0 for no limit
+		"speed"			"0.0"		// Speed at which it is thrown where the boss looks. 0 to place it in front of the boss
+		"distance"		"80.0"		// How far in front of the boss it appears
+		"health"		"0"			// Health it costs the boss. It never kills the boss
+		"sound"			""			// Sound of the Sentry Gun when it appears
+		"particle"		""			// Particle effect on the Sentry Gun
+		"beam"			""			// Particle effect from the boss to the Sentry Gun, such as "dxhr_sniper_rail_blue"
+		
+		"plugin_name"	"ff2r_extra_abilities"
+	}
+	
+	
+	"rage_sentry_boost"	// Gives the boss's own Sentry Guns ammo and levels
+	{
+		"slot"			"0"			// Ability slot
+		"ammo"			"true"		// If to fill up their ammo
+		"level"			"0"			// Level they get. Higher ones stay as they are. 0 to not change it
+		"particle"		""			// Particle effect on each
+		"duration"		"10.0"		// How long the particle effect lasts
+		
+		"plugin_name"	"ff2r_extra_abilities"
+	}
+	
+	
+	"special_sentry"	// Activates slots when the boss builds or shoots, for use with "rage_sentry"
+	{
+		"build low"		"-1"		// Lowest ability slot to activate when the boss takes out the construction PDA, which is put away again. -1 to not use it
+		"build high"	"-1"		// Highest ability slot to activate then. If left blank, the same as the lowest
+		"projectile"	""			// Kind of projectile that disappears and activates slots instead, such as "tf_projectile_pipe"
+		"shoot low"		"-1"		// Lowest ability slot to activate for a projectile
+		"shoot high"	"-1"		// Highest ability slot to activate then. If left blank, the same as the lowest
+		
+		"plugin_name"	"ff2r_extra_abilities"
+	}
+	
+	
 	"rage_lightning_orb"	// A ball of lightning in front of or on the boss
 	{
 		"slot"			"0"			// Ability slot
@@ -586,6 +626,7 @@ float FoodSince[MAXTF2PLAYERS];
 float FoodReadyAt[MAXTF2PLAYERS];
 
 bool HasJar[MAXTF2PLAYERS];
+char SentryProjectile[MAXPLAYERS + 1][64];
 
 bool Rolls[MAXTF2PLAYERS];
 bool RollGround[MAXTF2PLAYERS];
@@ -800,6 +841,16 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	HasJar[client] = cfg.GetAbility("special_jar").IsMyPlugin();
 	
+	SDKUnhook(client, SDKHook_WeaponSwitchPost, OnSentryWeaponSwitch);
+	SentryProjectile[client][0] = 0;
+	ability = cfg.GetAbility("special_sentry");
+	if(ability.IsMyPlugin())
+	{
+		ability.GetString("projectile", SentryProjectile[client], sizeof(SentryProjectile[]));
+		if(ability.GetInt("build low", -1) != -1)
+			SDKHook(client, SDKHook_WeaponSwitchPost, OnSentryWeaponSwitch);
+	}
+	
 	if(cfg.GetAbility("special_water_arena").IsMyPlugin())
 	{
 		WaterBoss = GetClientUserId(client);
@@ -831,6 +882,8 @@ public void FF2R_OnBossRemoved(int client)
 	HasActionSounds[client] = false;
 	ActionSoundsUntil[client] = 0.0;
 	HasJar[client] = false;
+	SentryProjectile[client][0] = 0;
+	SDKUnhook(client, SDKHook_WeaponSwitchPost, OnSentryWeaponSwitch);
 	Rolls[client] = false;
 	if(InWater[client])
 	{
@@ -902,6 +955,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_sentry_hijack", false))
 	{
 		Rage_SentryHijack(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_sentry_boost", false))
+	{
+		Rage_SentryBoost(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_sentry", false))
+	{
+		Rage_Sentry(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_action_sounds", false))
 	{
@@ -1385,6 +1446,9 @@ public void OnEntityCreated(int entity, const char[] classname)
 	
 	if(!StrContains(classname, "tf_projectile_jar"))
 		RequestFrame(Frame_Jar, EntIndexToEntRef(entity));
+	
+	if(!StrContains(classname, "tf_projectile_"))
+		SDKHook(entity, SDKHook_SpawnPost, OnSentryProjectile);
 }
 
 void Frame_StyleRocket(int ref)
@@ -2477,6 +2541,288 @@ void Rage_SentryLevel(int client, ConfigData cfg)
 		if(effect)
 			AttachParticle(entity, particle, 3.0, 40.0);
 	}
+}
+
+bool IsSentryOf(int entity, int client)
+{
+	return GetEntPropEnt(entity, Prop_Send, "m_hBuilder") == client && !GetEntProp(entity, Prop_Send, "m_bCarried") && !GetEntProp(entity, Prop_Send, "m_bPlacing");
+}
+
+int CreateSentry(int client, int level)
+{
+	int entity = CreateEntityByName("obj_sentrygun");
+	if(entity == -1)
+		return -1;
+	
+	int team = GetClientTeam(client);
+	SetEntProp(entity, Prop_Send, "m_iUpgradeLevel", level);
+	SetEntProp(entity, Prop_Send, "m_iHighestUpgradeLevel", level);
+	SetEntProp(entity, Prop_Data, "m_spawnflags", 4);
+	SetEntProp(entity, Prop_Send, "m_bBuilding", 0);
+	SetEntProp(entity, Prop_Send, "m_nSkin", team - 2);
+	SetEntProp(entity, Prop_Send, "m_iTeamNum", team);
+	DispatchSpawn(entity);
+	AcceptEntityInput(entity, "SetBuilder", client, client);
+	SetEntPropEnt(entity, Prop_Send, "m_hBuilder", client);
+	return entity;
+}
+
+void Rage_Sentry(int client, ConfigData cfg)
+{
+	static const float Mins[] = { -20.0, -20.0, 0.0 };
+	static const float Maxs[] = { 20.0, 20.0, 66.0 };
+	
+	float eyes[3], pos[3], ang[3], vel[3];
+	GetClientEyePosition(client, eyes);
+	GetClientEyeAngles(client, ang);
+	ang[0] = 0.0;
+	ang[2] = 0.0;
+	GetAngleVectors(ang, vel, NULL_VECTOR, NULL_VECTOR);
+	
+	float speed = cfg.GetFloat("speed");
+	float distance = cfg.GetFloat("distance", 80.0);
+	pos = vel;
+	ScaleVector(pos, distance);
+	
+	// Up to the first wall, from a place where the boss surely fits
+	float start[3];
+	GetClientAbsOrigin(client, start);
+	start[2] += 18.0;
+	AddVectors(start, pos, pos);
+	TR_TraceHullFilter(start, pos, Mins, Maxs, MASK_PLAYERSOLID, TraceRay_World);
+	TR_GetEndPosition(pos);
+	if(speed <= 0.0)
+	{
+		start = pos;
+		pos[2] -= 200.0;
+		TR_TraceHullFilter(start, pos, Mins, Maxs, MASK_PLAYERSOLID, TraceRay_World);
+		TR_GetEndPosition(pos);
+	}
+	
+	int level = cfg.GetInt("level", 1);
+	if(level < 1 || level > 3)
+		level = 1;
+	
+	int count, furthest = -1;
+	float most;
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
+	{
+		if(!IsSentryOf(entity, client))
+			continue;
+		
+		count++;
+		float pos2[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos2);
+		float away = GetVectorDistance(eyes, pos2);
+		if(furthest == -1 || away > most)
+		{
+			most = away;
+			furthest = entity;
+		}
+	}
+	
+	int max = cfg.GetInt("max");
+	entity = (max > 0 && count >= max) ? furthest : CreateSentry(client, level);
+	if(entity == -1)
+		return;
+	
+	if(speed > 0.0)
+	{
+		ScaleVector(vel, speed);
+		SetEntityMoveType(entity, MOVETYPE_FLYGRAVITY);
+		TeleportEntity(entity, pos, ang, vel);
+	}
+	else
+	{
+		TeleportEntity(entity, pos, ang, {0.0, 0.0, 0.0});
+	}
+	
+	int cost = cfg.GetInt("health");
+	if(cost > 0)
+	{
+		int health = GetClientHealth(client) - cost;
+		SetEntityHealth(client, health < 1 ? 1 : health);
+	}
+	
+	char buffer[PLATFORM_MAX_PATH];
+	if(cfg.GetString("sound", buffer, sizeof(buffer)))
+	{
+		PrecacheSound(buffer);
+		EmitSoundToAll(buffer, entity);
+	}
+	
+	if(cfg.GetString("particle", buffer, sizeof(buffer)))
+		AttachParticle(entity, buffer, 3.0, 40.0);
+	
+	if(cfg.GetString("beam", buffer, sizeof(buffer)))
+	{
+		eyes[2] -= 20.0;
+		pos[2] += 30.0;
+		ShowBeam(buffer, eyes, pos);
+	}
+}
+
+void ShowBeam(const char[] name, const float from[3], const float to[3])
+{
+	int target = CreateEntityByName("info_particle_system");
+	if(target == -1)
+		return;
+	
+	int source = CreateEntityByName("info_particle_system");
+	if(source == -1)
+	{
+		RemoveEntity(target);
+		return;
+	}
+	
+	char buffer[32];
+	FormatEx(buffer, sizeof(buffer), "ff2r_beam_%d", target);
+	DispatchKeyValue(target, "targetname", buffer);
+	TeleportEntity(target, to);
+	DispatchSpawn(target);
+	
+	DispatchKeyValue(source, "effect_name", name);
+	DispatchKeyValue(source, "cpoint1", buffer);
+	TeleportEntity(source, from);
+	DispatchSpawn(source);
+	ActivateEntity(source);
+	AcceptEntityInput(source, "Start");
+	
+	static const char Remove[] = "OnUser1 !self:Kill::1.0:1";
+	SetVariantString(Remove);
+	AcceptEntityInput(source, "AddOutput");
+	AcceptEntityInput(source, "FireUser1");
+	SetVariantString(Remove);
+	AcceptEntityInput(target, "AddOutput");
+	AcceptEntityInput(target, "FireUser1");
+}
+
+void Rage_SentryBoost(int client, ConfigData cfg)
+{
+	static const int Shells[] = { 150, 200, 200 };
+	
+	bool ammo = cfg.GetBool("ammo", true);
+	int level = cfg.GetInt("level");
+	if(level > 3)
+		level = 3;
+	
+	float duration = cfg.GetFloat("duration", 10.0);
+	char particle[64];
+	bool effect = cfg.GetString("particle", particle, sizeof(particle)) > 0;
+	
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
+	{
+		if(!IsSentryOf(entity, client))
+			continue;
+		
+		bool upgraded;
+		int current = GetEntProp(entity, Prop_Send, "m_iUpgradeLevel");
+		if(level > current && !GetEntProp(entity, Prop_Send, "m_bMiniBuilding"))
+		{
+			static const char Models[][] = { "models/buildables/sentry2.mdl", "models/buildables/sentry3.mdl" };
+			static const int Health[] = { 180, 216 };
+			
+			current = level;
+			PrecacheModel(Models[level - 2]);
+			SetEntityModel(entity, Models[level - 2]);
+			SetEntProp(entity, Prop_Send, "m_iUpgradeLevel", level);
+			SetEntProp(entity, Prop_Send, "m_iHighestUpgradeLevel", level);
+			SetEntProp(entity, Prop_Send, "m_iUpgradeMetal", 0);
+			SetEntProp(entity, Prop_Send, "m_iMaxHealth", Health[level - 2]);
+			SetEntProp(entity, Prop_Send, "m_iHealth", Health[level - 2]);
+			upgraded = true;
+		}
+		
+		if(ammo)
+		{
+			SetEntProp(entity, Prop_Send, "m_iAmmoShells", Shells[current - 1]);
+			if(current == 3)
+				SetEntProp(entity, Prop_Send, "m_iAmmoRockets", 20);
+		}
+		
+		if(effect)
+			AttachParticle(entity, particle, duration, 0.0);
+		
+		if(upgraded)
+		{
+			// Other abilities can wait for a Sentry Gun to be upgraded
+			Event event = CreateEvent("player_upgradedobject", true);
+			if(event)
+			{
+				event.SetInt("userid", GetClientUserId(client));
+				event.SetInt("object", 2);
+				event.SetInt("index", entity);
+				event.SetBool("isbuilder", true);
+				event.Fire();
+			}
+		}
+	}
+}
+
+void DoSentrySlots(int client, const char[] lowKey, const char[] highKey)
+{
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return;
+	
+	AbilityData cfg = boss.GetAbility("special_sentry");
+	if(!cfg.IsMyPlugin())
+		return;
+	
+	int low = cfg.GetInt(lowKey, -1);
+	if(low != -1)
+		FF2R_DoBossSlot(client, low, cfg.GetInt(highKey, low));
+}
+
+void OnSentryWeaponSwitch(int client, int weapon)
+{
+	char classname[64];
+	if(weapon == -1 || !IsValidEntity(weapon) || !GetEntityClassname(weapon, classname, sizeof(classname)) || !StrEqual(classname, "tf_weapon_pda_engineer_build"))
+		return;
+	
+	RequestFrame(Frame_SentryBuild, GetClientUserId(client));
+}
+
+void Frame_SentryBuild(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(!client || !IsPlayerAlive(client))
+		return;
+	
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hLastWeapon");
+	if(weapon == -1 || weapon == GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon"))
+		weapon = GetPlayerWeaponSlot(client, TFWeaponSlot_Melee);
+	
+	char classname[64];
+	if(weapon != -1 && GetEntityClassname(weapon, classname, sizeof(classname)))
+		FakeClientCommand(client, "use %s", classname);
+	
+	DoSentrySlots(client, "build low", "build high");
+}
+
+void OnSentryProjectile(int entity)
+{
+	int client = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+	if(client < 1 || client > MaxClients || !SentryProjectile[client][0])
+		return;
+	
+	char classname[64];
+	if(GetEntityClassname(entity, classname, sizeof(classname)) && StrEqual(classname, SentryProjectile[client], false))
+		RequestFrame(Frame_SentryShoot, EntIndexToEntRef(entity));
+}
+
+void Frame_SentryShoot(int ref)
+{
+	int entity = EntRefToEntIndex(ref);
+	if(entity == INVALID_ENT_REFERENCE)
+		return;
+	
+	int client = GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity");
+	RemoveEntity(entity);
+	if(client > 0 && client <= MaxClients && IsPlayerAlive(client))
+		DoSentrySlots(client, "shoot low", "shoot high");
 }
 
 void Rage_LightningOrb(int client, ConfigData cfg)

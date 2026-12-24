@@ -9,6 +9,7 @@
 		"rival"				"false"		// Whether players will spawn on ally or rival team
 		"move to spawn"		"false"		// Whether player should be moved to spawnroom
 		"killed"			"false"		// If only the player the boss just killed comes back, where they died. For a kill slot
+		"sentry"			"false"		// If one dead player comes back at each Sentry Gun of the boss that is upgraded, which is then gone. The slot isn't used
 		"low prio"			"false"		// If clones can be resummoned while still alive and bypasses "allow bosses" (if true, does not resummon other low prio)
 		"high prio"			"false"		// If the clone is NOT considered a minion
 		"weapons only"		"false"		// If the clone is NOT considered a boss (will use config to setup, then removed after)
@@ -17,6 +18,8 @@
 		{
 			// Boss Config
 		}
+		
+		// More kinds of minions, one is picked at random for each: "character 2", "character 3"...
 		
 		"plugin_name"		"ff2r_default_abilities"
 	}
@@ -564,6 +567,7 @@ public void OnPluginStart()
 	
 	HookEvent("player_death", OnPlayerDeath, EventHookMode_Post);
 	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
+	HookEvent("player_upgradedobject", OnObjectUpgraded, EventHookMode_Post);
 	HookEvent("object_deflected", OnObjectDeflected, EventHookMode_Post);
 	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("arena_round_start", OnRoundStart, EventHookMode_PostNoCopy);
@@ -1593,7 +1597,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_cloneattack", false))
 	{
-		Rage_CloneAttack(client, ability, cfg);
+		if(!cfg.GetBool("sentry", false))
+			Rage_CloneAttack(client, ability, cfg);
 	}
 	else if(!StrContains(ability, "rage_matrix_attack", false))
 	{
@@ -2737,6 +2742,93 @@ void Rage_CloneAttack(int client, const char[] ability, ConfigData cfg)
 	}
 }
 
+void OnObjectUpgraded(Event event, const char[] name, bool dontBroadcast)
+{
+	int entity = event.GetInt("index");
+	if(entity <= MaxClients || !IsValidEntity(entity))
+		return;
+	
+	char classname[64];
+	if(!GetEntityClassname(entity, classname, sizeof(classname)) || !StrEqual(classname, "obj_sentrygun"))
+		return;
+	
+	int client = GetEntPropEnt(entity, Prop_Send, "m_hBuilder");
+	if(client < 1 || client > MaxClients)
+		return;
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return;
+	
+	StringMapSnapshot snap = boss.Snapshot();
+	int entries = snap.Length;
+	for(int i; i < entries; i++)
+	{
+		char key[64];
+		snap.GetKey(i, key, sizeof(key));
+		if(StrContains(key, "rage_cloneattack", false))
+			continue;
+		
+		AbilityData cfg = boss.GetAbility(key);
+		if(!cfg.IsMyPlugin() || !cfg.GetBool("sentry", false))
+			continue;
+		
+		// Waits until somebody is dead
+		DataPack pack;
+		CreateDataTimer(0.2, Timer_CloneSentry, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(EntIndexToEntRef(entity));
+		pack.WriteString(key);
+		break;
+	}
+	delete snap;
+}
+
+Action Timer_CloneSentry(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	int entity = EntRefToEntIndex(pack.ReadCell());
+	RoundState state = GameRules_GetRoundState();
+	if(!client || !IsPlayerAlive(client) || entity == INVALID_ENT_REFERENCE || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
+		return Plugin_Stop;
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg || GetEntPropEnt(entity, Prop_Send, "m_hBuilder") != client)
+		return Plugin_Stop;
+	
+	if(GetEntProp(entity, Prop_Send, "m_bCarried") || GetEntProp(entity, Prop_Send, "m_bPlacing"))
+		return Plugin_Continue;
+	
+	bool allowBosses = cfg.GetBool("allow bosses", false);
+	int count;
+	int[] targets = new int[MaxClients];
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target != client && IsClientInGame(target) && !IsPlayerAlive(target) && GetClientTeam(target) > TFTeam_Spectator && (allowBosses || CloneLowPrio[target] || !FF2R_GetBossData(target)))
+			targets[count++] = target;
+	}
+	
+	if(!count)
+		return Plugin_Continue;
+	
+	float pos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	RemoveEntity(entity);
+	
+	int victim[1][2];
+	victim[0][0] = targets[GetURandomInt() % count];
+	SpawnCloneList(victim, 1, cfg.GetSection("character"), cfg.GetBool("die on boss death", true) ? client : -1, GetClientTeam(client), pos, cfg);
+	return Plugin_Stop;
+}
+
 int CloneSorting(int[] elem1, int[] elem2, const int[][] array, Handle hndl)
 {
 	if(elem1[1] > elem2[1])
@@ -2784,6 +2876,18 @@ void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int 
 	bool highPrio = ability.GetBool("high prio", false);
 	bool weaponsOnly = (cfg && ability.GetBool("weapons only", false));
 	
+	int kinds = 1;
+	if(cfg)
+	{
+		char key[24];
+		FormatEx(key, sizeof(key), "character %d", kinds + 1);
+		while(ability.GetSection(key))
+		{
+			kinds++;
+			FormatEx(key, sizeof(key), "character %d", kinds + 1);
+		}
+	}
+	
 	if(rivalTeam)
 		team = (team == 2) ? 3 : 2;
 	
@@ -2801,7 +2905,17 @@ void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int 
 		
 		if(cfg)
 		{
-			FF2R_CreateBoss(client, cfg, team);
+			int kind = kinds > 1 ? GetRandomInt(1, kinds) : 1;
+			if(kind == 1)
+			{
+				FF2R_CreateBoss(client, cfg, team);
+			}
+			else
+			{
+				char key[24];
+				FormatEx(key, sizeof(key), "character %d", kind);
+				FF2R_CreateBoss(client, ability.GetSection(key), team);
+			}
 		}
 		else
 		{
