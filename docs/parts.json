@@ -8456,6 +8456,283 @@
 					]
 				}
 			]
+		},
+		{
+			"name": "rage_debris",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "The boss throws up small things, one after another, that hurt whoever they fall on",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "end",
+					"example": "false",
+					"description": "If this ends the one that is going on, and does nothing else",
+					"type": "boolean"
+				},
+				{
+					"name": "duration",
+					"example": "5.0",
+					"description": "Duration, 0.0 until an \"end\"",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.1",
+					"description": "Time between two of them",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "40.0",
+					"description": "Damage of each",
+					"type": "number"
+				},
+				{
+					"name": "reach",
+					"example": "30.0",
+					"description": "How close they have to be to a player",
+					"type": "number"
+				},
+				{
+					"name": "lifetime",
+					"example": "3.5",
+					"description": "When they are gone",
+					"type": "number"
+				},
+				{
+					"name": "minimum speed",
+					"example": "400.0",
+					"description": "Lowest speed",
+					"type": "number"
+				},
+				{
+					"name": "maximum speed",
+					"example": "1500.0",
+					"description": "Highest speed",
+					"type": "number"
+				},
+				{
+					"name": "minimum pitch",
+					"example": "-75.0",
+					"description": "Highest direction, in degrees. -90.0 is straight up",
+					"type": "number"
+				},
+				{
+					"name": "maximum pitch",
+					"example": "-15.0",
+					"description": "Lowest direction",
+					"type": "number"
+				},
+				{
+					"name": "spread",
+					"example": "65.0",
+					"description": "How far to the left and right of where the boss looks they can go, in degrees. 180.0 is all around",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "30.0",
+					"description": "How far above the boss's feet they start",
+					"type": "number"
+				},
+				{
+					"name": "hold",
+					"example": "false",
+					"description": "If the boss can't walk or jump meanwhile",
+					"type": "boolean"
+				},
+				{
+					"name": "colors",
+					"example": "false",
+					"description": "If each has a random color",
+					"type": "boolean"
+				},
+				{
+					"name": "model",
+					"example": "models/gibs/hgibs.mdl",
+					"description": "Model. It needs physics",
+					"type": "model"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_debris",
+					"example": [
+						{
+							"name": "weapons/shovel_swing.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_blink_ball",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "A slow ball that goes through enemies and hurts them. The boss teleports to it on a button, or when it hits a wall",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot. Using it again while there is a ball teleports too",
+					"type": "slot"
+				},
+				{
+					"name": "button",
+					"example": "25",
+					"description": "Button that teleports (11=Alt-fire, 13=Reload, 25=Special attack, -1=None)",
+					"options": [
+						{
+							"value": 11,
+							"text": "Alt-fire"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "Special attack"
+						},
+						{
+							"value": -1,
+							"text": "None"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "damage",
+					"example": "130.0",
+					"description": "Damage, once for every enemy",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "850.0",
+					"description": "Speed",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "30.0",
+					"description": "Size",
+					"type": "number"
+				},
+				{
+					"name": "model",
+					"example": "models/props_halloween/halloween_gift.mdl",
+					"description": "Model",
+					"type": "model"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 255 ; 255 ; 255",
+					"description": "Color of the model",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "ghost_smoke",
+					"description": "Particle effect where the boss arrives",
+					"type": "text"
+				},
+				{
+					"name": "low",
+					"example": "",
+					"description": "Lowest slot to activate after the teleport. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "",
+					"description": "Highest slot to activate after the teleport. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "text",
+					"example": "SPECIAL ATTACK: teleport to the ball",
+					"description": "Text while there is a ball. Also \"text_en\" and so on",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_blink_ball",
+					"example": [
+						{
+							"name": "misc/halloween/spell_fireball_cast.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_blink",
+					"example": [
+						{
+							"name": "misc/halloween/spell_teleport.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "special_airblast",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "Activates slots when the boss airblasts an enemy, who becomes the target",
+			"settings": [
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "special_burning_damage",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "Hits of the boss do more damage to players who are on fire",
+			"settings": [
+				{
+					"name": "multiply",
+					"example": "1.5",
+					"description": "How many times the damage",
+					"type": "number"
+				},
+				{
+					"name": "melee",
+					"example": "true",
+					"description": "If only hits with a melee weapon count",
+					"type": "boolean"
+				}
+			]
 		}
 	]
 }

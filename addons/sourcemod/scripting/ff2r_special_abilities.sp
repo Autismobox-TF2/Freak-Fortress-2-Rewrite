@@ -296,6 +296,80 @@
 	{
 		"weapons/grappling_hook_shoot.wav"	""
 	}
+	
+	
+	"rage_debris"	// The boss throws up small things, one after another, that hurt whoever they fall on
+	{
+		"slot"			"0"			// Ability slot
+		"end"			"false"		// If this ends the one that is going on, and does nothing else
+		"duration"		"5.0"		// Duration, 0.0 until an "end"
+		"interval"		"0.1"		// Time between two of them
+		"damage"		"40.0"		// Damage of each
+		"reach"			"30.0"		// How close they have to be to a player
+		"lifetime"		"3.5"		// When they are gone
+		"minimum speed"	"400.0"		// Lowest speed
+		"maximum speed"	"1500.0"	// Highest speed
+		"minimum pitch"	"-75.0"		// Highest direction, in degrees. -90.0 is straight up
+		"maximum pitch"	"-15.0"		// Lowest direction
+		"spread"		"65.0"		// How far to the left and right of where the boss looks they can go, in degrees. 180.0 is all around
+		"height"		"30.0"		// How far above the boss's feet they start
+		"hold"			"false"		// If the boss can't walk or jump meanwhile
+		"colors"		"false"		// If each has a random color
+		"model"			"models/gibs/hgibs.mdl"	// Model. It needs physics
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	"sound_debris"
+	{
+		"weapons/shovel_swing.wav"	""
+	}
+	
+	
+	"rage_blink_ball"	// A slow ball that goes through enemies and hurts them. The boss teleports to it on a button, or when it hits a wall
+	{
+		"slot"			"0"			// Ability slot. Using it again while there is a ball teleports too
+		"button"		"25"		// Button that teleports (11=Alt-fire, 13=Reload, 25=Special attack, -1=None)
+		"damage"		"130.0"		// Damage, once for every enemy
+		"speed"			"850.0"		// Speed
+		"radius"		"30.0"		// Size
+		"model"			"models/props_halloween/halloween_gift.mdl"	// Model
+		"color"			"255 ; 255 ; 255 ; 255"	// Color of the model
+		"particle"		"ghost_smoke"	// Particle effect where the boss arrives
+		"low"			""			// Lowest slot to activate after the teleport. If left blank, "high" is used
+		"high"			""			// Highest slot to activate after the teleport. If left blank, "low" is used
+		"text"			"SPECIAL ATTACK: teleport to the ball"	// Text while there is a ball. Also "text_en" and so on
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	"sound_blink_ball"
+	{
+		"misc/halloween/spell_fireball_cast.wav"	""
+	}
+	
+	"sound_blink"
+	{
+		"misc/halloween/spell_teleport.wav"	""
+	}
+	
+	
+	"special_airblast"	// Activates slots when the boss airblasts an enemy, who becomes the target
+	{
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"special_burning_damage"	// Hits of the boss do more damage to players who are on fire
+	{
+		"multiply"		"1.5"		// How many times the damage
+		"melee"			"true"		// If only hits with a melee weapon count
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -417,6 +491,33 @@ enum struct Trap
 
 ArrayList PickupList;
 ArrayList TrapList;
+enum struct Debris
+{
+	int client;
+	int life;
+	int ref;
+	float until;
+	float damage;
+	float reach;
+}
+
+ArrayList DebrisList;
+float DebrisUntil[MAXTF2PLAYERS];	// 0.0 when this boss doesn't throw
+float DebrisAt[MAXTF2PLAYERS];
+char DebrisAbility[MAXTF2PLAYERS][64];
+
+int BallRef[MAXTF2PLAYERS] = { INVALID_ENT_REFERENCE, ... };
+float BallPos[MAXTF2PLAYERS][3];
+float BallSpeed[MAXTF2PLAYERS][3];
+float BallSafe[MAXTF2PLAYERS][3];	// Last place with room for the boss
+float BallTextAt[MAXTF2PLAYERS];
+int BallButtons[MAXTF2PLAYERS];
+bool BallHit[MAXTF2PLAYERS][MAXTF2PLAYERS];
+char BallAbility[MAXTF2PLAYERS][64];
+
+bool HasAirblast[MAXTF2PLAYERS];
+bool HasBurningDamage[MAXTF2PLAYERS];
+
 int TrappedCount[MAXTF2PLAYERS];
 bool TrapHurts;
 
@@ -455,6 +556,7 @@ public void OnPluginStart()
 	
 	PickupList = new ArrayList(sizeof(Pickup));
 	TrapList = new ArrayList(sizeof(Trap));
+	DebrisList = new ArrayList(sizeof(Debris));
 	
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("object_deflected", OnAirblast);
@@ -517,6 +619,7 @@ public void OnMapEnd()
 {
 	PickupList.Clear();
 	TrapList.Clear();
+	DebrisList.Clear();
 	CountdownBoss = 0;
 	DispensersUntil = 0.0;
 	for(int client = 1; client <= MaxClients; client++)
@@ -556,6 +659,8 @@ void ForgetClient(int client)
 	PierceUntil[client] = 0.0;
 	HasRope[client] = false;
 	EndRope(client);
+	DebrisUntil[client] = 0.0;
+	RemoveBall(client);
 	
 	int entity = EntRefToEntIndex(DiveDecoy[client]);
 	if(entity != INVALID_ENT_REFERENCE)
@@ -582,8 +687,15 @@ void ClearAll()
 		EndTrap(i);
 	}
 	
+	for(int i = DebrisList.Length - 1; i >= 0; i--)
+	{
+		EndDebris(i);
+	}
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
+		DebrisUntil[client] = 0.0;
+		RemoveBall(client);
 		if(IsClientInGame(client))
 		{
 			if(SwallowUntil[client])
@@ -643,6 +755,9 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	RopeReadyAt[client] = 0.0;
 	RopeTextAt[client] = 0.0;
 	
+	HasAirblast[client] = cfg.GetAbility("special_airblast").IsMyPlugin();
+	HasBurningDamage[client] = cfg.GetAbility("special_burning_damage").IsMyPlugin();
+	
 	AbilityData ability = cfg.GetAbility("special_countdown");
 	if(ability.IsMyPlugin() && !CountdownBoss)
 	{
@@ -682,6 +797,10 @@ public void FF2R_OnBossRemoved(int client)
 	
 	EndRope(client);
 	HasRope[client] = false;
+	HasAirblast[client] = false;
+	HasBurningDamage[client] = false;
+	DebrisUntil[client] = 0.0;
+	RemoveBall(client);
 	
 	if(SwallowUntil[client])
 		EndSwallow(client);
@@ -757,6 +876,29 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_LightCross(client, cfg);
 	}
+	else if(!StrContains(ability, "rage_debris", false))
+	{
+		DebrisUntil[client] = 0.0;
+		if(!cfg.GetBool("end", false))
+		{
+			float duration = cfg.GetFloat("duration", 5.0);
+			DebrisUntil[client] = GetGameTime() + (duration > 0.0 ? duration : 9999.0);
+			DebrisAt[client] = 0.0;
+			strcopy(DebrisAbility[client], sizeof(DebrisAbility[]), ability);
+			FF2R_EmitBossSoundToAll("sound_debris", client, _, client, _, SNDLEVEL_TRAFFIC);
+		}
+	}
+	else if(!StrContains(ability, "rage_blink_ball", false))
+	{
+		if(BallRef[client] == INVALID_ENT_REFERENCE)
+		{
+			ThrowBall(client, ability, cfg);
+		}
+		else
+		{
+			Blink(client);
+		}
+	}
 }
 
 public void OnGameFrame()
@@ -769,6 +911,19 @@ public void OnGameFrame()
 		
 		if(SwallowUntil[client])
 			RunSwallow(client, time);
+		
+		if(DebrisUntil[client])
+			ThrowDebris(client, time);
+		
+		if(BallRef[client] != INVALID_ENT_REFERENCE)
+			RunBall(client, time);
+	}
+	
+	for(int i = DebrisList.Length - 1; i >= 0; i--)
+	{
+		// A hit can end the round, and with it all of them
+		if(i < DebrisList.Length)
+			RunDebris(i, time);
 	}
 	
 	if(CountdownBoss && time >= CountdownAt)
@@ -793,7 +948,19 @@ public void OnGameFrame()
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3])
 {
 	if(!SwallowedBy[client])
-		return Plugin_Continue;
+	{
+		if(!DebrisUntil[client])
+			return Plugin_Continue;
+		
+		AbilityData cfg = GetSettings(client, DebrisAbility[client]);
+		if(!cfg || !cfg.GetBool("hold", false))
+			return Plugin_Continue;
+		
+		buttons &= ~IN_JUMP;
+		vel[0] = 0.0;
+		vel[1] = 0.0;
+		return Plugin_Changed;
+	}
 	
 	buttons = 0;
 	vel[0] = 0.0;
@@ -814,6 +981,16 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(HasRope[client])
 		RunRope(client, buttons);
+	
+	if(BallRef[client] != INVALID_ENT_REFERENCE)
+	{
+		int pressed = buttons & ~BallButtons[client];
+		BallButtons[client] = buttons;
+		AbilityData cfg = GetSettings(client, BallAbility[client]);
+		int button = cfg ? cfg.GetInt("button", 25) : -1;
+		if(button >= 0 && (pressed & (1 << button)))
+			Blink(client);
+	}
 }
 
 // The settings of an ability that goes on, or null when it is not there anymore
@@ -862,6 +1039,17 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	if(PierceUntil[attacker] > GetGameTime())
 		Pierce(attacker, victim);
 	
+	bool changed;
+	if(HasBurningDamage[attacker] && TF2_IsPlayerInCondition(victim, TFCond_OnFire) && !(damagetype & DMG_BURN))
+	{
+		AbilityData cfg = GetSettings(attacker, "special_burning_damage");
+		if(cfg && (!cfg.GetBool("melee", true) || (weapon != -1 && weapon == GetPlayerWeaponSlot(attacker, TFWeaponSlot_Melee))))
+		{
+			damage *= cfg.GetFloat("multiply", 1.5);
+			changed = true;
+		}
+	}
+	
 	if(HasLateKill[attacker] && !DoomedBy[victim])
 	{
 		AbilityData cfg = GetSettings(attacker, "special_late_kill");
@@ -884,7 +1072,7 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 			return Plugin_Changed;
 		}
 	}
-	return Plugin_Continue;
+	return changed ? Plugin_Changed : Plugin_Continue;
 }
 
 void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
@@ -1428,6 +1616,17 @@ void OnAirblast(Event event, const char[] name, bool dontBroadcast)
 		return;
 	
 	int client = GetClientOfUserId(event.GetInt("ownerid"));
+	int boss = GetClientOfUserId(event.GetInt("userid"));
+	if(client && boss && HasAirblast[boss] && IsPlayerAlive(boss) && IsPlayerAlive(client) && GetClientTeam(boss) != GetClientTeam(client))
+	{
+		AbilityData blast = GetSettings(boss, "special_airblast");
+		if(blast)
+		{
+			SetTarget(boss, client);
+			DoSlots(boss, blast, "low", "high");
+		}
+	}
+	
 	if(!client || !DiveSince[client])
 		return;
 	
@@ -2350,4 +2549,239 @@ void EndRope(int client)
 		RemoveEntity(RopeHook[client]);
 	
 	RopeHook[client] = INVALID_ENT_REFERENCE;
+}
+
+void ThrowDebris(int client, float time)
+{
+	if(time < DebrisAt[client])
+		return;
+	
+	AbilityData cfg = IsPlayerAlive(client) ? GetSettings(client, DebrisAbility[client]) : null;
+	if(!cfg || time >= DebrisUntil[client])
+	{
+		DebrisUntil[client] = 0.0;
+		return;
+	}
+	
+	DebrisAt[client] = time + cfg.GetFloat("interval", 0.1);
+	
+	char model[PLATFORM_MAX_PATH];
+	if(!cfg.GetString("model", model, sizeof(model)))
+		strcopy(model, sizeof(model), "models/gibs/hgibs.mdl");
+	
+	int entity = (DebrisList.Length < 100 && PrecacheModel(model)) ? CreateEntityByName("prop_physics_override") : -1;
+	if(entity == -1)
+		return;
+	
+	float pos[3], ang[3], vel[3];
+	GetClientAbsOrigin(client, pos);
+	GetClientEyeAngles(client, ang);
+	pos[2] += cfg.GetFloat("height", 30.0);
+	float spread = cfg.GetFloat("spread", 65.0);
+	ang[0] = GetRandomFloat(cfg.GetFloat("minimum pitch", -75.0), cfg.GetFloat("maximum pitch", -15.0));
+	ang[1] += GetRandomFloat(-spread, spread);
+	GetAngleVectors(ang, vel, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(vel, GetRandomFloat(cfg.GetFloat("minimum speed", 400.0), cfg.GetFloat("maximum speed", 1500.0)));
+	
+	DispatchKeyValue(entity, "model", model);
+	DispatchSpawn(entity);
+	if(!IsValidEntity(entity))	// The model has no physics
+		return;
+	
+	SetEntProp(entity, Prop_Data, "m_takedamage", 0);
+	SetEntProp(entity, Prop_Send, "m_CollisionGroup", 1);	// Debris
+	TeleportEntity(entity, pos, ang, vel);
+	if(cfg.GetBool("colors", false))
+	{
+		SetEntityRenderMode(entity, RENDER_TRANSCOLOR);
+		SetEntityRenderColor(entity, GetRandomInt(0, 255), GetRandomInt(0, 255), GetRandomInt(0, 255), 255);
+	}
+	
+	Debris debris;
+	debris.client = GetClientUserId(client);
+	debris.life = BossLife[client];
+	debris.ref = EntIndexToEntRef(entity);
+	debris.until = time + cfg.GetFloat("lifetime", 3.5);
+	debris.damage = cfg.GetFloat("damage", 40.0);
+	debris.reach = cfg.GetFloat("reach", 30.0);
+	DebrisList.PushArray(debris);
+}
+
+void RunDebris(int index, float time)
+{
+	Debris debris;
+	DebrisList.GetArray(index, debris);
+	int entity = EntRefToEntIndex(debris.ref);
+	int client = GetClientOfUserId(debris.client);
+	if(entity == INVALID_ENT_REFERENCE || time >= debris.until || !client || debris.life != BossLife[client] || !IsPlayerAlive(client))
+	{
+		EndDebris(index);
+		return;
+	}
+	
+	float pos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team && TouchesPlayer(target, pos, debris.reach))
+		{
+			EndDebris(index);
+			SDKHooks_TakeDamage(target, client, client, ConfigDamage(client, debris.damage), DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE);
+			return;
+		}
+	}
+}
+
+void EndDebris(int index)
+{
+	Debris debris;
+	DebrisList.GetArray(index, debris);
+	DebrisList.Erase(index);
+	if(IsValidEntity(debris.ref))
+		RemoveEntity(debris.ref);
+}
+
+// If a ball with this radius touches a player who stands up
+bool TouchesPlayer(int target, const float pos[3], float radius)
+{
+	float feet[3];
+	GetClientAbsOrigin(target, feet);
+	if(pos[2] < feet[2] - radius || pos[2] > feet[2] + 83.0 + radius)
+		return false;
+	
+	feet[2] = pos[2];
+	return GetVectorDistance(feet, pos) <= radius;
+}
+
+void ThrowBall(int client, const char[] ability, ConfigData cfg)
+{
+	float ang[3];
+	GetClientEyePosition(client, BallPos[client]);
+	GetClientEyeAngles(client, ang);
+	
+	int ref = CreateTrapModel(cfg, "model", BallPos[client], ang);
+	if(ref == INVALID_ENT_REFERENCE)
+		return;
+	
+	BallRef[client] = ref;
+	GetClientAbsOrigin(client, BallSafe[client]);
+	GetAngleVectors(ang, BallSpeed[client], NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(BallSpeed[client], cfg.GetFloat("speed", 850.0));
+	BallTextAt[client] = 0.0;
+	BallButtons[client] = GetClientButtons(client);
+	strcopy(BallAbility[client], sizeof(BallAbility[]), ability);
+	for(int i; i <= MaxClients; i++)
+	{
+		BallHit[client][i] = false;
+	}
+	
+	int color[4];
+	if(GetColor(cfg, color))
+	{
+		SetEntityRenderMode(ref, RENDER_TRANSCOLOR);
+		SetEntityRenderColor(ref, color[0], color[1], color[2], color[3]);
+	}
+	FF2R_EmitBossSoundToAll("sound_blink_ball", client, _, client, _, SNDLEVEL_TRAFFIC);
+}
+
+void RunBall(int client, float time)
+{
+	AbilityData cfg = (IsClientInGame(client) && IsPlayerAlive(client)) ? GetSettings(client, BallAbility[client]) : null;
+	if(!cfg)
+	{
+		RemoveBall(client);
+		return;
+	}
+	
+	float end[3], pos[3];
+	end = BallSpeed[client];
+	ScaleVector(end, GetTickInterval());
+	AddVectors(BallPos[client], end, end);
+	TR_TraceRayFilter(BallPos[client], end, MASK_PLAYERSOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	if(TR_DidHit() || TR_PointOutsideWorld(end) || !IsValidEntity(BallRef[client]))
+	{
+		Blink(client);
+		return;
+	}
+	
+	BallPos[client] = end;
+	TeleportEntity(BallRef[client], end);
+	
+	// Room for the boss around the ball
+	static const float Sides[] = { 0.0, -12.0, 12.0 };
+	static const float Heights[] = { 0.0, -41.0, 41.0 };
+	bool found;
+	for(int i; i < 27 && !found; i++)
+	{
+		pos[0] = end[0] + Sides[(i / 3) % 3];
+		pos[1] = end[1] + Sides[i / 9];
+		pos[2] = end[2] + Heights[i % 3];
+		TR_TraceRayFilter(end, pos, MASK_PLAYERSOLID, RayType_EndPoint, TraceRay_NoPlayers);
+		if(!TR_DidHit())
+		{
+			TR_TraceHullFilter(pos, pos, {-24.5, -24.5, 0.0}, {24.5, 24.5, 63.0}, MASK_PLAYERSOLID, TraceRay_NoPlayers);
+			if(!TR_DidHit())
+			{
+				BallSafe[client] = pos;
+				found = true;
+			}
+		}
+	}
+	
+	float radius = cfg.GetFloat("radius", 30.0);
+	float damage = cfg.GetFloat("damage", 130.0);
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!BallHit[client][target] && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team && TouchesPlayer(target, end, radius))
+		{
+			BallHit[client][target] = true;
+			SDKHooks_TakeDamage(target, client, client, ConfigDamage(client, damage), DMG_CLUB|DMG_PREVENT_PHYSICS_FORCE);
+			if(BallRef[client] == INVALID_ENT_REFERENCE)	// The round ended
+				return;
+		}
+	}
+	
+	if(time >= BallTextAt[client])
+	{
+		BallTextAt[client] = time + 0.2;
+		
+		char text[256];
+		if(GetText(client, cfg, text, sizeof(text)))
+		{
+			SetHudTextParams(-1.0, 0.68, 0.35, 255, 255, 255, 255, _, _, 0.01, 0.1);
+			ShowSyncHudText(client, SyncText, "%s", text);
+		}
+	}
+}
+
+// Brings the boss to the ball
+void Blink(int client)
+{
+	RemoveBall(client);
+	AbilityData cfg = GetSettings(client, BallAbility[client]);
+	if(!cfg || !IsPlayerAlive(client))
+		return;
+	
+	// The place may be too low to stand
+	SetEntPropVector(client, Prop_Send, "m_vecMaxs", {24.0, 24.0, 62.0});
+	SetEntProp(client, Prop_Send, "m_bDucked", true);
+	SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
+	TeleportEntity(client, BallSafe[client], NULL_VECTOR, {0.0, 0.0, 0.0});
+	
+	char particle[64];
+	if(cfg.GetString("particle", particle, sizeof(particle)))
+		AttachParticle(client, particle, 1.0, 0.0);
+	
+	FF2R_EmitBossSoundToAll("sound_blink", client, _, client, _, SNDLEVEL_TRAFFIC);
+	DoSlots(client, cfg, "low", "high");
+}
+
+void RemoveBall(int client)
+{
+	if(BallRef[client] != INVALID_ENT_REFERENCE && IsValidEntity(BallRef[client]))
+		RemoveEntity(BallRef[client]);
+	
+	BallRef[client] = INVALID_ENT_REFERENCE;
 }
