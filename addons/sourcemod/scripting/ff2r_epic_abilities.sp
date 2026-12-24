@@ -38,13 +38,14 @@
 	}
 	
 	
-	"rage_dodge_hitscan"	// Slows down time, and bullets miss the boss
+	"rage_dodge_hitscan"	// Slows down time, and attacks can miss the boss
 	{
 		"slot"			"0"	// Ability slot
 		
 		"duration"		"7.5"	// Duration (Timescale taken into account)
 		"timescale"		"0.5"	// Server timescale
 		"speed"			"520.0"	// Movement speed (Capped at 520 HU/s by default TF2)
+		"dodge"			"true"	// If bullets miss the boss
 		
 		"plugin_name"	"ff2r_epic_abilities"
 	}
@@ -229,6 +230,7 @@ float BuildingDamageMulti[MAXTF2PLAYERS];
 
 Handle TimescaleTimer;
 float DodgeFor[MAXTF2PLAYERS];
+bool DodgeBullets[MAXTF2PLAYERS];
 float DodgeSpeed[MAXTF2PLAYERS];
 
 int BodyRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
@@ -716,6 +718,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 			TF2_AddCondition(client, TFCond_Stealthed, duration);
 		}
 		
+		DodgeBullets[client] = cfg.GetBool("dodge", true);
 		if(!DodgeFor[client])
 			SDKHook(client, SDKHook_TraceAttack, DodgeTraceAttack);
 		
@@ -2030,6 +2033,9 @@ void RemoveWeaponSwapHooks(int client)
 
 Action DodgeTraceAttack(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
 {
+	if(!DodgeBullets[victim])
+		return Plugin_Continue;
+	
 	return Plugin_Handled;
 }
 
