@@ -579,6 +579,9 @@
 		"target"		"false"		// If it hits where the target stands instead
 		"enemies"		"false"		// If there is one for every enemy instead, where they stand
 		"distance"		""			// Max distance of those enemies
+		"share"			"1.0"		// Share of those enemies, picked at random (0.0 to 1.0). At least one
+		"count"			"1"			// How often it is used. With "target" or "enemies" it follows them
+		"interval"		"0.5"		// Time between those
 		"delay"			"6.0"		// Time before it hits. Beams move in to warn players
 		"damage"		"800.0"		// Damage in the middle
 		"radius"		"500.0"		// How far from the middle it hurts
@@ -592,6 +595,7 @@
 		"buildings"		"0.0"		// Damage to enemy buildings, multiplied (0.0=None)
 		"airborne"		"true"		// If players in midair are hit too
 		"shake"			"false"		// If the ground shakes
+		"hammer"		"false"		// If a giant hammer falls down on the place, like in Helltower. It looks best with a delay of 1.3
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -716,6 +720,38 @@
 		"enemies"		"false"		// If to change enemies
 		"allies"		"false"		// If to change allies
 		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_attributes"	// Gives players attributes for a while, see https://wiki.teamfortress.com/wiki/List_of_item_attributes. Most weapon attributes work on all their weapons
+	{
+		"slot"			"0"			// Ability slot
+		"attributes"	"2 ; 1.5"	// Attributes and values
+		"duration"		"10.0"		// How long they last
+		"boss"			"true"		// If to change the boss
+		"target"		"false"		// If to change the target
+		"enemies"		"false"		// If to change enemies
+		"allies"		"false"		// If to change allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_check"	// Activates other slots only when everything below is right
+	{
+		"slot"			"0"			// Ability slot
+		"condition"		""			// If filled, only while the boss has this condition
+		"without"		""			// If filled, only while the boss doesn't have this condition
+		"target condition"	""		// If filled, only while the target has this condition
+		"lives"			"0"			// If above 0, only with this many lives left
+		"ground"		"false"		// If only while standing on the ground
+		"low"			"11"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"11"		// Highest slot to activate. If left blank, "low" is used
+		"else low"		""			// Lowest slot to activate when something isn't right. If left blank, "else high" is used
+		"else high"		""			// Highest slot to activate when something isn't right. If left blank, "else low" is used
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -1346,6 +1382,9 @@
 #include <sdktools>
 #include <tf2_stocks>
 #include <cfgmap>
+#undef REQUIRE_PLUGIN
+#include <tf2attributes>
+#define REQUIRE_PLUGIN
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
 #include <ff2r>
@@ -1356,6 +1395,11 @@
 #define PLUGIN_VERSION	"Custom"
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
+
+#define NO_VALUE	-987654.0	// No attribute has this
+
+StringMap AttributeUses;
+StringMap AttributeBefore;
 
 #include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/parts.sp"
@@ -1644,6 +1688,8 @@ public void OnPluginStart()
 	AddNormalSoundHook(OnFootstep);
 	
 	TF2Tools_PluginStart();
+	AttributeUses = new StringMap();
+	AttributeBefore = new StringMap();
 	
 	for(int client = 1; client <= MaxClients; client++)
 	{
@@ -2043,6 +2089,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_ammo", false))
 	{
 		Rage_Ammo(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_attributes", false))
+	{
+		Rage_Attributes(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_check", false))
+	{
+		Rage_Check(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_charge", false))
 	{
@@ -3590,6 +3644,134 @@ void Rage_Ammo(int client, ConfigData cfg)
 	}
 }
 
+void Rage_Attributes(int client, ConfigData cfg)
+{
+	if(!LibraryExists("tf2attributes"))
+	{
+		LogError("[Boss] \"rage_attributes\" needs TF2Attributes");
+		return;
+	}
+	
+	char buffer[256];
+	cfg.GetString("attributes", buffer, sizeof(buffer));
+	char list[20][32];
+	int amount = ExplodeString(buffer, ";", list, sizeof(list), sizeof(list[])) / 2;
+	float duration = cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			for(int a; a < amount; a++)
+			{
+				int index = StringToInt(list[a * 2]);
+				if(index < 1)
+					continue;
+				
+				float value = StringToFloat(list[a * 2 + 1]);
+				Address attribute = TF2Attrib_GetByDefIndex(players[i], index);
+				float before = attribute == Address_Null ? NO_VALUE : TF2Attrib_GetValue(attribute);
+				
+				// Used again while it still works: the first one knows what was there before
+				char key[24];
+				FormatEx(key, sizeof(key), "%d ; %d", GetClientUserId(players[i]), index);
+				int uses;
+				bool running = AttributeUses.GetValue(key, uses);
+				AttributeUses.SetValue(key, ++uses);
+				if(!running)
+					AttributeBefore.SetValue(key, before);
+				
+				TF2Attrib_SetByDefIndex(players[i], index, value);
+				
+				DataPack pack;
+				CreateDataTimer(duration, Timer_Attribute, pack);
+				pack.WriteCell(GetClientUserId(players[i]));
+				pack.WriteCell(index);
+				pack.WriteCell(uses);
+			}
+			
+			// Speed only changes when the game looks at it again
+			TF2Tools_AddCondition(players[i], TFCond_SpeedBuffAlly, 0.001);
+		}
+	}
+}
+
+Action Timer_Attribute(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int userid = pack.ReadCell();
+	int index = pack.ReadCell();
+	
+	char key[24];
+	FormatEx(key, sizeof(key), "%d ; %d", userid, index);
+	int uses;
+	if(!AttributeUses.GetValue(key, uses) || uses != pack.ReadCell())
+		return Plugin_Continue;
+	
+	float before = NO_VALUE;
+	AttributeBefore.GetValue(key, before);
+	AttributeUses.Remove(key);
+	AttributeBefore.Remove(key);
+	
+	int client = GetClientOfUserId(userid);
+	if(client && LibraryExists("tf2attributes"))
+	{
+		if(before == NO_VALUE)
+		{
+			TF2Attrib_RemoveByDefIndex(client, index);
+		}
+		else
+		{
+			TF2Attrib_SetByDefIndex(client, index, before);
+		}
+		
+		if(IsPlayerAlive(client))
+			TF2Tools_AddCondition(client, TFCond_SpeedBuffAlly, 0.001);
+	}
+	return Plugin_Continue;
+}
+
+void Rage_Check(int client, ConfigData cfg)
+{
+	bool right = true;
+	int condition = cfg.GetInt("condition", -1);
+	if(condition >= 0 && !TF2_IsPlayerInCondition(client, view_as<TFCond>(condition)))
+		right = false;
+	
+	condition = cfg.GetInt("without", -1);
+	if(condition >= 0 && TF2_IsPlayerInCondition(client, view_as<TFCond>(condition)))
+		right = false;
+	
+	condition = cfg.GetInt("target condition", -1);
+	if(condition >= 0)
+	{
+		int target = GetTarget(client);
+		if(target < 1 || target > MaxClients || !IsClientInGame(target) || !TF2_IsPlayerInCondition(target, view_as<TFCond>(condition)))
+			right = false;
+	}
+	
+	int lives = cfg.GetInt("lives");
+	if(lives > 0 && FF2R_GetBossData(client).Lives != lives)
+		right = false;
+	
+	if(cfg.GetBool("ground") && !(GetEntityFlags(client) & FL_ONGROUND))
+		right = false;
+	
+	if(right)
+	{
+		DoSlots(client, cfg, "low", "high");
+	}
+	else
+	{
+		DoSlots(client, cfg, "else low", "else high");
+	}
+}
+
 void DoHeal(int client, ConfigData cfg)
 {
 	float amount = cfg.GetFloat("amount", 0.1);
@@ -3628,21 +3810,41 @@ void DoHeal(int client, ConfigData cfg)
 
 void Rage_Strike(int client, const char[] ability, ConfigData cfg)
 {
-	float pos[3];
+	int times = cfg.GetInt("count", 1);
 	if(cfg.GetBool("target", false) || cfg.GetBool("enemies", false))
 	{
-		float pos2[3];
 		int players[MAXTF2PLAYERS];
 		int count = GetGroup(client, cfg.GetBool("enemies", false) ? Group_Enemies : Group_Target, cfg, players);
+		
+		float share = cfg.GetFloat("share", 1.0);
+		if(share < 1.0 && count > 1)
+		{
+			SortIntegers(players, count, Sort_Random);
+			count = RoundToNearest(count * share);
+			if(count < 1)
+				count = 1;
+		}
+		
 		for(int i; i < count; i++)
 		{
-			GetClientAbsOrigin(players[i], pos2);
-			StrikeAt(client, ability, cfg, pos2);
+			StrikeOnce(client, ability, cfg, players[i]);
+			RepeatStrike(client, ability, cfg, GetClientUserId(players[i]), times);
 		}
 		return;
 	}
 	
-	if(cfg.GetBool("aim", true))
+	StrikeOnce(client, ability, cfg, 0);
+	RepeatStrike(client, ability, cfg, 0, times);
+}
+
+void StrikeOnce(int client, const char[] ability, ConfigData cfg, int target)
+{
+	float pos[3];
+	if(target)
+	{
+		GetClientAbsOrigin(target, pos);
+	}
+	else if(cfg.GetBool("aim", true))
 	{
 		float ang[3];
 		GetClientEyePosition(client, pos);
@@ -3658,6 +3860,112 @@ void Rage_Strike(int client, const char[] ability, ConfigData cfg)
 	}
 	
 	StrikeAt(client, ability, cfg, pos);
+	if(cfg.GetBool("hammer"))
+		DropHammer(target ? target : client, pos);
+}
+
+void RepeatStrike(int client, const char[] ability, ConfigData cfg, int target, int times)
+{
+	if(times < 2)
+		return;
+	
+	DataPack pack;
+	CreateDataTimer(cfg.GetFloat("interval", 0.5), Timer_RepeatStrike, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteCell(target);
+	pack.WriteString(ability);
+	pack.WriteCell(times - 1);
+}
+
+Action Timer_RepeatStrike(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	int target = pack.ReadCell();
+	if(target)
+	{
+		target = GetClientOfUserId(target);
+		if(!target || !IsPlayerAlive(target))
+			return Plugin_Stop;
+	}
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg)
+		return Plugin_Stop;
+	
+	DataPackPos at = pack.Position;
+	int left = pack.ReadCell();
+	StrikeOnce(client, ability, cfg, target);
+	if(left < 2)
+		return Plugin_Stop;
+	
+	pack.Position = at;
+	pack.WriteCell(left - 1);
+	return Plugin_Continue;
+}
+
+// The hammer of Helltower, which comes from behind the player
+void DropHammer(int client, const float where[3])
+{
+	static const char Models[][] = { "models/props_halloween/hammer_gears_mechanism.mdl", "models/props_halloween/hammer_mechanism.mdl", "models/props_halloween/bell_button.mdl" };
+	static const char SwingSound[] = "misc/halloween/strongman_fast_swing_01.wav";
+	
+	// Leaves room for the rest of the map
+	if(GetEntityCount() > GetMaxEntities() - 300)
+		return;
+	
+	float ang[3], forwards[3], pos[3];
+	GetClientEyeAngles(client, ang);
+	ang[0] = 0.0;
+	ang[2] = 0.0;
+	GetAngleVectors(ang, forwards, NULL_VECTOR, NULL_VECTOR);
+	
+	pos = where;
+	pos[0] -= forwards[0] * 750.0;
+	pos[1] -= forwards[1] * 750.0;
+	pos[2] += 350.0;
+	
+	for(int i; i < sizeof(Models); i++)
+	{
+		int entity = CreateEntityByName("prop_dynamic");
+		if(entity == -1)
+			return;
+		
+		if(i == 2)
+		{
+			pos[0] += forwards[0] * 600.0;
+			pos[1] += forwards[1] * 600.0;
+			pos[2] -= 100.0;
+			ang[1] += 180.0;
+		}
+		
+		PrecacheModel(Models[i]);
+		DispatchKeyValue(entity, "model", Models[i]);
+		DispatchKeyValue(entity, "solid", "0");
+		TeleportEntity(entity, pos, ang);
+		DispatchSpawn(entity);
+		
+		SetVariantString(i == 2 ? "OnUser2 !self:SetAnimation:hit:1.3:1" : "OnUser2 !self:SetAnimation:smash:0:1");
+		AcceptEntityInput(entity, "AddOutput");
+		AcceptEntityInput(entity, "FireUser2");
+		SetVariantString("OnUser1 !self:Kill::3.0:1");
+		AcceptEntityInput(entity, "AddOutput");
+		AcceptEntityInput(entity, "FireUser1");
+	}
+	
+	PrecacheSound(SwingSound);
+	EmitSoundToAll(SwingSound, _, _, _, _, 0.25, _, _, where);
 }
 
 void StrikeAt(int client, const char[] ability, ConfigData cfg, const float pos[3])

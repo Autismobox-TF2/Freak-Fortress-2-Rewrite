@@ -2067,6 +2067,24 @@
 					"type": "number"
 				},
 				{
+					"name": "share",
+					"example": "1.0",
+					"description": "Share of those enemies, picked at random (0.0 to 1.0). At least one",
+					"type": "number"
+				},
+				{
+					"name": "count",
+					"example": "1",
+					"description": "How often it is used. With \"target\" or \"enemies\" it follows them",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between those",
+					"type": "number"
+				},
+				{
 					"name": "delay",
 					"example": "6.0",
 					"description": "Time before it hits. Beams move in to warn players",
@@ -2158,6 +2176,12 @@
 					"name": "shake",
 					"example": "false",
 					"description": "If the ground shakes",
+					"type": "boolean"
+				},
+				{
+					"name": "hammer",
+					"example": "false",
+					"description": "If a giant hammer falls down on the place, like in Helltower. It looks best with a delay of 1.3",
 					"type": "boolean"
 				}
 			],
@@ -2676,6 +2700,134 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_attributes",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Gives players attributes for a while, see https://wiki.teamfortress.com/wiki/List_of_item_attributes. Most weapon attributes work on all their weapons",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "attributes",
+					"example": "2 ; 1.5",
+					"description": "Attributes and values",
+					"type": "attributes"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "How long they last",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to change the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to change the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to change enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to change allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_check",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Activates other slots only when everything below is right",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "condition",
+					"example": "",
+					"description": "If filled, only while the boss has this condition",
+					"type": "text"
+				},
+				{
+					"name": "without",
+					"example": "",
+					"description": "If filled, only while the boss doesn't have this condition",
+					"type": "text"
+				},
+				{
+					"name": "target condition",
+					"example": "",
+					"description": "If filled, only while the target has this condition",
+					"type": "text"
+				},
+				{
+					"name": "lives",
+					"example": "0",
+					"description": "If above 0, only with this many lives left",
+					"type": "number"
+				},
+				{
+					"name": "ground",
+					"example": "false",
+					"description": "If only while standing on the ground",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "11",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "11",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "else low",
+					"example": "",
+					"description": "Lowest slot to activate when something isn't right. If left blank, \"else high\" is used",
+					"default": "\"else high\"",
+					"type": "text"
+				},
+				{
+					"name": "else high",
+					"example": "",
+					"description": "Highest slot to activate when something isn't right. If left blank, \"else low\" is used",
+					"default": "\"else low\"",
+					"type": "text"
 				}
 			]
 		},
@@ -9211,7 +9363,7 @@
 				{
 					"name": "spell",
 					"example": "fireball",
-					"description": "Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), or the classname of a projectile",
+					"description": "Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), or the classname of a projectile. More than one is a random one each time, such as \"fireball ; bats\"",
 					"type": "text"
 				},
 				{

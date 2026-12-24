@@ -5,7 +5,7 @@
 	"rage_spell"	// Casts one of the Halloween spells where the boss looks
 	{
 		"slot"			"0"			// Ability slot
-		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), or the classname of a projectile
+		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), or the classname of a projectile. More than one is a random one each time, such as "fireball ; bats"
 		"speed"			"1100.0"	// Speed
 		"crit"			"0.05"		// Chance of a critical hit (0.0 to 1.0)
 		"count"			"1"			// Number of spells
@@ -310,8 +310,16 @@ Action Timer_Spell(Handle timer, DataPack pack)
 
 void CastSpell(int client, ConfigData cfg)
 {
-	char spell[64], classname[64];
-	cfg.GetString("spell", spell, sizeof(spell), "fireball");
+	char list[256], classname[64];
+	cfg.GetString("spell", list, sizeof(list), "fireball");
+	
+	char spells[10][64];
+	int kinds = ExplodeString(list, ";", spells, sizeof(spells), sizeof(spells[]));
+	int kind = kinds > 1 ? GetURandomInt() % kinds : 0;
+	TrimString(spells[kind]);
+	
+	char spell[64];
+	strcopy(spell, sizeof(spell), spells[kind]);
 	GetSpellClassname(spell, classname, sizeof(classname));
 	
 	int entity = CreateEntityByName(classname);
