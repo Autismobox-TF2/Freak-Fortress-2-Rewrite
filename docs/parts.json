@@ -276,7 +276,7 @@
 			"name": "special_condition",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "passive",
-			"description": "Conditions the boss has all the time, or while holding a button that uses up rage",
+			"description": "Conditions the boss has all the time, or while a button keeps them on and uses up rage",
 			"settings": [
 				{
 					"name": "start",
@@ -287,13 +287,13 @@
 				{
 					"name": "always",
 					"example": "57 ; 64",
-					"description": "Conditions without durations. With \"button\", only while it is held",
+					"description": "Conditions without durations. With \"button\", only while it is on",
 					"type": "text"
 				},
 				{
 					"name": "button",
 					"example": "0",
-					"description": "Button to hold (0=None, 11=M2, 13=Reload, 25=M3)",
+					"description": "Button that turns it on (0=None, 11=M2, 13=Reload, 25=M3)",
 					"options": [
 						{
 							"value": 0,
@@ -315,16 +315,107 @@
 					"type": "choice"
 				},
 				{
+					"name": "hold",
+					"example": "true",
+					"description": "If the button has to be held. If false, pressing again turns it off",
+					"type": "boolean"
+				},
+				{
 					"name": "minimum",
 					"example": "20.0",
-					"description": "Rage needed to begin with the button",
+					"description": "Rage needed to turn it on",
+					"type": "number"
+				},
+				{
+					"name": "cost",
+					"example": "0.0",
+					"description": "Rage used up when turning it on",
 					"type": "number"
 				},
 				{
 					"name": "drain",
 					"example": "2.5",
-					"description": "Rage used up every second with the button",
+					"description": "Rage used up every second while on",
 					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "0.0",
+					"description": "Time after turning it on before it can be turned on again",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "",
+					"description": "Lowest slot to activate when turned on. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "",
+					"description": "Highest slot to activate when turned on. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "end_low",
+					"example": "",
+					"description": "Lowest slot to activate when turned off. If left blank, \"end_high\" is used",
+					"default": "\"end_high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "end_high",
+					"example": "",
+					"description": "Highest slot to activate when turned off. If left blank, \"end_low\" is used",
+					"default": "\"end_low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "special_flap",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Hold jump in midair to fly up, for rage",
+			"settings": [
+				{
+					"name": "upward",
+					"example": "750.0",
+					"description": "Upward speed of a flap",
+					"type": "number"
+				},
+				{
+					"name": "forward",
+					"example": "50.0",
+					"description": "Speed added in the direction the boss looks",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between flaps",
+					"type": "number"
+				},
+				{
+					"name": "cost",
+					"example": "5.0",
+					"description": "Rage used up by a flap",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_flap",
+					"example": [
+						{
+							"name": "items/para_open.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		},

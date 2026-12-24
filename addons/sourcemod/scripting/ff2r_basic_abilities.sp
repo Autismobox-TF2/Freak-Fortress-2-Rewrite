@@ -103,15 +103,38 @@
 	}
 	
 	
-	"special_condition"	// Conditions the boss has all the time, or while holding a button that uses up rage
+	"special_condition"	// Conditions the boss has all the time, or while a button keeps them on and uses up rage
 	{
 		"start"			"5 ; 3.0"	// Conditions and durations for when the boss spawns
-		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is held
-		"button"		"0"			// Button to hold (0=None, 11=M2, 13=Reload, 25=M3)
-		"minimum"		"20.0"		// Rage needed to begin with the button
-		"drain"			"2.5"		// Rage used up every second with the button
+		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is on
+		"button"		"0"			// Button that turns it on (0=None, 11=M2, 13=Reload, 25=M3)
+		"hold"			"true"		// If the button has to be held. If false, pressing again turns it off
+		"minimum"		"20.0"		// Rage needed to turn it on
+		"cost"			"0.0"		// Rage used up when turning it on
+		"drain"			"2.5"		// Rage used up every second while on
+		"cooldown"		"0.0"		// Time after turning it on before it can be turned on again
+		"low"			""			// Lowest slot to activate when turned on. If left blank, "high" is used
+		"high"			""			// Highest slot to activate when turned on. If left blank, "low" is used
+		"end_low"		""			// Lowest slot to activate when turned off. If left blank, "end_high" is used
+		"end_high"		""			// Highest slot to activate when turned off. If left blank, "end_low" is used
 		
 		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_flap"	// Hold jump in midair to fly up, for rage
+	{
+		"upward"		"750.0"		// Upward speed of a flap
+		"forward"		"50.0"		// Speed added in the direction the boss looks
+		"interval"		"0.5"		// Time between flaps
+		"cost"			"5.0"		// Rage used up by a flap
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_flap"
+	{
+		"items/para_open.wav"	""
 	}
 	
 	
@@ -428,6 +451,11 @@ bool FogOn[MAXTF2PLAYERS];
 bool HasConditions[MAXTF2PLAYERS];
 bool ConditionsOn[MAXTF2PLAYERS];
 float ConditionsAt[MAXTF2PLAYERS];	// When they were last checked
+float ConditionsReadyAt[MAXTF2PLAYERS];
+bool ConditionsHeld[MAXTF2PLAYERS];	// If the button was down at the last check
+
+bool HasFlap[MAXTF2PLAYERS];
+float FlapAt[MAXTF2PLAYERS];
 
 bool HasGlide[MAXTF2PLAYERS];
 bool GlideJumpHeld[MAXTF2PLAYERS];
@@ -559,6 +587,10 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	StopConditions(client);
 	HasConditions[client] = cfg.GetAbility("special_condition").IsMyPlugin();
+	ConditionsReadyAt[client] = 0.0;
+	
+	HasFlap[client] = cfg.GetAbility("special_flap").IsMyPlugin();
+	FlapAt[client] = 0.0;
 	
 	HasGlide[client] = cfg.GetAbility("special_glide").IsMyPlugin();
 	GlideSince[client] = 0.0;
@@ -598,6 +630,7 @@ public void FF2R_OnBossRemoved(int client)
 	TargetOf[client] = 0;
 	HasHudText[client] = false;
 	HasGlide[client] = false;
+	HasFlap[client] = false;
 	HasSpecialSpeed[client] = false;
 	ReleaseHold(client);
 	
@@ -730,6 +763,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	if(HasConditions[client])
 		HoldConditions(client, buttons);
+	
+	if(HasFlap[client] && (buttons & IN_JUMP))
+		Flap(client);
 	
 	if(HasGlide[client])
 		Glide(client, buttons);
@@ -1171,13 +1207,6 @@ void AddConditions(int client, const char[] list, int inflictor)
 // Keeps the conditions of special_condition on the boss, and takes the rage they cost
 void HoldConditions(int client, int buttons)
 {
-	float time = GetGameTime();
-	float passed = time - ConditionsAt[client];
-	if(passed >= 0.0 && passed < 0.1)
-		return;
-	
-	ConditionsAt[client] = time;
-	
 	BossData boss = FF2R_GetBossData(client);
 	AbilityData cfg;
 	if(boss)
@@ -1190,26 +1219,53 @@ void HoldConditions(int client, int buttons)
 	}
 	
 	int button = cfg.GetInt("button");
+	bool down = button > 0 && (buttons & (1 << button));
+	bool pressed = down && !ConditionsHeld[client];
+	ConditionsHeld[client] = down;
+	
+	float time = GetGameTime();
+	bool on = ConditionsOn[client];
+	bool wanted = button <= 0 || (cfg.GetBool("hold", true) ? down : on != pressed);
+	
+	// Only the button is checked every frame
+	float passed = time - ConditionsAt[client];
+	if(on == wanted && passed >= 0.0 && passed < 0.1)
+		return;
+	
+	ConditionsAt[client] = time;
+	
 	if(button > 0)
 	{
-		float rage = boss.GetFloat("charge0");
-		float needed = ConditionsOn[client] ? 0.5 : cfg.GetFloat("minimum");
-		if(!(buttons & (1 << button)) || rage < needed)
+		if(on && wanted)
+		{
+			// Not too much after a freeze
+			float rage = boss.GetFloat("charge0") - cfg.GetFloat("drain") * (passed < 0.0 || passed > 0.5 ? 0.1 : passed);
+			boss.SetFloat("charge0", rage > 0.0 ? rage : 0.0);
+			wanted = rage > 0.0 || cfg.GetFloat("drain") <= 0.0;
+		}
+		else if(wanted)
+		{
+			float rage = boss.GetFloat("charge0");
+			float cost = cfg.GetFloat("cost");
+			wanted = rage >= cfg.GetFloat("minimum") && rage >= cost && time >= ConditionsReadyAt[client];
+			if(wanted)
+				boss.SetFloat("charge0", rage - cost);
+		}
+		
+		if(!wanted)
 		{
 			StopConditions(client);
 			return;
 		}
-		
-		// Nothing for the first moment, and not too much after a freeze
-		if(ConditionsOn[client])
-		{
-			rage -= cfg.GetFloat("drain") * (passed < 0.0 || passed > 0.5 ? 0.1 : passed);
-			boss.SetFloat("charge0", rage > 0.0 ? rage : 0.0);
-		}
 	}
 	
 	SetConditions(client, cfg, true);
-	ConditionsOn[client] = true;
+	if(!on)
+	{
+		ConditionsOn[client] = true;
+		ConditionsReadyAt[client] = time + cfg.GetFloat("cooldown");
+		DoSlots(client, cfg, "low", "high");
+	}
 }
 
 void StopConditions(int client)
@@ -1224,7 +1280,11 @@ void StopConditions(int client)
 	{
 		AbilityData cfg = boss.GetAbility("special_condition");
 		if(cfg)
+		{
 			SetConditions(client, cfg, false);
+			if(IsPlayerAlive(client))
+				DoSlots(client, cfg, "end_low", "end_high");
+		}
 	}
 }
 
@@ -1947,6 +2007,41 @@ void ForgetChanges(int client)
 	delete ModelTimer[client];
 	delete ScaleTimer[client];
 	delete OutlineTimer[client];
+}
+
+void Flap(int client)
+{
+	float time = GetGameTime();
+	if(FlapAt[client] > time || !IsPlayerAlive(client) || (GetEntityFlags(client) & (FL_ONGROUND|FL_INWATER)))
+		return;
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_flap");
+	
+	if(!cfg)
+		return;
+	
+	float rage = boss.GetFloat("charge0") - cfg.GetFloat("cost", 5.0);
+	if(rage < 0.0)
+		return;
+	
+	boss.SetFloat("charge0", rage);
+	FlapAt[client] = time + cfg.GetFloat("interval", 0.5);
+	
+	float vel[3], ang[3], forwards[3];
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+	GetClientEyeAngles(client, ang);
+	GetAngleVectors(ang, forwards, NULL_VECTOR, NULL_VECTOR);
+	
+	float force = cfg.GetFloat("forward", 50.0);
+	vel[0] += forwards[0] * force;
+	vel[1] += forwards[1] * force;
+	vel[2] = cfg.GetFloat("upward", 750.0);
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+	
+	FF2R_EmitBossSoundToAll("sound_flap", client, _, client, SNDCHAN_AUTO, SNDLEVEL_NORMAL);
 }
 
 void Glide(int client, int buttons)
