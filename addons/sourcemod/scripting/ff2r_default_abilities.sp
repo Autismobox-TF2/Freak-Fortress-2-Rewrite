@@ -146,6 +146,8 @@
 		"path"			"freak_fortress_2/demopan/trade_12"	// Filepath
 		"duration"		"6.0"								// Overlay duration
 		"distance"		"0.0"								// How far away it reaches (0=No limit)
+		"boss"			"false"								// If the boss sees it
+		"enemies"		"true"								// If enemies see it
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
 		"killed"		"false"								// If to only show it to each player the boss kills, when they die (Slot and distance aren't used). The path can be blank to only play the sound
@@ -1473,11 +1475,13 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
 
+		bool self = cfg.GetBool("boss", false);
+		bool enemies = cfg.GetBool("enemies", true);
 		int victims;
-		int[] victim = new int[MaxClients - 1];
+		int[] victim = new int[MaxClients];
 		for(int target = 1; target <= MaxClients; target++)
 		{
-			if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
+			if(target == client ? self : (enemies && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team))
 			{
 				GetClientEyePosition(target, pos2);
 				if(distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
