@@ -363,10 +363,12 @@
 		"plugin_name"	"ff2r_basic_abilities"
 	}
 	
-	"rage_next_hit"	// The next enemy the boss hits becomes the target and activates slots, once
+	"rage_next_hit"	// The next hits of the boss activate slots. Whoever is hit becomes the target
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"10.0"		// Time to hit someone
+		"hits"			"1"			// How many hits
+		"add"			"false"		// If they are added to the hits that are left from the last use
+		"duration"		"10.0"		// Time to hit someone. 0 for no limit
 		"melee"			"true"		// If only melee hits count
 		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
 		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
@@ -1523,6 +1525,7 @@ float ButtonTextAt[MAXTF2PLAYERS];
 
 float NextHitUntil[MAXTF2PLAYERS];	// 0.0 when the next hit does nothing special
 char NextHitAbility[MAXTF2PLAYERS][64];
+int NextHitsLeft[MAXTF2PLAYERS];
 int BlockedSlot[MAXTF2PLAYERS];
 float BlockedUntil[MAXTF2PLAYERS];
 
@@ -2178,7 +2181,12 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_next_hit", false))
 	{
 		strcopy(NextHitAbility[client], sizeof(NextHitAbility[]), ability);
-		NextHitUntil[client] = GetGameTime() + cfg.GetFloat("duration", 10.0);
+		if(!NextHitUntil[client] || NextHitUntil[client] < GetGameTime() || !cfg.GetBool("add"))
+			NextHitsLeft[client] = 0;
+		
+		NextHitsLeft[client] += cfg.GetInt("hits", 1);
+		float duration = cfg.GetFloat("duration", 10.0);
+		NextHitUntil[client] = duration > 0.0 ? GetGameTime() + duration : 999999999.0;
 	}
 	else if(!StrContains(ability, "rage_block_weapon", false))
 	{
@@ -5212,7 +5220,9 @@ void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int
 	if(!(damagetype & DMG_CLUB) && cfg.GetBool("melee", true))
 		return;
 	
-	NextHitUntil[attacker] = 0.0;
+	if(--NextHitsLeft[attacker] < 1)
+		NextHitUntil[attacker] = 0.0;
+	
 	SetTarget(attacker, victim);
 	
 	// Not during the hit, because the slots can take the weapon that is hitting
