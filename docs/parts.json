@@ -1302,12 +1302,6 @@
 					"type": "slot"
 				},
 				{
-					"name": "duration",
-					"example": "10.0",
-					"description": "Time to hit someone, 0.0 for no limit",
-					"type": "number"
-				},
-				{
 					"name": "hits",
 					"example": "1",
 					"description": "How many hits",
@@ -1316,8 +1310,14 @@
 				{
 					"name": "add",
 					"example": "false",
-					"description": "If they are added to the hits that are left from before",
+					"description": "If they are added to the hits that are left from the last use",
 					"type": "boolean"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Time to hit someone. 0 for no limit",
+					"type": "number"
 				},
 				{
 					"name": "melee",
