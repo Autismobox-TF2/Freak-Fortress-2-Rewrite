@@ -1473,7 +1473,7 @@
 				{
 					"name": "push",
 					"example": "1000.0",
-					"description": "How hard players are thrown away from the middle",
+					"description": "How hard players are thrown away from the middle. Below 0 pulls them in",
 					"type": "number"
 				},
 				{
@@ -1839,6 +1839,188 @@
 					"name": "allies",
 					"example": "false",
 					"description": "If to heal allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_shield",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss takes less damage, or none, until the time is up or the shield breaks",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration (0=Until it breaks or the round ends)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Until it breaks or the round ends"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "damage",
+					"example": "0.0",
+					"description": "How much of the damage still gets through (0.0=None, 0.25=A quarter)",
+					"options": [
+						{
+							"value": 0,
+							"text": "None"
+						},
+						{
+							"value": 25,
+							"text": "A quarter"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "types",
+					"example": "bullet ; blast ; fire ; melee",
+					"description": "Damage it works on. If left blank, everything",
+					"type": "text"
+				},
+				{
+					"name": "backstab",
+					"example": "false",
+					"description": "If it works on backstabs",
+					"type": "boolean"
+				},
+				{
+					"name": "angle",
+					"example": "180.0",
+					"description": "How far to each side it reaches (60=Only the front, 180=All around)",
+					"options": [
+						{
+							"value": 60,
+							"text": "Only the front"
+						},
+						{
+							"value": 180,
+							"text": "All around"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "health",
+					"example": "0.0",
+					"description": "Damage it blocks before it breaks (0=Doesn't break)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Doesn't break"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "low",
+					"example": "",
+					"description": "Lowest slot to activate when it ends. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "",
+					"description": "Highest slot to activate when it ends. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_shield_block",
+					"example": [
+						{
+							"name": "weapons/fx/rics/arrow_impact_metal.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_shield_break",
+					"example": [
+						{
+							"name": "player/spy_shield_break.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_ammo",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Sets how much ammo or metal players carry",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "primary",
+					"example": "",
+					"description": "Ammo for the primary weapon. If left blank, it stays the same",
+					"type": "text"
+				},
+				{
+					"name": "secondary",
+					"example": "",
+					"description": "Ammo for the secondary weapon. If left blank, it stays the same",
+					"type": "text"
+				},
+				{
+					"name": "metal",
+					"example": "200",
+					"description": "Metal for building. If left blank, it stays the same",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to change the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to change the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to change enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to change allies",
 					"type": "boolean"
 				},
 				{

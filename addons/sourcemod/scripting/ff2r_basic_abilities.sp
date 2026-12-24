@@ -426,7 +426,7 @@
 		"damage"		"800.0"		// Damage in the middle
 		"radius"		"500.0"		// How far from the middle it hurts
 		"falloff"		"1.0"		// How much less damage at the edge (0.0=None, 1.0=No damage at the edge)
-		"push"			"1000.0"	// How hard players are thrown away from the middle
+		"push"			"1000.0"	// How hard players are thrown away from the middle. Below 0 pulls them in
 		"color"			"0 ; 255 ; 255 ; 255"	// Red, green, blue and alpha of the beams
 		"beams"			"true"		// If the beams and the ring are shown
 		"particle"		"asplode_hoodoo"		// Particle effect of the hit
@@ -513,6 +513,48 @@
 		"target"		"false"		// If to heal the target
 		"enemies"		"false"		// If to heal enemies
 		"allies"		"false"		// If to heal allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_shield"	// The boss takes less damage, or none, until the time is up or the shield breaks
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"10.0"		// Duration (0=Until it breaks or the round ends)
+		"damage"		"0.0"		// How much of the damage still gets through (0.0=None, 0.25=A quarter)
+		"types"			"bullet ; blast ; fire ; melee"	// Damage it works on. If left blank, everything
+		"backstab"		"false"		// If it works on backstabs
+		"angle"			"180.0"		// How far to each side it reaches (60=Only the front, 180=All around)
+		"health"		"0.0"		// Damage it blocks before it breaks (0=Doesn't break)
+		"low"			""			// Lowest slot to activate when it ends. If left blank, "high" is used
+		"high"			""			// Highest slot to activate when it ends. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_shield_block"
+	{
+		"weapons/fx/rics/arrow_impact_metal.wav"	""
+	}
+	
+	"sound_shield_break"
+	{
+		"player/spy_shield_break.wav"	""
+	}
+	
+	
+	"rage_ammo"	// Sets how much ammo or metal players carry
+	{
+		"slot"			"0"			// Ability slot
+		"primary"		""			// Ammo for the primary weapon. If left blank, it stays the same
+		"secondary"		""			// Ammo for the secondary weapon. If left blank, it stays the same
+		"metal"			"200"		// Metal for building. If left blank, it stays the same
+		"boss"			"true"		// If to change the boss
+		"target"		"false"		// If to change the target
+		"enemies"		"false"		// If to change enemies
+		"allies"		"false"		// If to change allies
 		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_basic_abilities"
@@ -694,6 +736,11 @@ int DizzyLife[MAXTF2PLAYERS];	// Counts up, so an old timer stops when a new one
 int LivesUsed[MAXTF2PLAYERS];
 
 char TouchAbility[MAXTF2PLAYERS][64];
+float ShieldUntil[MAXTF2PLAYERS];	// 0.0 when this boss has no shield
+float ShieldHealth[MAXTF2PLAYERS];
+float ShieldSoundAt[MAXTF2PLAYERS];
+char ShieldAbility[MAXTF2PLAYERS][64];
+
 float TouchUntil[MAXTF2PLAYERS];	// 0.0 when it doesn't hurt to touch this boss
 float TouchedAt[MAXTF2PLAYERS];
 
@@ -854,6 +901,7 @@ public void OnMapEnd()
 		ConditionsOn[client] = false;
 		FogOn[client] = false;
 		TouchUntil[client] = 0.0;
+		ShieldUntil[client] = 0.0;
 		MoveState[client] = Move_None;
 		AttackUntil[client] = 0.0;
 	}
@@ -866,6 +914,7 @@ public void OnClientDisconnect(int client)
 	ConditionsOn[client] = false;
 	FogOn[client] = false;
 	TouchUntil[client] = 0.0;
+	ShieldUntil[client] = 0.0;
 	MoveState[client] = Move_None;
 	AttackUntil[client] = 0.0;
 	LivesUsed[client] = 0;
@@ -927,6 +976,7 @@ public void FF2R_OnBossRemoved(int client)
 	StopConditions(client);
 	EndMove(client);
 	EndTouch(client);
+	EndShield(client);
 	EndMusic(client);
 	ButtonCount[client] = 0;
 	AttackUntil[client] = 0.0;
@@ -1038,6 +1088,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_Heal(client, cfg);
 	}
+	else if(!StrContains(ability, "rage_shield", false))
+	{
+		Rage_Shield(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_ammo", false))
+	{
+		Rage_Ammo(client, cfg);
+	}
 	else if(!StrContains(ability, "rage_charge", false))
 	{
 		BossData boss = FF2R_GetBossData(client);
@@ -1147,6 +1205,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	if(TouchUntil[client])
 		CheckTouch(client);
 	
+	if(ShieldUntil[client] && GetGameTime() > ShieldUntil[client])
+		FinishShield(client);
+	
 	if(HasFlap[client] && (buttons & IN_JUMP))
 		Flap(client);
 	
@@ -1221,6 +1282,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 		ReleaseHold(client);
 		UndoChanges(client);
 		EndTouch(client);
+		EndShield(client);
 		StartRespawn(client);
 	}
 }
@@ -1968,6 +2030,147 @@ void EndMusic(int client)
 	}
 }
 
+void Rage_Shield(int client, const char[] ability, ConfigData cfg)
+{
+	EndShield(client);
+	SDKHook(client, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+	
+	strcopy(ShieldAbility[client], sizeof(ShieldAbility[]), ability);
+	ShieldHealth[client] = cfg.GetFloat("health");
+	
+	float duration = cfg.GetFloat("duration", 10.0);
+	ShieldUntil[client] = GetGameTime() + (duration > 0.0 ? duration : 99999.0);
+}
+
+void EndShield(int client)
+{
+	if(ShieldUntil[client])
+	{
+		ShieldUntil[client] = 0.0;
+		SDKUnhook(client, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+	}
+}
+
+// Ends it and activates the slots for that
+void FinishShield(int client)
+{
+	EndShield(client);
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return;
+	
+	AbilityData cfg = boss.GetAbility(ShieldAbility[client]);
+	if(cfg)
+		DoSlots(client, cfg, "low", "high");
+}
+
+Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	if(damage <= 0.0 || attacker < 1 || attacker > MaxClients || attacker == victim)
+		return Plugin_Continue;
+	
+	BossData boss = FF2R_GetBossData(victim);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ShieldAbility[victim]);
+	
+	if(!cfg || !IsShieldedFrom(cfg, damagetype, damagecustom))
+		return Plugin_Continue;
+	
+	float angle = cfg.GetFloat("angle", 180.0);
+	if(angle < 180.0 && !IsInFront(victim, attacker, inflictor, angle))
+		return Plugin_Continue;
+	
+	float through = cfg.GetFloat("damage");
+	if(ShieldHealth[victim] > 0.0)
+	{
+		ShieldHealth[victim] -= damage * (1.0 - through);
+		if(ShieldHealth[victim] <= 0.0)
+		{
+			FF2R_EmitBossSoundToAll("sound_shield_break", victim, _, victim, _, SNDLEVEL_TRAFFIC);
+			ShieldSoundAt[victim] = GetGameTime() + 0.1;
+			FinishShield(victim);
+		}
+	}
+	
+	if(ShieldSoundAt[victim] < GetGameTime())
+	{
+		ShieldSoundAt[victim] = GetGameTime() + 0.1;
+		FF2R_EmitBossSoundToAll("sound_shield_block", victim, _, victim, _, SNDLEVEL_TRAFFIC);
+	}
+	
+	damage *= through;
+	return through > 0.0 ? Plugin_Changed : Plugin_Handled;
+}
+
+bool IsShieldedFrom(ConfigData cfg, int damagetype, int damagecustom)
+{
+	if(damagecustom == TF_CUSTOM_BACKSTAB)
+		return cfg.GetBool("backstab", false);
+	
+	char types[64];
+	if(!cfg.GetString("types", types, sizeof(types)))
+		return true;
+	
+	return ((damagetype & (DMG_BULLET|DMG_BUCKSHOT)) && StrContains(types, "bullet", false) != -1)
+		|| ((damagetype & DMG_BLAST) && StrContains(types, "blast", false) != -1)
+		|| ((damagetype & (DMG_BURN|DMG_IGNITE)) && StrContains(types, "fire", false) != -1)
+		|| ((damagetype & DMG_CLUB) && StrContains(types, "melee", false) != -1);
+}
+
+// Compares where the boss looks with where the attacker, or their sentry, stands
+bool IsInFront(int client, int attacker, int inflictor, float angle)
+{
+	float pos[3], other[3], ang[3];
+	GetClientAbsOrigin(client, pos);
+	if(inflictor > MaxClients && HasEntProp(inflictor, Prop_Send, "m_hBuilder"))
+	{
+		GetEntPropVector(inflictor, Prop_Send, "m_vecOrigin", other);
+	}
+	else
+	{
+		GetClientAbsOrigin(attacker, other);
+	}
+	
+	GetClientEyeAngles(client, ang);
+	SubtractVectors(other, pos, other);
+	GetVectorAngles(other, other);
+	
+	float difference = FloatAbs(other[1] - ang[1]);
+	while(difference > 360.0)
+	{
+		difference -= 360.0;
+	}
+	if(difference > 180.0)
+		difference = 360.0 - difference;
+	
+	return difference <= angle;
+}
+
+void Rage_Ammo(int client, ConfigData cfg)
+{
+	static const char Types[][] = { "primary", "secondary", "metal" };
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			for(int type; type < sizeof(Types); type++)
+			{
+				int amount = cfg.GetInt(Types[type], -1);
+				if(amount >= 0)
+					SetEntProp(players[i], Prop_Data, "m_iAmmo", amount, _, type + 1);
+			}
+		}
+	}
+}
+
 void Rage_Heal(int client, ConfigData cfg)
 {
 	float amount = cfg.GetFloat("amount", 0.1);
@@ -2184,7 +2387,7 @@ void StrikeHit(int client, int entity, ConfigData cfg, const float pos[3], const
 		if(radius <= 0.0 || distance > radius || (!airborne && !NearGround(target)))
 			continue;
 		
-		if(push > 0.0)
+		if(push != 0.0)
 			PushAway(target, pos, push);
 		
 		float amount = damage * (1.0 - falloff * CurveDistance(distance / radius, curve));
