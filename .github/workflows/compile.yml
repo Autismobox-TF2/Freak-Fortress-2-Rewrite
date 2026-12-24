@@ -49,6 +49,7 @@ jobs:
           spcomp -E -O2 -v2 -i "include" ff2r_danmaku_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_epic_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_extra_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_gray_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_menu_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_spell_abilities.sp

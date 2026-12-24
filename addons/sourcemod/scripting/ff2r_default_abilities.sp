@@ -8,6 +8,7 @@
 		"allow bosses"		"false"		// Allow bosses to become minions (in the process the boss becomes normal player)
 		"rival"				"false"		// Whether players will spawn on ally or rival team
 		"move to spawn"		"false"		// Whether player should be moved to spawnroom
+		"killed"			"false"		// If only the player the boss just killed comes back, where they died. For a kill slot
 		"low prio"			"false"		// If clones can be resummoned while still alive and bypasses "allow bosses" (if true, does not resummon other low prio)
 		"high prio"			"false"		// If the clone is NOT considered a minion
 		"weapons only"		"false"		// If the clone is NOT considered a boss (will use config to setup, then removed after)
@@ -416,6 +417,8 @@ Handle OverlayTimer[MAXTF2PLAYERS];
 bool OverlayMuffled[MAXTF2PLAYERS];
 
 bool PlayerSuicide[MAXTF2PLAYERS];
+int LastKilled[MAXTF2PLAYERS];
+float LastKilledPos[MAXTF2PLAYERS][3];
 int CloneOwner[MAXTF2PLAYERS];
 int CloneLastTeam[MAXTF2PLAYERS];
 bool CloneIdle[MAXTF2PLAYERS];
@@ -553,6 +556,7 @@ public void OnPluginStart()
 	CvarTimeScale = FindConVar("host_timescale");
 	
 	HookEvent("player_death", OnPlayerDeath, EventHookMode_Post);
+	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
 	HookEvent("object_deflected", OnObjectDeflected, EventHookMode_Post);
 	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("arena_round_start", OnRoundStart, EventHookMode_PostNoCopy);
@@ -1580,7 +1584,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_cloneattack", false))
 	{
-		Rage_CloneAttack(client, cfg);
+		Rage_CloneAttack(client, ability, cfg);
 	}
 	else if(!StrContains(ability, "rage_matrix_attack", false))
 	{
@@ -1774,6 +1778,19 @@ static void ModifiyBoss(ConfigData boss, ConfigData cfg, bool type)
 	}
 	
 	delete snap;
+}
+
+// Before the kill slots are used
+Action OnPlayerKilled(Event event, const char[] name, bool dontBroadcast)
+{
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if(victim && attacker && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	{
+		LastKilled[attacker] = event.GetInt("userid");
+		GetClientAbsOrigin(victim, LastKilledPos[attacker]);
+	}
+	return Plugin_Continue;
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -2595,7 +2612,7 @@ Action Timer_RemoveItem(Handle timer, DataPack pack)
 	return Plugin_Continue;
 }
 
-void Rage_CloneAttack(int client, ConfigData cfg)
+void Rage_CloneAttack(int client, const char[] ability, ConfigData cfg)
 {
 	int team1 = GetClientTeam(client);
 	int enemies = TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : team1);
@@ -2625,6 +2642,22 @@ void Rage_CloneAttack(int client, ConfigData cfg)
 		bool lowPrio = cfg.GetBool("low prio", false);
 
 		ConfigData minion = cfg.GetSection("character");
+		
+		if(cfg.GetBool("killed", false))
+		{
+			int target = GetClientOfUserId(LastKilled[client]);
+			if(!target || (FF2R_GetBossData(target) && !CloneLowPrio[target] && !allowBosses))
+				return;
+			
+			// The game is still busy with their death
+			DataPack pack;
+			CreateDataTimer(0.1, Timer_CloneKilled, pack, TIMER_FLAG_NO_MAPCHANGE);
+			pack.WriteCell(GetClientUserId(client));
+			pack.WriteCell(GetClientUserId(target));
+			pack.WriteFloatArray(LastKilledPos[client], sizeof(LastKilledPos[]));
+			pack.WriteString(ability);
+			return;
+		}
 		
 		int victims;
 		int[][] victim = new int[MaxClients - 1][2];
@@ -2701,6 +2734,34 @@ int CloneSorting(int[] elem1, int[] elem2, const int[][] array, Handle hndl)
 		return 1;
 	
 	return 0;
+}
+
+Action Timer_CloneKilled(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	int target = GetClientOfUserId(pack.ReadCell());
+	RoundState state = GameRules_GetRoundState();
+	if(!client || !target || !IsPlayerAlive(client) || IsPlayerAlive(target) || GetClientTeam(target) <= TFTeam_Spectator || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
+		return Plugin_Continue;
+	
+	float pos[3];
+	pack.ReadFloatArray(pos, sizeof(pos));
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg)
+		return Plugin_Continue;
+	
+	int victim[1][2];
+	victim[0][0] = target;
+	SpawnCloneList(victim, 1, cfg.GetSection("character"), cfg.GetBool("die on boss death", true) ? client : -1, GetClientTeam(client), pos, cfg);
+	return Plugin_Continue;
 }
 
 void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int team, const float pos[3], ConfigData ability)

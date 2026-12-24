@@ -466,6 +466,24 @@
 					"type": "number"
 				},
 				{
+					"name": "hold",
+					"example": "0.0",
+					"description": "How long to hold the button. It activates when the boss lets go after that",
+					"type": "number"
+				},
+				{
+					"name": "repeat",
+					"example": "false",
+					"description": "If it keeps activating while the button is held down, as often as \"cooldown\" allows",
+					"type": "boolean"
+				},
+				{
+					"name": "look",
+					"example": "0.0",
+					"description": "With \"hold\": how far the boss has to look up when letting go, in degrees. 45 is like a Super Jump",
+					"type": "number"
+				},
+				{
 					"name": "ground",
 					"example": "true",
 					"description": "If it works while standing on the ground",
@@ -508,24 +526,6 @@
 					"example": "0.62",
 					"description": "Vertical position of all button texts, taken from the first button",
 					"type": "number"
-				},
-				{
-					"name": "hold",
-					"example": "false",
-					"description": "If it keeps going while the button is held",
-					"type": "boolean"
-				},
-				{
-					"name": "charge",
-					"example": "0.0",
-					"description": "How long the button has to be held before letting go does something (0.0=It works when pressed)",
-					"options": [
-						{
-							"value": 0,
-							"text": "It works when pressed"
-						}
-					],
-					"type": "choice"
 				},
 				{
 					"name": "limited",
@@ -838,7 +838,7 @@
 			"name": "rage_speed",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "action",
-			"description": "Sets the movement speed. A Scout has 400, most classes 300",
+			"description": "Sets the movement speed. A Scout has 400, most classes 300. \"* 0.5\" halves the speed they have, \"+ 100\" adds to it",
 			"settings": [
 				{
 					"name": "slot",
@@ -900,6 +900,24 @@
 					"name": "no health",
 					"example": "410.0",
 					"description": "Speed when almost dead, everything between is gradual",
+					"type": "number"
+				},
+				{
+					"name": "watched",
+					"example": "",
+					"description": "Speed while enemies look at the boss. If left blank, it makes no difference",
+					"type": "text"
+				},
+				{
+					"name": "watchers",
+					"example": "1",
+					"description": "How many enemies have to look for that speed, fewer give a speed in between. Never more than are alive",
+					"type": "number"
+				},
+				{
+					"name": "watch angle",
+					"example": "90.0",
+					"description": "How far to the side of their crosshair the boss can be, in degrees. Half of that up and down",
 					"type": "number"
 				}
 			]
@@ -1021,6 +1039,18 @@
 					"name": "distance",
 					"example": "500.0",
 					"description": "Max distance of enemies",
+					"type": "number"
+				},
+				{
+					"name": "falloff",
+					"example": "0.0",
+					"description": "Part of the damage that is lost at the max distance, less when closer",
+					"type": "number"
+				},
+				{
+					"name": "minimum",
+					"example": "0.0",
+					"description": "Least damage after \"falloff\"",
 					"type": "number"
 				},
 				{
@@ -2973,6 +3003,466 @@
 			]
 		},
 		{
+			"name": "special_hit",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Activates slots when the boss hurts an enemy, who becomes the target",
+			"settings": [
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "melee",
+					"example": "true",
+					"description": "If only melee hits count",
+					"type": "boolean"
+				},
+				{
+					"name": "cooldown",
+					"example": "0.0",
+					"description": "Time before another hit counts",
+					"type": "number"
+				},
+				{
+					"name": "chance",
+					"example": "1.0",
+					"description": "Chance for a hit to count, from 0.0 to 1.0",
+					"type": "number"
+				},
+				{
+					"name": "condition",
+					"example": "",
+					"description": "If filled, hits only count while the boss has this condition",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "special_revive_markers",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Enemies leave a marker when they die, which a Medic can heal to bring them back",
+			"settings": [
+				{
+					"name": "duration",
+					"example": "30.0",
+					"description": "How long a marker stays, 0 to keep it",
+					"type": "number"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If enemies leave one",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If the boss's minions leave one",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_switch_team",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Players fight for the boss for a while. Whoever dies goes back at once. The last enemy never switches",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long they stay on the boss's team, 0 for the rest of the round",
+					"type": "number"
+				},
+				{
+					"name": "uber",
+					"example": "1.0",
+					"description": "How long they are invulnerable after switching",
+					"type": "number"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If the target switches",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If enemies switch",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "Max distance of enemies",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_switch_team",
+					"example": [
+						{
+							"name": "ambient/halloween/mysterious_perc_01.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_pull",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Pulls players to the boss. Use \"rage_target_aim\" before it to pull who the boss looks at",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "multiply",
+					"example": "1.5",
+					"description": "Speed for every unit of distance. Below 0 to push away",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "0.0",
+					"description": "Speed that is added at any distance",
+					"type": "number"
+				},
+				{
+					"name": "upward",
+					"example": "300.0",
+					"description": "Speed upwards",
+					"type": "number"
+				},
+				{
+					"name": "weightless",
+					"example": "0.25",
+					"description": "How long they have no gravity",
+					"type": "number"
+				},
+				{
+					"name": "beam",
+					"example": "",
+					"description": "Material of a beam between them and the boss, such as \"materials/swamp/cable/rope_swamp.vmt\"",
+					"type": "text"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If to pull the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to pull enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to pull allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_abduct",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Beams around the boss that stun players and lift them up",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "count",
+					"example": "15",
+					"description": "How many beams",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.25",
+					"description": "Time between new beams",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "600.0",
+					"description": "How far from the boss they can be",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long a beam stays",
+					"type": "number"
+				},
+				{
+					"name": "width",
+					"example": "100.0",
+					"description": "Width of a beam",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "1000.0",
+					"description": "Height of a beam",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "30.0",
+					"description": "Speed at which it lifts players",
+					"type": "number"
+				},
+				{
+					"name": "stun",
+					"example": "2.0",
+					"description": "How long players are stunned, again every second. 0 for no stun",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "12.0",
+					"description": "Damage every second at the top, less when lower",
+					"type": "number"
+				},
+				{
+					"name": "kill",
+					"example": "0.95",
+					"description": "Height at which players die, as a part of the beam. 0 to never kill",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "teleported_mvm_bot",
+					"description": "Particle effect at the bottom",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_abduct",
+					"example": [
+						{
+							"name": "npc/scanner/combat_scan5.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_bombs",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss throws bombs in all directions",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long the boss keeps throwing",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.32",
+					"description": "Time between throws",
+					"type": "number"
+				},
+				{
+					"name": "minimum",
+					"example": "3",
+					"description": "Fewest bombs of one throw",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "5",
+					"description": "Most bombs of one throw",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "55.0",
+					"description": "Damage of a bomb",
+					"type": "number"
+				},
+				{
+					"name": "fuse",
+					"example": "3.0",
+					"description": "Time before a bomb explodes by itself",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "500.0",
+					"description": "Highest speed forward and to the side",
+					"type": "number"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model of the bombs, such as \"models/props_lakeside_event/bomb_temp.mdl\"",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_noclip",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss can fly through walls. It ends in the last free place when the boss is stuck",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "2.0",
+					"description": "Flying speed, sv_noclipspeed. The game's own is 5",
+					"type": "number"
+				},
+				{
+					"name": "acceleration",
+					"example": "10.0",
+					"description": "How fast it gets there, sv_noclipaccelerate. The game's own is 5",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_scramble",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The controls of players stop working now and then",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "chance",
+					"example": "0.5",
+					"description": "How often a moment is lost, from 0.0 to 1.0",
+					"type": "number"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to affect allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_bhop",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Hold jump to keep jumping without losing speed",
+			"settings": [
+				{
+					"name": "keep",
+					"example": "1.0",
+					"description": "Part of the speed that is kept with every jump",
+					"type": "number"
+				},
+				{
+					"name": "add",
+					"example": "0.0",
+					"description": "Speed added with every jump",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "0.0",
+					"description": "Highest speed it can reach, 0 for no limit",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "rage_danmaku_condition",
 			"plugin": "ff2r_danmaku_abilities",
 			"kind": "action",
@@ -3579,6 +4069,12 @@
 					"name": "move to spawn",
 					"example": "false",
 					"description": "Whether player should be moved to spawnroom",
+					"type": "boolean"
+				},
+				{
+					"name": "killed",
+					"example": "false",
+					"description": "If only the player the boss just killed comes back, where they died. For a kill slot",
 					"type": "boolean"
 				},
 				{
@@ -5297,6 +5793,1026 @@
 					"example": "5.0",
 					"description": "Air control multiplier that decays over time",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_rockets",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "The boss fires rockets one after another, without a weapon",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "type",
+					"example": "0",
+					"description": "Kind of rocket (0=Rocket, 1=Sentry rocket, 2=Charged Cow Mangler shot)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Rocket"
+						},
+						{
+							"value": 1,
+							"text": "Sentry rocket"
+						},
+						{
+							"value": 2,
+							"text": "Charged Cow Mangler shot"
+						}
+					],
+					"type": "flags"
+				},
+				{
+					"name": "count",
+					"example": "8",
+					"description": "How many",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between them",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "80.0",
+					"description": "Damage of each",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "1100.0",
+					"description": "Speed of each",
+					"type": "number"
+				},
+				{
+					"name": "attachments",
+					"example": "",
+					"description": "Attachment points of the boss's model to fire from in turns, such as \"left_gun ; right_gun\". If left blank, above the head",
+					"type": "text"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model of the rockets. If left blank, the usual one",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on the rockets",
+					"type": "text"
+				},
+				{
+					"name": "low",
+					"example": "",
+					"description": "Lowest slot to activate after the last one. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "",
+					"description": "Highest slot to activate after the last one. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "hit_low",
+					"example": "",
+					"description": "Lowest slot to activate when one hurts an enemy, who becomes the target. If left blank, \"hit_high\" is used",
+					"default": "\"hit_high\"",
+					"type": "text"
+				},
+				{
+					"name": "hit_high",
+					"example": "",
+					"description": "Highest slot to activate when one hurts an enemy. If left blank, \"hit_low\" is used",
+					"default": "\"hit_low\"",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_rockets",
+					"example": [
+						{
+							"name": "weapons/sentry_rocket.wav",
+							"example": "0",
+							"description": "",
+							"type": "number"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_rocket_ring",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "A ring of rockets around the boss that spin away from the boss",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "count",
+					"example": "20",
+					"description": "How many rockets",
+					"type": "number"
+				},
+				{
+					"name": "spin",
+					"example": "70.0",
+					"description": "Degrees they turn every second",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "120.0",
+					"description": "Damage of each",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "20.0",
+					"description": "How long they fly at most",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "200.0",
+					"description": "Speed at the start",
+					"type": "number"
+				},
+				{
+					"name": "end speed",
+					"example": "3800.0",
+					"description": "Speed at the end of the duration",
+					"type": "number"
+				},
+				{
+					"name": "growth",
+					"example": "1.0",
+					"description": "How fast the speed gets there, 2.0 takes half of the duration",
+					"type": "number"
+				},
+				{
+					"name": "tilt",
+					"example": "false",
+					"description": "If the ring tilts with how far up or down the boss looks",
+					"type": "boolean"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model of the rockets. If left blank, the usual one",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on the rockets",
+					"type": "text"
+				},
+				{
+					"name": "hit_low",
+					"example": "",
+					"description": "Lowest slot to activate when one hurts an enemy, who becomes the target. If left blank, \"hit_high\" is used",
+					"default": "\"hit_high\"",
+					"type": "text"
+				},
+				{
+					"name": "hit_high",
+					"example": "",
+					"description": "Highest slot to activate when one hurts an enemy. If left blank, \"hit_low\" is used",
+					"default": "\"hit_low\"",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_meteors",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Rockets rain down around the boss",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "How long it lasts",
+					"type": "number"
+				},
+				{
+					"name": "rate",
+					"example": "13.0",
+					"description": "How many every second",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "How far from the boss they can fall",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "1500.0",
+					"description": "How high above the boss they can start",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "50.0",
+					"description": "Damage of each",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "550.0",
+					"description": "Speed of each",
+					"type": "number"
+				},
+				{
+					"name": "angle",
+					"example": "45.0",
+					"description": "How steep they fall at least, 90.0 is straight down",
+					"type": "number"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Models of the meteors, one is picked every time, such as \"a.mdl ; b.mdl\". If left blank, the usual rocket",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on the meteors",
+					"type": "text"
+				},
+				{
+					"name": "hit_low",
+					"example": "",
+					"description": "Lowest slot to activate when one hurts an enemy, who becomes the target. If left blank, \"hit_high\" is used",
+					"default": "\"hit_high\"",
+					"type": "text"
+				},
+				{
+					"name": "hit_high",
+					"example": "",
+					"description": "Highest slot to activate when one hurts an enemy. If left blank, \"hit_low\" is used",
+					"default": "\"hit_low\"",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "special_rockets",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "passive",
+			"description": "Changes the rockets of a weapon the boss carries. Use more than one with other names, such as \"special_rockets_split\"",
+			"settings": [
+				{
+					"name": "index",
+					"example": "-1",
+					"description": "Item definition index of the weapon, -1 for every weapon",
+					"type": "number"
+				},
+				{
+					"name": "turn",
+					"example": "0.0",
+					"description": "Degrees they can turn every second to follow an enemy, 0 for no homing",
+					"type": "number"
+				},
+				{
+					"name": "aim angle",
+					"example": "60.0",
+					"description": "How far from its path a rocket finds an enemy, in degrees",
+					"type": "number"
+				},
+				{
+					"name": "lose angle",
+					"example": "75.0",
+					"description": "How far from its path a rocket loses an enemy, in degrees",
+					"type": "number"
+				},
+				{
+					"name": "retarget",
+					"example": "true",
+					"description": "If they can find another enemy after they lost one",
+					"type": "boolean"
+				},
+				{
+					"name": "drift",
+					"example": "0.0",
+					"description": "Degrees they sway off their path every second",
+					"type": "number"
+				},
+				{
+					"name": "extra",
+					"example": "0",
+					"description": "How many more rockets come out, up, down and to the sides",
+					"type": "number"
+				},
+				{
+					"name": "spread",
+					"example": "22.5",
+					"description": "Angle of the extra rockets",
+					"type": "number"
+				},
+				{
+					"name": "split",
+					"example": "false",
+					"description": "If the first rocket goes to a side too, for two rockets that split up",
+					"type": "boolean"
+				},
+				{
+					"name": "explosions",
+					"example": "0",
+					"description": "How many more times it explodes, each time further away in four directions",
+					"type": "number"
+				},
+				{
+					"name": "explosion interval",
+					"example": "0.2",
+					"description": "Time between the explosions",
+					"type": "number"
+				},
+				{
+					"name": "explosion distance",
+					"example": "100.0",
+					"description": "Distance between the explosions",
+					"type": "number"
+				},
+				{
+					"name": "explosion radius",
+					"example": "150.0",
+					"description": "Radius of the explosions",
+					"type": "number"
+				},
+				{
+					"name": "explosion damage",
+					"example": "1.0",
+					"description": "Damage of the explosions, multiplies the damage of the rocket",
+					"type": "number"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model of the rockets. If left blank, the usual one",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on the rockets",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_freeze",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Locks players in a block of ice. In midair, once they land",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "7.5",
+					"description": "How long they are frozen",
+					"type": "number"
+				},
+				{
+					"name": "medic duration",
+					"example": "",
+					"description": "How long Medics are frozen. If left blank, as long as the others",
+					"type": "text"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model of the ice. If left blank, no model",
+					"type": "text"
+				},
+				{
+					"name": "alpha",
+					"example": "90",
+					"description": "How visible the ice is, from 0 to 255",
+					"type": "number"
+				},
+				{
+					"name": "health",
+					"example": "350",
+					"description": "Health of the ice, players can shoot it to free someone. 0 if it can't break",
+					"type": "number"
+				},
+				{
+					"name": "presses",
+					"example": "0",
+					"description": "How many times they have to press keys to break free. 0 if they can't",
+					"type": "number"
+				},
+				{
+					"name": "breaks",
+					"example": "0",
+					"description": "What else frees them, add the numbers up",
+					"options": [
+						{
+							"value": 1,
+							"text": "A melee hit by the boss"
+						},
+						{
+							"value": 2,
+							"text": "Fire"
+						},
+						{
+							"value": 4,
+							"text": "Water"
+						},
+						{
+							"value": 8,
+							"text": "A blast by their own team"
+						},
+						{
+							"value": 16,
+							"text": "Being invulnerable"
+						}
+					],
+					"type": "flags"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to freeze the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If to freeze the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to freeze enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to freeze allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_freeze",
+					"example": [
+						{
+							"name": "physics/glass/glass_impact_bullet4.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_parasite",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Something that sticks to an enemy, hurts them, and jumps to the next one they touch",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "place",
+					"example": "1",
+					"description": "Where it starts (0=Where the boss looks, 1=The boss, 2=A random enemy, 3=The closest enemy)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Where the boss looks"
+						},
+						{
+							"value": 1,
+							"text": "The boss"
+						},
+						{
+							"value": 2,
+							"text": "A random enemy"
+						},
+						{
+							"value": 3,
+							"text": "The closest enemy"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "delay",
+					"example": "1.0",
+					"description": "Time before it can stick to someone",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "60.0",
+					"description": "How long it exists",
+					"type": "number"
+				},
+				{
+					"name": "stay",
+					"example": "10.0",
+					"description": "How long it stays on one enemy",
+					"type": "number"
+				},
+				{
+					"name": "immunity",
+					"example": "3.0",
+					"description": "Time before it can stick to the same enemy again",
+					"type": "number"
+				},
+				{
+					"name": "jump",
+					"example": "true",
+					"description": "If it looks for another enemy after the first one",
+					"type": "boolean"
+				},
+				{
+					"name": "reach",
+					"example": "49.0",
+					"description": "How close an enemy has to be to catch it",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "10.0",
+					"description": "Damage each time to who carries it",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between damage",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "0.0",
+					"description": "Enemies this close to who carries it get the damage too",
+					"type": "number"
+				},
+				{
+					"name": "through uber",
+					"example": "true",
+					"description": "If it hurts invulnerable players",
+					"type": "boolean"
+				},
+				{
+					"name": "blast off",
+					"example": "true",
+					"description": "If players get rid of it by hurting themselves, such as with a rocket jump",
+					"type": "boolean"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model. If left blank, only the particle effect shows",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on it",
+					"type": "text"
+				},
+				{
+					"name": "height",
+					"example": "70.0",
+					"description": "How far above the feet of who carries it",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_parasite",
+					"example": [
+						{
+							"name": "weapons/bottle_impact_hit_flesh1.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_quake_machine",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Drops a machine that shakes the ground and hurts enemies who stand near it",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model of the machine",
+					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "How long it works",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "1000.0",
+					"description": "How far it reaches",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "80.0",
+					"description": "Enemies who are higher above the ground than this are safe",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "60.0",
+					"description": "Most damage each time, less further away",
+					"type": "number"
+				},
+				{
+					"name": "curve",
+					"example": "1.0",
+					"description": "How the damage falls off, higher drops faster close to it",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between damage",
+					"type": "number"
+				},
+				{
+					"name": "buildings",
+					"example": "1.0",
+					"description": "Damage to buildings, multiplies the damage",
+					"type": "number"
+				},
+				{
+					"name": "water",
+					"example": "true",
+					"description": "If enemies in water get hurt",
+					"type": "boolean"
+				},
+				{
+					"name": "knock",
+					"example": "450.0",
+					"description": "Speed that throws enemies around, in random directions",
+					"type": "number"
+				},
+				{
+					"name": "knock up",
+					"example": "300.0",
+					"description": "Speed upwards when they are thrown around",
+					"type": "number"
+				},
+				{
+					"name": "knock chance",
+					"example": "3.0",
+					"description": "Chance to be thrown around next to the machine, 1.0 is always. Less further away",
+					"type": "number"
+				},
+				{
+					"name": "knock interval",
+					"example": "1.5",
+					"description": "Time between throws",
+					"type": "number"
+				},
+				{
+					"name": "gravity",
+					"example": "3.0",
+					"description": "Gravity while it falls, multiplies the usual gravity",
+					"type": "number"
+				},
+				{
+					"name": "hit damage",
+					"example": "100.0",
+					"description": "Damage to the first enemy it falls on",
+					"type": "number"
+				},
+				{
+					"name": "hit push",
+					"example": "1000.0",
+					"description": "Speed that pushes the first enemy it falls on",
+					"type": "number"
+				},
+				{
+					"name": "width",
+					"example": "80.0",
+					"description": "Width of the machine for who it falls on",
+					"type": "number"
+				},
+				{
+					"name": "one",
+					"example": "true",
+					"description": "If the boss can only have one. Using it again gives the rage back",
+					"type": "boolean"
+				},
+				{
+					"name": "shake",
+					"example": "false",
+					"description": "If screens shake",
+					"type": "boolean"
+				},
+				{
+					"name": "color",
+					"example": "",
+					"description": "Color of rings that spread from it, such as \"49 ; 101 ; 203 ; 255\". No rings if left blank",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on the machine",
+					"type": "text"
+				},
+				{
+					"name": "land particle",
+					"example": "",
+					"description": "Particle effect when it lands",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_quake",
+					"example": [
+						{
+							"name": "ambient/machines/thumper_hit.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_quake_land",
+					"example": [
+						{
+							"name": "physics/metal/metal_box_break1.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_sentry_level",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Brings Sentry Guns down to a lower level",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "level",
+					"example": "1",
+					"description": "Level they get. Lower ones stay as they are",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance from the boss. If left blank, there is no limit",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on each",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_lightning_orb",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "A ball of lightning in front of or on the boss",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "3.0",
+					"description": "How long it stays",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "0.0",
+					"description": "Speed at which it flies where the boss looks. 0 to stay on the place of the boss",
+					"type": "number"
+				},
+				{
+					"name": "harmless",
+					"example": "false",
+					"description": "If it only looks dangerous",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_reverse",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Players walk the wrong way: forward and backward trade places, and so do left and right",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "5.0",
+					"description": "How long it lasts",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to reverse the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to reverse the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to reverse enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to reverse allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_disguise",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "The boss disguises as a random enemy",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "delay",
+					"example": "2.0",
+					"description": "Time it takes",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_action_sounds",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "passive",
+			"description": "The boss makes the sounds below when jumping, attacking and killing",
+			"settings": [
+				{
+					"name": "start",
+					"example": "true",
+					"description": "If it works from the start. If false, only with \"rage_action_sounds\"",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_action_sounds",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "The sounds of \"special_action_sounds\" for a while",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_action_jump",
+					"example": [
+						{
+							"name": "vo/null.mp3",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_action_attack",
+					"example": [
+						{
+							"name": "vo/null.mp3",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_action_kill",
+					"example": [
+						{
+							"name": "vo/null.mp3",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		},
