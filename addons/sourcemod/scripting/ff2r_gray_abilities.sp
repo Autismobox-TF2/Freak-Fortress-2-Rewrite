@@ -43,11 +43,11 @@
 
 	"special_interval"	// Activates slots again and again
 	{
-		"mintime"	"20.0"	// Minimum time between activations. If left blank, "mintime" is used. Formulas supported
-		"maxtime"	"20.0"	// Maximum time between activations. If left blank, "maxtime" is used. Formulas supported
+		"mintime"	"20.0"	// Minimum time between activations. If left blank, "maxtime" is used. Formulas supported
+		"maxtime"	"20.0"	// Maximum time between activations. If left blank, "mintime" is used. Formulas supported
 		
-		"low"		"6"		// Lowest ability slot to activate. If left blank, "low" is used
-		"high"		"6"		// Highest ability slot to activate. If left blank, "high" is used
+		"low"		"6"		// Lowest ability slot to activate. If left blank, "high" is used
+		"high"		"6"		// Highest ability slot to activate. If left blank, "low" is used
 		"rand"		"false"	// If to randomly pick one ability slot instead of all
 
 		"plugin_name"	"ff2r_gray_abilities"

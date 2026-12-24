@@ -30,7 +30,7 @@
 				"cast_high"	"8"	// Highest ability slot to activate on cast. If left blank, "cast_low" is used
 				
 				"nocast_low"	"9"	// Lowest ability slot to activate trying to cast but unable. If left blank, "nocast_high" is used
-				"nocast_high"	"9"	// Lowest ability slot to activate trying to cast but unable. If left blank, "nocast_low" is used
+				"nocast_high"	"9"	// Highest ability slot to activate trying to cast but unable. If left blank, "nocast_low" is used
 			}
 		}
 		

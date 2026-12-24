@@ -45,6 +45,14 @@
 		"stun"			"2.0"	// Self stun time
 		"slowdown"		"0.0"	// Stun slowdown
 		"flags"			"97"	// Stun flags
+		// 1: Slows movement
+		// 2: Bonk stun, with stars
+		// 4: Limits movement
+		// 8: Cheer sound
+		// 32: No sound or effect
+		// 64: Third person view and no weapon
+		// 128: Ghost effect
+		// 256: Stun sound
 		"sound"			"false"	// Stun sound
 		"particle"		""		// Stun particle effect
 		
@@ -148,6 +156,14 @@
 		"duration"		"2.25"		// Base stun duration
 		"distance"		"800.0"		// Stun radius
 		"flags"			"97"		// Stun flags
+		// 1: Slows movement
+		// 2: Bonk stun, with stars
+		// 4: Limits movement
+		// 8: Cheer sound
+		// 32: No sound or effect
+		// 64: Third person view and no weapon
+		// 128: Ghost effect
+		// 256: Stun sound
 		"slowdown"		"0.34"		// Stun slowdown
 		"sound"			"false"		// Stun sound
 		"particle"		"yikes_fx"	// Stun particle effect
@@ -289,6 +305,14 @@
 		"emergency"			"2000.0"				// Super Jump upward velocity added when touching a hazard
 		"stun"				"2.0"					// Teleport stun duration
 		"flags"				"97"					// Teleport stun flags
+		// 1: Slows movement
+		// 2: Bonk stun, with stars
+		// 4: Limits movement
+		// 8: Cheer sound
+		// 32: No sound or effect
+		// 64: Third person view and no weapon
+		// 128: Ghost effect
+		// 256: Stun sound
 		"slowdown"			"1.0"					// Teleport stun slowdown
 		"sound"				"false"					// Teleport stun sound
 		"particle"			""						// Teleport stun particle effect

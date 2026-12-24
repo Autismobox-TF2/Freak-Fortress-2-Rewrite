@@ -35,24 +35,28 @@
 					"name": "low",
 					"example": "10",
 					"description": "Lowest slot to activate when a target was found. If left blank, \"high\" is used",
+					"default": "\"high\"",
 					"type": "slot to activate"
 				},
 				{
 					"name": "high",
 					"example": "10",
 					"description": "Highest slot to activate when a target was found. If left blank, \"low\" is used",
+					"default": "\"low\"",
 					"type": "slot to activate"
 				},
 				{
 					"name": "miss_low",
 					"example": "",
 					"description": "Lowest slot to activate when there was no target. If left blank, \"miss_high\" is used",
+					"default": "\"miss_high\"",
 					"type": "slot to activate"
 				},
 				{
 					"name": "miss_high",
 					"example": "",
 					"description": "Highest slot to activate when there was no target. If left blank, \"miss_low\" is used",
+					"default": "\"miss_low\"",
 					"type": "slot to activate"
 				}
 			]
@@ -711,12 +715,14 @@
 					"name": "low",
 					"example": "11",
 					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
 					"type": "slot to activate"
 				},
 				{
 					"name": "high",
 					"example": "11",
 					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
 					"type": "slot to activate"
 				}
 			]
@@ -1504,7 +1510,41 @@
 					"name": "flags",
 					"example": "97",
 					"description": "Stun flags",
-					"type": "number"
+					"options": [
+						{
+							"value": 1,
+							"text": "Slows movement"
+						},
+						{
+							"value": 2,
+							"text": "Bonk stun, with stars"
+						},
+						{
+							"value": 4,
+							"text": "Limits movement"
+						},
+						{
+							"value": 8,
+							"text": "Cheer sound"
+						},
+						{
+							"value": 32,
+							"text": "No sound or effect"
+						},
+						{
+							"value": 64,
+							"text": "Third person view and no weapon"
+						},
+						{
+							"value": 128,
+							"text": "Ghost effect"
+						},
+						{
+							"value": 256,
+							"text": "Stun sound"
+						}
+					],
+					"type": "flags"
 				},
 				{
 					"name": "sound",
@@ -1908,7 +1948,41 @@
 					"name": "flags",
 					"example": "97",
 					"description": "Stun flags",
-					"type": "number"
+					"options": [
+						{
+							"value": 1,
+							"text": "Slows movement"
+						},
+						{
+							"value": 2,
+							"text": "Bonk stun, with stars"
+						},
+						{
+							"value": 4,
+							"text": "Limits movement"
+						},
+						{
+							"value": 8,
+							"text": "Cheer sound"
+						},
+						{
+							"value": 32,
+							"text": "No sound or effect"
+						},
+						{
+							"value": 64,
+							"text": "Third person view and no weapon"
+						},
+						{
+							"value": 128,
+							"text": "Ghost effect"
+						},
+						{
+							"value": 256,
+							"text": "Stun sound"
+						}
+					],
+					"type": "flags"
 				},
 				{
 					"name": "slowdown",
@@ -2434,7 +2508,41 @@
 					"name": "flags",
 					"example": "97",
 					"description": "Teleport stun flags",
-					"type": "number"
+					"options": [
+						{
+							"value": 1,
+							"text": "Slows movement"
+						},
+						{
+							"value": 2,
+							"text": "Bonk stun, with stars"
+						},
+						{
+							"value": 4,
+							"text": "Limits movement"
+						},
+						{
+							"value": 8,
+							"text": "Cheer sound"
+						},
+						{
+							"value": 32,
+							"text": "No sound or effect"
+						},
+						{
+							"value": 64,
+							"text": "Third person view and no weapon"
+						},
+						{
+							"value": 128,
+							"text": "Ghost effect"
+						},
+						{
+							"value": 256,
+							"text": "Stun sound"
+						}
+					],
+					"type": "flags"
 				},
 				{
 					"name": "slowdown",
@@ -2604,6 +2712,7 @@
 									"name": "name",
 									"example": "RAGE",
 									"description": "Name, can use \"name_en\", etc. If left blank, section name is used instead",
+									"default": "section name",
 									"type": "text"
 								},
 								{
@@ -2676,24 +2785,28 @@
 									"name": "cast_low",
 									"example": "8",
 									"description": "Lowest ability slot to activate on cast. If left blank, \"cast_high\" is used",
+									"default": "\"cast_high\"",
 									"type": "slot to activate"
 								},
 								{
 									"name": "cast_high",
 									"example": "8",
 									"description": "Highest ability slot to activate on cast. If left blank, \"cast_low\" is used",
+									"default": "\"cast_low\"",
 									"type": "slot to activate"
 								},
 								{
 									"name": "nocast_low",
 									"example": "9",
 									"description": "Lowest ability slot to activate trying to cast but unable. If left blank, \"nocast_high\" is used",
+									"default": "\"nocast_high\"",
 									"type": "slot to activate"
 								},
 								{
 									"name": "nocast_high",
 									"example": "9",
-									"description": "Lowest ability slot to activate trying to cast but unable. If left blank, \"nocast_low\" is used",
+									"description": "Highest ability slot to activate trying to cast but unable. If left blank, \"nocast_low\" is used",
+									"default": "\"nocast_low\"",
 									"type": "slot to activate"
 								}
 							],
@@ -2796,7 +2909,8 @@
 					"description": "If can cast the same slot when count is enabled",
 					"type": "boolean"
 				}
-			]
+			],
+			"pick": "count"
 		},
 		{
 			"name": "rage_weapon_steal",
@@ -2974,7 +3088,8 @@
 					"description": "If can cast the same slot when count is enabled",
 					"type": "boolean"
 				}
-			]
+			],
+			"pick": "count"
 		},
 		{
 			"name": "rage_sentry_buster",
@@ -3038,25 +3153,29 @@
 				{
 					"name": "mintime",
 					"example": "20.0",
-					"description": "Minimum time between activations. If left blank, \"mintime\" is used. Formulas supported",
+					"description": "Minimum time between activations. If left blank, \"maxtime\" is used. Formulas supported",
+					"default": "\"maxtime\"",
 					"type": "number"
 				},
 				{
 					"name": "maxtime",
 					"example": "20.0",
-					"description": "Maximum time between activations. If left blank, \"maxtime\" is used. Formulas supported",
+					"description": "Maximum time between activations. If left blank, \"mintime\" is used. Formulas supported",
+					"default": "\"mintime\"",
 					"type": "number"
 				},
 				{
 					"name": "low",
 					"example": "6",
-					"description": "Lowest ability slot to activate. If left blank, \"low\" is used",
+					"description": "Lowest ability slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
 					"type": "slot to activate"
 				},
 				{
 					"name": "high",
 					"example": "6",
-					"description": "Highest ability slot to activate. If left blank, \"high\" is used",
+					"description": "Highest ability slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
 					"type": "slot to activate"
 				},
 				{
@@ -3182,6 +3301,7 @@
 									"name": "name",
 									"example": "MP",
 									"description": "Name, can use \"name_en\", etc. If left blank, section name is used instead",
+									"default": "section name",
 									"type": "text"
 								},
 								{
@@ -3200,6 +3320,7 @@
 									"name": "display",
 									"example": "0.0",
 									"description": "Starting display amount. If left blank, \"start\" is used",
+									"default": "\"start\"",
 									"type": "number"
 								},
 								{
@@ -3262,6 +3383,7 @@
 									"name": "name",
 									"example": "RAGE",
 									"description": "Name, can use \"name_en\", etc. If left blank, section name is used instead",
+									"default": "section name",
 									"type": "text"
 								},
 								{
@@ -3286,12 +3408,14 @@
 									"name": "low",
 									"example": "8",
 									"description": "Lowest ability slot to activate. If left blank, \"high\" is used",
+									"default": "\"high\"",
 									"type": "slot to activate"
 								},
 								{
 									"name": "high",
 									"example": "8",
 									"description": "Highest ability slot to activate. If left blank, \"low\" is used",
+									"default": "\"low\"",
 									"type": "slot to activate"
 								},
 								{

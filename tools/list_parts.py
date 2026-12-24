@@ -21,6 +21,8 @@ INLINE_OPTION = re.compile(r"(-?\d+)\s*=\s*([^,)]+)")
 
 # Settings that name a slot to activate
 CASTS = re.compile(r"^((miss|cast|nocast)_)?(low|high)$")
+# What the plugin does when a setting is missing
+DEFAULT = re.compile(r'If left blank, ("[^"]+"|[\w ]+?) is used|\bdefaults? to ("[^"]+"|[\w.%-]+)', re.I)
 GROUPS = ("boss", "target", "enemies", "allies")
 
 
@@ -82,6 +84,9 @@ def read_block(lines, index):
             found = [(v, t) for v, t in found if not t.strip().replace(".", "").isdigit()]
             if found:
                 setting["options"] = [{"value": int(v), "text": t.strip()} for v, t in found]
+        default = DEFAULT.search(setting["description"])
+        if default:
+            setting["default"] = default.group(1) or default.group(2)
         setting["type"] = setting_type(setting["name"], setting["example"], setting.get("options"))
     # The four groups of players take the same kind of value
     groups = [s for s in settings if s["name"] in GROUPS]
@@ -122,6 +127,8 @@ def read_plugin(path):
             "description": description,
             "settings": settings,
         }
+        if name == "rage_random_slot":
+            part["pick"] = "count"  # Activates "count" of its slots, where other parts activate them all
         parts.append(part)
     return parts
 
