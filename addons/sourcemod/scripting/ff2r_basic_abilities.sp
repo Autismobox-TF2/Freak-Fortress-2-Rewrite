@@ -122,6 +122,75 @@
 	}
 	
 	
+	"special_button"	// A button activates slots. Use more than one with other names, such as "special_button_slam"
+	{
+		"button"		"13"		// Button (11=M2, 13=Reload, 25=M3)
+		"cost"			"20.0"		// Rage used up
+		"cooldown"		"10.0"		// Time before the button can be used again
+		"ground"		"true"		// If it works while standing on the ground
+		"air"			"true"		// If it works in midair
+		"water"			"false"		// If it works in water
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		"text"			"Lunge: RELOAD"	// Text shown to the boss, red when it can't be used. Can use "text_en", etc.
+		"y"				"0.62"		// Vertical position of all button texts, taken from the first button
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_lunge"	// The boss dashes where it looks. Use "rage_touch" in the same slot to hurt players on the way
+	{
+		"slot"			"0"			// Ability slot
+		"speed"			"1100.0"	// Speed of the dash
+		"duration"		"1.0"		// Longest time it goes on
+		"up"			"45.0"		// Steepest angle upward (0-90)
+		"down"			"45.0"		// Steepest angle downward (0-90)
+		"land"			"true"		// If it ends when the boss lands on the ground or in water
+		"conditions"	"28 ; 83"	// Conditions during the dash
+		"low"			""			// Lowest slot to activate when it ends. If left blank, "high" is used
+		"high"			""			// Highest slot to activate when it ends. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_lunge"
+	{
+		"misc/halloween/strongman_fast_swing_01.wav"	""
+	}
+	
+	
+	"rage_slam"	// The boss rises, hangs in the air, and drops. Use "rage_strike" in the slot for landing to hurt players
+	{
+		"slot"			"0"			// Ability slot
+		"freeze"		"0.1"		// Time the boss hangs still before rising
+		"upward"		"800.0"		// Speed of rising
+		"delay"			"1.1"		// Time from the start until the boss drops
+		"gravity"		"10.0"		// Gravity while dropping. Players normally have 1.0
+		"conditions"	"28"		// Conditions until the boss lands
+		"thirdperson"	"true"		// If the boss sees itself from behind until it lands
+		"low"			"11"		// Lowest slot to activate on landing. If left blank, "high" is used
+		"high"			"11"		// Highest slot to activate on landing. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_slam"
+	{
+		"vo/halloween_boss/knight_alert.mp3"	""
+	}
+	
+	
+	"rage_attack"	// The boss attacks by itself
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"8.0"		// Duration
+		"alternate"		"true"		// If every second attack uses the other fist, with fists
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
 	"special_flap"	// Hold jump in midair to fly up, for rage
 	{
 		"upward"		"750.0"		// Upward speed of a flap
@@ -340,7 +409,13 @@
 		"falloff"		"1.0"		// How much less damage at the edge (0.0=None, 1.0=No damage at the edge)
 		"push"			"1000.0"	// How hard players are thrown away from the middle
 		"color"			"0 ; 255 ; 255 ; 255"	// Red, green, blue and alpha of the beams
+		"beams"			"true"		// If the beams and the ring are shown
 		"particle"		"asplode_hoodoo"		// Particle effect of the hit
+		"particle2"		""			// Second particle effect of the hit
+		"curve"			"1.0"		// Above 1.0, damage falls off faster close to the middle
+		"buildings"		"0.0"		// Damage to enemy buildings, multiplied (0.0=None)
+		"airborne"		"true"		// If players in midair are hit too
+		"shake"			"false"		// If the ground shakes
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -382,10 +457,18 @@
 		"type"			"1"			// Damage types added together (1=Crush, 8=Fire, 8192=Always gibs)
 		"interval"		"0.5"		// Time before the same player can be hurt again
 		"push"			"0.0"		// How hard the player is thrown away
+		"reach"			"4.0"		// How far around the boss it hurts
+		"buildings"		"0.0"		// Damage to enemy buildings the boss walks into
+		"particle"		""			// Particle effect on whoever is hurt
 		"front"			"true"		// If it only works on players in front of the boss
 		"through"		"true"		// If the boss can walk through players meanwhile
 		
 		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_touch"
+	{
+		"weapons/fist_hit_world1.wav"	""
 	}
 	
 	
@@ -541,6 +624,8 @@ static const char GroupNames[][] = { "boss", "target", "enemies", "allies" };
 Handle SDKGiveNamedItem;
 Handle SDKSetSpeed;
 Handle SyncHud;
+Handle SyncButtons;
+Handle SyncButtonsRed;
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 int TargetOf[MAXTF2PLAYERS];	// Userid of the boss's target
@@ -598,6 +683,33 @@ Handle MusicTimer;
 
 int BeamSprite;
 
+float AttackUntil[MAXTF2PLAYERS];	// 0.0 when the boss attacks by hand
+bool AttackAlternate[MAXTF2PLAYERS];
+bool AttackSecond[MAXTF2PLAYERS];
+float AttackLast[MAXTF2PLAYERS];
+
+#define MAX_BUTTONS	4
+int ButtonCount[MAXTF2PLAYERS];
+char ButtonAbility[MAXTF2PLAYERS][MAX_BUTTONS][64];
+float ButtonReadyAt[MAXTF2PLAYERS][MAX_BUTTONS];
+int ButtonsHeld[MAXTF2PLAYERS];
+float ButtonTextAt[MAXTF2PLAYERS];
+
+enum
+{
+	Move_None = 0,
+	Move_Lunge,
+	Move_SlamFreeze,
+	Move_SlamRise,
+	Move_SlamDrop
+}
+
+int MoveState[MAXTF2PLAYERS];	// What "rage_lunge" and "rage_slam" are doing
+char MoveAbility[MAXTF2PLAYERS][64];
+float MoveSince[MAXTF2PLAYERS];
+float MoveAngles[MAXTF2PLAYERS][3];
+bool MoveThirdPerson[MAXTF2PLAYERS];
+
 bool HasGlide[MAXTF2PLAYERS];
 bool GlideJumpHeld[MAXTF2PLAYERS];
 float GlideSince[MAXTF2PLAYERS];	// 0.0 when not gliding
@@ -640,6 +752,8 @@ public void OnPluginStart()
 	delete gamedata;
 	
 	SyncHud = CreateHudSynchronizer();
+	SyncButtons = CreateHudSynchronizer();
+	SyncButtonsRed = CreateHudSynchronizer();
 	
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
@@ -716,6 +830,8 @@ public void OnMapEnd()
 		ConditionsOn[client] = false;
 		FogOn[client] = false;
 		TouchUntil[client] = 0.0;
+		MoveState[client] = Move_None;
+		AttackUntil[client] = 0.0;
 	}
 }
 
@@ -726,6 +842,8 @@ public void OnClientDisconnect(int client)
 	ConditionsOn[client] = false;
 	FogOn[client] = false;
 	TouchUntil[client] = 0.0;
+	MoveState[client] = Move_None;
+	AttackUntil[client] = 0.0;
 	LivesUsed[client] = 0;
 }
 
@@ -744,6 +862,8 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	if(setup)
 		PlayersLeftDone[client] = false;
+	
+	FindButtons(client, cfg);
 	
 	HasFlap[client] = cfg.GetAbility("special_flap").IsMyPlugin();
 	FlapAt[client] = 0.0;
@@ -775,8 +895,11 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 public void FF2R_OnBossRemoved(int client)
 {
 	StopConditions(client);
+	EndMove(client);
 	EndTouch(client);
 	EndMusic(client);
+	ButtonCount[client] = 0;
+	AttackUntil[client] = 0.0;
 	HasConditions[client] = false;
 	
 	if(HasSpecialColor(client))
@@ -902,6 +1025,20 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_Touch(client, ability, cfg);
 	}
+	else if(!StrContains(ability, "rage_lunge", false))
+	{
+		Rage_Lunge(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_attack", false))
+	{
+		AttackUntil[client] = GetGameTime() + cfg.GetFloat("duration", 8.0);
+		AttackAlternate[client] = cfg.GetBool("alternate", true);
+		AttackLast[client] = 0.0;
+	}
+	else if(!StrContains(ability, "rage_slam", false))
+	{
+		Rage_Slam(client, ability, cfg);
+	}
 	else if(!StrContains(ability, "rage_color", false))
 	{
 		Rage_Color(client, cfg);
@@ -947,10 +1084,24 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 }
 
+public Action OnPlayerRunCmd(int client, int &buttons)
+{
+	if(AttackUntil[client] && AttackAlone(client, buttons))
+		return Plugin_Changed;
+	
+	return Plugin_Continue;
+}
+
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	if(HasConditions[client])
 		HoldConditions(client, buttons);
+	
+	if(ButtonCount[client])
+		CheckButtons(client, buttons);
+	
+	if(MoveState[client])
+		CheckMove(client);
 	
 	if(TouchUntil[client])
 		CheckTouch(client);
@@ -963,6 +1114,36 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(HasHudText[client] && !(buttons & IN_SCORE) && IsPlayerAlive(client))
 		DrawHudText(client);
+}
+
+// Presses the button whenever the weapon is ready, so other uses of the button are not in the way
+bool AttackAlone(int client, int &buttons)
+{
+	float time = GetGameTime();
+	if(time > AttackUntil[client] || !IsPlayerAlive(client))
+	{
+		AttackUntil[client] = 0.0;
+		return false;
+	}
+	
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if(weapon == -1)
+		return false;
+	
+	float next = GetEntPropFloat(weapon, Prop_Send, "m_flNextPrimaryAttack");
+	if(next > AttackLast[client])
+	{
+		AttackSecond[client] = !AttackSecond[client];
+		AttackLast[client] = next;
+	}
+	
+	if(time < next)
+		return false;
+	
+	char classname[36];
+	GetEntityClassname(weapon, classname, sizeof(classname));
+	buttons |= (AttackAlternate[client] && AttackSecond[client] && StrEqual(classname, "tf_weapon_fists")) ? IN_ATTACK2 : IN_ATTACK;
+	return true;
 }
 
 void DrawHudText(int client)
@@ -1536,10 +1717,10 @@ void StopConditions(int client)
 	}
 }
 
-void SetConditions(int client, ConfigData cfg, bool on)
+void SetConditions(int client, ConfigData cfg, bool on, const char[] key = "always")
 {
 	char list[256], buffers[32][8];
-	cfg.GetString("always", list, sizeof(list));
+	cfg.GetString(key, list, sizeof(list));
 	int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
 	for(int i; i < count; i++)
 	{
@@ -1809,13 +1990,23 @@ void Rage_Strike(int client, const char[] ability, ConfigData cfg)
 	SetEdictFlags(entity, FL_EDICT_ALWAYS);
 	TeleportEntity(entity, pos);
 	
+	float delay = cfg.GetFloat("delay", 6.0);
+	if(delay <= 0.0)
+	{
+		int color[4] = { 0, 255, 255, 255 };
+		GetColor(cfg, color);
+		StrikeHit(client, entity, cfg, pos, color);
+		KillLater(entity);
+		return;
+	}
+	
 	DataPack pack;
 	CreateDataTimer(0.1, Timer_Strike, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 	pack.WriteCell(EntIndexToEntRef(entity));
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteFloatArray(pos, sizeof(pos));
-	pack.WriteFloat(GetGameTime() + cfg.GetFloat("delay", 6.0));
+	pack.WriteFloat(GetGameTime() + delay);
 	pack.WriteString(ability);
 	pack.WriteCell(0);
 }
@@ -1854,7 +2045,8 @@ Action Timer_Strike(Handle timer, DataPack pack)
 			
 			if(left > 0.0)
 			{
-				StrikeWarning(client, entity, pos, left, tick, color);
+				if(cfg.GetBool("beams", true))
+					StrikeWarning(client, entity, pos, left, tick, color);
 				return Plugin_Continue;
 			}
 			
@@ -1864,16 +2056,21 @@ Action Timer_Strike(Handle timer, DataPack pack)
 	
 	if(cfg)
 	{
-		// Leave some time for the sound
-		SetVariantString("OnUser1 !self:Kill::5:1");
-		AcceptEntityInput(entity, "AddOutput");
-		AcceptEntityInput(entity, "FireUser1");
+		KillLater(entity);
 	}
 	else
 	{
 		RemoveEntity(entity);
 	}
 	return Plugin_Stop;
+}
+
+// Leaves some time for the sound
+void KillLater(int entity)
+{
+	SetVariantString("OnUser1 !self:Kill::5:1");
+	AcceptEntityInput(entity, "AddOutput");
+	AcceptEntityInput(entity, "FireUser1");
 }
 
 // Eight beams that turn around the place and move in
@@ -1899,30 +2096,41 @@ void StrikeWarning(int client, int entity, const float pos[3], float left, int t
 
 void StrikeHit(int client, int entity, ConfigData cfg, const float pos[3], const int color[4])
 {
-	float end[3];
-	end = pos;
-	end[2] += 1500.0;
-	for(int i = 1; i < 5; i++)
+	float radius = cfg.GetFloat("radius", 500.0);
+	if(cfg.GetBool("beams", true))
 	{
-		TE_SetupBeamPoints(pos, end, BeamSprite, 0, 0, 0, 5.0 - i, 25.0 * i, 25.0 * i, 0, 1.0, color, 3);
+		float end[3];
+		end = pos;
+		end[2] += 1500.0;
+		for(int i = 1; i < 5; i++)
+		{
+			TE_SetupBeamPoints(pos, end, BeamSprite, 0, 0, 0, 5.0 - i, 25.0 * i, 25.0 * i, 0, 1.0, color, 3);
+			TE_SendToAll();
+		}
+		
+		end = pos;
+		end[2] += 20.0;
+		TE_SetupBeamRingPoint(end, 1.0, radius * 2.0, BeamSprite, 0, 0, 0, 0.7, 60.0, 5.0, color, 0, 0);
 		TE_SendToAll();
 	}
 	
-	float radius = cfg.GetFloat("radius", 500.0);
-	end = pos;
-	end[2] += 20.0;
-	TE_SetupBeamRingPoint(end, 1.0, radius * 2.0, BeamSprite, 0, 0, 0, 0.7, 60.0, 5.0, color, 0, 0);
-	TE_SendToAll();
+	if(cfg.GetBool("shake"))
+		ShakeGround(pos, radius * 2.0);
 	
 	char effect[64];
 	if(cfg.GetString("particle", effect, sizeof(effect), "asplode_hoodoo"))
+		AttachParticle(entity, effect, 5.0, 0.0);
+	
+	if(cfg.GetString("particle2", effect, sizeof(effect)))
 		AttachParticle(entity, effect, 5.0, 0.0);
 	
 	FF2R_EmitBossSoundToAll("sound_strike", client, _, entity, _, SNDLEVEL_AIRCRAFT);
 	
 	float damage = cfg.GetFloat("damage", 800.0);
 	float falloff = cfg.GetFloat("falloff", 1.0);
+	float curve = cfg.GetFloat("curve", 1.0);
 	float push = cfg.GetFloat("push", 1000.0);
+	bool airborne = cfg.GetBool("airborne", true);
 	int team = GetClientTeam(client);
 	for(int target = 1; target <= MaxClients; target++)
 	{
@@ -1932,16 +2140,79 @@ void StrikeHit(int client, int entity, ConfigData cfg, const float pos[3], const
 		float vec[3];
 		GetClientAbsOrigin(target, vec);
 		float distance = GetVectorDistance(pos, vec);
-		if(radius <= 0.0 || distance > radius)
+		if(radius <= 0.0 || distance > radius || (!airborne && !NearGround(target)))
 			continue;
 		
 		if(push > 0.0)
 			PushAway(target, pos, push);
 		
-		float amount = damage * (1.0 - falloff * distance / radius);
+		float amount = damage * (1.0 - falloff * CurveDistance(distance / radius, curve));
 		if(amount > 0.0)
 			SDKHooks_TakeDamage(target, client, client, amount, DMG_BLAST|DMG_PREVENT_PHYSICS_FORCE);
 	}
+	
+	damage *= cfg.GetFloat("buildings");
+	if(damage <= 0.0 || radius <= 0.0)
+		return;
+	
+	int building = -1;
+	while((building = FindEntityByClassname(building, "obj_*")) != -1)
+	{
+		if(GetEntProp(building, Prop_Send, "m_iTeamNum") == team || GetEntProp(building, Prop_Send, "m_bCarried") || GetEntProp(building, Prop_Send, "m_bPlacing"))
+			continue;
+		
+		float vec[3];
+		GetEntPropVector(building, Prop_Data, "m_vecAbsOrigin", vec);
+		float distance = GetVectorDistance(pos, vec);
+		if(distance > radius)
+			continue;
+		
+		float amount = damage * (1.0 - falloff * CurveDistance(distance / radius, curve));
+		if(amount > 0.0)
+			SDKHooks_TakeDamage(building, client, client, amount, DMG_BLAST);
+	}
+}
+
+// Above 1.0, a curve that rises quickly at first. Starts at 0.0 and ends at 1.0 either way
+float CurveDistance(float part, float curve)
+{
+	if(curve <= 0.0 || curve == 1.0 || part >= 1.0)
+		return part;
+	
+	return Pow(1.0 - Pow(1.0 - part, curve), 1.0 / curve);
+}
+
+// On the ground, or not far above it
+bool NearGround(int client)
+{
+	if(GetEntityFlags(client) & FL_ONGROUND)
+		return true;
+	
+	float pos[3], end[3];
+	GetClientAbsOrigin(client, pos);
+	end = pos;
+	end[2] -= 80.0;
+	Handle trace = TR_TraceRayFilterEx(pos, end, MASK_PLAYERSOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	bool hit = TR_DidHit(trace);
+	delete trace;
+	return hit;
+}
+
+void ShakeGround(const float pos[3], float radius)
+{
+	int entity = CreateEntityByName("env_shake");
+	if(entity == -1)
+		return;
+	
+	DispatchKeyValueFloat(entity, "amplitude", 16.0);
+	DispatchKeyValueFloat(entity, "radius", radius);
+	DispatchKeyValueFloat(entity, "duration", 5.0);
+	DispatchKeyValueFloat(entity, "frequency", 255.0);
+	DispatchKeyValue(entity, "spawnflags", "4");	// Players in midair too
+	DispatchSpawn(entity);
+	TeleportEntity(entity, pos);
+	AcceptEntityInput(entity, "StartShake");
+	KillLater(entity);
 }
 
 void PushAway(int client, const float from[3], float force)
@@ -2107,10 +2378,14 @@ void CheckTouch(int client)
 		return;
 	}
 	
+	float reach = cfg.GetFloat("reach", 4.0);
 	float pos[3], mins1[3], maxs1[3];
 	GetClientAbsOrigin(client, pos);
 	GetClientMins(client, mins1);
 	GetClientMaxs(client, maxs1);
+	
+	if(cfg.GetFloat("buildings") > 0.0)
+		TouchBuildings(client, cfg, pos, mins1, maxs1, reach);
 	
 	int team = GetClientTeam(client);
 	for(int target = 1; target <= MaxClients; target++)
@@ -2124,14 +2399,11 @@ void CheckTouch(int client)
 		GetClientMaxs(target, maxs2);
 		SubtractVectors(vec, pos, vec);
 		
-		bool apart;
-		for(int i; i < 3; i++)
-		{
-			if(vec[i] + mins2[i] > maxs1[i] + 4.0 || vec[i] + maxs2[i] < mins1[i] - 4.0)
-				apart = true;
-		}
+		if(!BoxesTouch(vec, mins1, maxs1, mins2, maxs2, reach))
+			continue;
 		
-		if(apart)
+		// Walls only matter to a long reach
+		if(reach > 24.0 && !CanSeeFrom(client, target))
 			continue;
 		
 		if(cfg.GetBool("front", true))
@@ -2150,7 +2422,368 @@ void CheckTouch(int client)
 		if(push > 0.0)
 			PushAway(target, pos, push);
 		
+		TouchEffects(client, target, cfg);
 		SDKHooks_TakeDamage(target, client, client, cfg.GetFloat("damage", 500.0), cfg.GetInt("type", DMG_CRUSH) | DMG_PREVENT_PHYSICS_FORCE);
+	}
+}
+
+void TouchBuildings(int client, ConfigData cfg, const float pos[3], const float mins1[3], const float maxs1[3], float reach)
+{
+	static float touchedAt[2048];
+	
+	float time = GetGameTime();
+	float interval = cfg.GetFloat("interval", 0.5);
+	int team = GetClientTeam(client);
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_*")) != -1)
+	{
+		if(GetEntProp(entity, Prop_Send, "m_iTeamNum") == team || GetEntProp(entity, Prop_Send, "m_bCarried") || GetEntProp(entity, Prop_Send, "m_bPlacing"))
+			continue;
+		
+		// The time can be from another building or map
+		if(time < touchedAt[entity] && touchedAt[entity] - time <= interval)
+			continue;
+		
+		float vec[3], mins2[3], maxs2[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", vec);
+		GetEntPropVector(entity, Prop_Send, "m_vecMins", mins2);
+		GetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs2);
+		SubtractVectors(vec, pos, vec);
+		if(!BoxesTouch(vec, mins1, maxs1, mins2, maxs2, reach))
+			continue;
+		
+		touchedAt[entity] = time + interval;
+		TouchEffects(client, entity, cfg);
+		SDKHooks_TakeDamage(entity, client, client, cfg.GetFloat("buildings"), DMG_GENERIC);
+	}
+}
+
+void TouchEffects(int client, int target, ConfigData cfg)
+{
+	char effect[64];
+	if(cfg.GetString("particle", effect, sizeof(effect)))
+		AttachParticle(target, effect, 1.0, 40.0);
+	
+	FF2R_EmitBossSoundToAll("sound_touch", client, _, target, _, SNDLEVEL_TRAFFIC);
+}
+
+// If two boxes are closer than "reach", with "vec" as the way from the first to the second
+bool BoxesTouch(const float vec[3], const float mins1[3], const float maxs1[3], const float mins2[3], const float maxs2[3], float reach)
+{
+	for(int i; i < 3; i++)
+	{
+		if(vec[i] + mins2[i] > maxs1[i] + reach || vec[i] + maxs2[i] < mins1[i] - reach)
+			return false;
+	}
+	return true;
+}
+
+bool CanSeeFrom(int client, int target)
+{
+	float pos1[3], pos2[3];
+	GetClientEyePosition(client, pos1);
+	GetClientEyePosition(target, pos2);
+	Handle trace = TR_TraceRayFilterEx(pos1, pos2, MASK_PLAYERSOLID_BRUSHONLY, RayType_EndPoint, TraceRay_NoPlayers);
+	bool clear = !TR_DidHit(trace);
+	delete trace;
+	return clear;
+}
+
+void FindButtons(int client, BossData cfg)
+{
+	ButtonCount[client] = 0;
+	ButtonsHeld[client] = -1;	// Buttons already held don't count
+	ButtonTextAt[client] = 0.0;
+	
+	StringMapSnapshot snap = cfg.Snapshot();
+	int length = snap.Length;
+	for(int i; i < length && ButtonCount[client] < MAX_BUTTONS; i++)
+	{
+		char key[64];
+		snap.GetKey(i, key, sizeof(key));
+		if(StrContains(key, "special_button", false) || !cfg.GetAbility(key).IsMyPlugin())
+			continue;
+		
+		// By name, so their texts are always in the same order
+		int at = ButtonCount[client]++;
+		for(; at > 0 && strcmp(key, ButtonAbility[client][at - 1], false) < 0; at--)
+		{
+			strcopy(ButtonAbility[client][at], sizeof(ButtonAbility[][]), ButtonAbility[client][at - 1]);
+		}
+		strcopy(ButtonAbility[client][at], sizeof(ButtonAbility[][]), key);
+	}
+	delete snap;
+	
+	for(int i; i < MAX_BUTTONS; i++)
+	{
+		ButtonReadyAt[client][i] = 0.0;
+	}
+}
+
+void CheckButtons(int client, int buttons)
+{
+	int pressed = buttons & ~ButtonsHeld[client];
+	ButtonsHeld[client] = buttons;
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss || !IsPlayerAlive(client))
+		return;
+	
+	if(pressed)
+	{
+		for(int i; i < ButtonCount[client]; i++)
+		{
+			AbilityData cfg = boss.GetAbility(ButtonAbility[client][i]);
+			if(!cfg || !(pressed & (1 << cfg.GetInt("button", 13))) || !ButtonReady(client, boss, cfg, i))
+				continue;
+			
+			boss.SetFloat("charge0", boss.GetFloat("charge0") - cfg.GetFloat("cost"));
+			ButtonReadyAt[client][i] = GetGameTime() + cfg.GetFloat("cooldown");
+			ButtonTextAt[client] = 0.0;
+			
+			// One press only does one thing
+			DoSlots(client, cfg, "low", "high");
+			return;
+		}
+	}
+	
+	float time = GetEngineTime();
+	if(time >= ButtonTextAt[client] && !(buttons & IN_SCORE) && FF2R_GetClientHud(client))
+	{
+		ButtonTextAt[client] = time + 0.2;
+		DrawButtonTexts(client, boss);
+	}
+}
+
+bool ButtonReady(int client, BossData boss, ConfigData cfg, int index)
+{
+	if(GetGameTime() < ButtonReadyAt[client][index] || boss.GetFloat("charge0") < cfg.GetFloat("cost") || MoveState[client])
+		return false;
+	
+	if(TF2_IsPlayerInCondition(client, TFCond_Dazed) || TF2_IsPlayerInCondition(client, TFCond_Taunting))
+		return false;
+	
+	int flags = GetEntityFlags(client);
+	if(GetEntProp(client, Prop_Send, "m_nWaterLevel") > 1)
+		return cfg.GetBool("water");
+	
+	return cfg.GetBool((flags & FL_ONGROUND) ? "ground" : "air", true);
+}
+
+// Two texts at the same place, one for each color. A line is empty in one of them
+void DrawButtonTexts(int client, BossData boss)
+{
+	char lang[8], key[16], ready[256], waiting[256];
+	GetLanguageInfo(GetClientLanguage(client), lang, sizeof(lang));
+	FormatEx(key, sizeof(key), "text_%s", lang);
+	
+	bool any;
+	float y = 0.62;
+	for(int i; i < ButtonCount[client]; i++)
+	{
+		AbilityData cfg = boss.GetAbility(ButtonAbility[client][i]);
+		if(!cfg)
+			continue;
+		
+		if(!i)
+			y = cfg.GetFloat("y", 0.62);
+		
+		char text[64];
+		if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString("text", text, sizeof(text)))
+			cfg.GetString("text_en", text, sizeof(text));
+		
+		if(text[0])
+			any = true;
+		
+		if(ButtonReady(client, boss, cfg, i))
+		{
+			Format(ready, sizeof(ready), "%s%s\n", ready, text);
+			StrCat(waiting, sizeof(waiting), " \n");
+		}
+		else
+		{
+			int left = RoundToCeil(ButtonReadyAt[client][i] - GetGameTime());
+			if(text[0] && left > 0)
+				Format(text, sizeof(text), "%s (%d)", text, left);
+			
+			Format(waiting, sizeof(waiting), "%s%s\n", waiting, text);
+			StrCat(ready, sizeof(ready), " \n");
+		}
+	}
+	
+	if(!any)
+		return;
+	
+	SetHudTextParams(-1.0, y, 0.35, 255, 255, 255, 255, _, _, 0.01, 0.1);
+	ShowSyncHudText(client, SyncButtons, "%s", ready);
+	SetHudTextParams(-1.0, y, 0.35, 192, 0, 0, 255, _, _, 0.01, 0.1);
+	ShowSyncHudText(client, SyncButtonsRed, "%s", waiting);
+}
+
+void StartMove(int client, const char[] ability, ConfigData cfg, int state)
+{
+	EndMove(client);
+	strcopy(MoveAbility[client], sizeof(MoveAbility[]), ability);
+	MoveSince[client] = GetGameTime();
+	MoveState[client] = state;
+	SetConditions(client, cfg, true, "conditions");
+}
+
+void EndMove(int client, bool land = false)
+{
+	int state = MoveState[client];
+	if(!state)
+		return;
+	
+	MoveState[client] = Move_None;
+	if(state == Move_SlamFreeze)
+		SetEntityMoveType(client, MOVETYPE_WALK);
+	
+	if(state == Move_SlamDrop)
+		SetEntityGravity(client, 1.0);
+	
+	if(MoveThirdPerson[client])
+	{
+		MoveThirdPerson[client] = false;
+		SetVariantInt(0);
+		AcceptEntityInput(client, "SetForcedTauntCam");
+	}
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(MoveAbility[client]);
+	
+	if(cfg)
+	{
+		SetConditions(client, cfg, false, "conditions");
+		if(land)
+			DoSlots(client, cfg, "low", "high");
+	}
+}
+
+void Rage_Lunge(int client, const char[] ability, ConfigData cfg)
+{
+	StartMove(client, ability, cfg, Move_Lunge);
+	
+	float ang[3];
+	GetClientEyeAngles(client, ang);
+	float limit = cfg.GetFloat("up", 45.0);
+	if(ang[0] < -limit)
+		ang[0] = -limit;
+	
+	limit = cfg.GetFloat("down", 45.0);
+	if(ang[0] > limit)
+		ang[0] = limit;
+	
+	MoveAngles[client] = ang;
+	
+	float vel[3];
+	GetAngleVectors(ang, vel, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(vel, cfg.GetFloat("speed", 1100.0));
+	if(!(GetEntityFlags(client) & FL_ONGROUND) && !GetEntProp(client, Prop_Send, "m_nWaterLevel"))
+	{
+		vel[2] += 50.0;
+	}
+	else if(vel[2] < 310.0)
+	{
+		vel[2] = 310.0;	// Enough to get off the ground
+	}
+	
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+	FF2R_EmitBossSoundToAll("sound_lunge", client, _, client, _, SNDLEVEL_TRAFFIC);
+}
+
+void Rage_Slam(int client, const char[] ability, ConfigData cfg)
+{
+	StartMove(client, ability, cfg, Move_SlamFreeze);
+	
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, {0.0, 0.0, 0.0});
+	SetEntityMoveType(client, MOVETYPE_NONE);
+	
+	if(cfg.GetBool("thirdperson", true) && !GetEntProp(client, Prop_Send, "m_nForceTauntCam"))
+	{
+		MoveThirdPerson[client] = true;
+		SetVariantInt(1);
+		AcceptEntityInput(client, "SetForcedTauntCam");
+	}
+	
+	FF2R_EmitBossSoundToAll("sound_slam", client, _, client, _, SNDLEVEL_TRAFFIC);
+}
+
+void CheckMove(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(MoveAbility[client]);
+	
+	if(!cfg || !IsPlayerAlive(client))
+	{
+		EndMove(client);
+		return;
+	}
+	
+	float vel[3];
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+	bool swimming = GetEntProp(client, Prop_Send, "m_nWaterLevel") > 1;
+	bool landed = swimming || (GetEntityFlags(client) & FL_ONGROUND);
+	float passed = GetGameTime() - MoveSince[client];
+	
+	switch(MoveState[client])
+	{
+		case Move_Lunge:
+		{
+			if(passed >= cfg.GetFloat("duration", 1.0) || (passed > 0.1 && landed && cfg.GetBool("land", true)))
+			{
+				EndMove(client, true);
+				return;
+			}
+			
+			// Hitting something would stop it
+			if(vel[0] * vel[0] + vel[1] * vel[1] < 10000.0)
+			{
+				float push[3];
+				GetAngleVectors(MoveAngles[client], push, NULL_VECTOR, NULL_VECTOR);
+				ScaleVector(push, cfg.GetFloat("speed", 1100.0));
+				push[2] = vel[2];
+				TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, push);
+			}
+		}
+		case Move_SlamFreeze:
+		{
+			if(passed < cfg.GetFloat("freeze", 0.1))
+				return;
+			
+			MoveState[client] = Move_SlamRise;
+			SetEntityMoveType(client, MOVETYPE_WALK);
+			vel[0] = 0.0;
+			vel[1] = 0.0;
+			vel[2] = cfg.GetFloat("upward", 800.0);
+			TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+		}
+		case Move_SlamRise:
+		{
+			if(passed >= cfg.GetFloat("delay", 1.1))
+			{
+				MoveState[client] = Move_SlamDrop;
+				vel[0] = 0.0;
+				vel[1] = 0.0;
+				vel[2] = -100.0;
+				TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+				SetEntityGravity(client, cfg.GetFloat("gravity", 10.0));
+			}
+			else if(vel[2] < 0.0)
+			{
+				vel[2] = 0.0;	// Hang in the air until it's time
+				TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+			}
+		}
+		case Move_SlamDrop:
+		{
+			if(landed)
+				EndMove(client, !swimming);
+		}
 	}
 }
 

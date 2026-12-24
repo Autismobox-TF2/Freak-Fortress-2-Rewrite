@@ -375,6 +375,270 @@
 			]
 		},
 		{
+			"name": "special_button",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "A button activates slots. Use more than one with other names, such as \"special_button_slam\"",
+			"settings": [
+				{
+					"name": "button",
+					"example": "13",
+					"description": "Button (11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "cost",
+					"example": "20.0",
+					"description": "Rage used up",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "10.0",
+					"description": "Time before the button can be used again",
+					"type": "number"
+				},
+				{
+					"name": "ground",
+					"example": "true",
+					"description": "If it works while standing on the ground",
+					"type": "boolean"
+				},
+				{
+					"name": "air",
+					"example": "true",
+					"description": "If it works in midair",
+					"type": "boolean"
+				},
+				{
+					"name": "water",
+					"example": "false",
+					"description": "If it works in water",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "text",
+					"example": "Lunge: RELOAD",
+					"description": "Text shown to the boss, red when it can't be used. Can use \"text_en\", etc.",
+					"type": "text"
+				},
+				{
+					"name": "y",
+					"example": "0.62",
+					"description": "Vertical position of all button texts, taken from the first button",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_lunge",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss dashes where it looks. Use \"rage_touch\" in the same slot to hurt players on the way",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "speed",
+					"example": "1100.0",
+					"description": "Speed of the dash",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "1.0",
+					"description": "Longest time it goes on",
+					"type": "number"
+				},
+				{
+					"name": "up",
+					"example": "45.0",
+					"description": "Steepest angle upward (0-90)",
+					"type": "number"
+				},
+				{
+					"name": "down",
+					"example": "45.0",
+					"description": "Steepest angle downward (0-90)",
+					"type": "number"
+				},
+				{
+					"name": "land",
+					"example": "true",
+					"description": "If it ends when the boss lands on the ground or in water",
+					"type": "boolean"
+				},
+				{
+					"name": "conditions",
+					"example": "28 ; 83",
+					"description": "Conditions during the dash",
+					"type": "text"
+				},
+				{
+					"name": "low",
+					"example": "",
+					"description": "Lowest slot to activate when it ends. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "",
+					"description": "Highest slot to activate when it ends. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_lunge",
+					"example": [
+						{
+							"name": "misc/halloween/strongman_fast_swing_01.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_slam",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss rises, hangs in the air, and drops. Use \"rage_strike\" in the slot for landing to hurt players",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "freeze",
+					"example": "0.1",
+					"description": "Time the boss hangs still before rising",
+					"type": "number"
+				},
+				{
+					"name": "upward",
+					"example": "800.0",
+					"description": "Speed of rising",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "1.1",
+					"description": "Time from the start until the boss drops",
+					"type": "number"
+				},
+				{
+					"name": "gravity",
+					"example": "10.0",
+					"description": "Gravity while dropping. Players normally have 1.0",
+					"type": "number"
+				},
+				{
+					"name": "conditions",
+					"example": "28",
+					"description": "Conditions until the boss lands",
+					"type": "number"
+				},
+				{
+					"name": "thirdperson",
+					"example": "true",
+					"description": "If the boss sees itself from behind until it lands",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "11",
+					"description": "Lowest slot to activate on landing. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "11",
+					"description": "Highest slot to activate on landing. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_slam",
+					"example": [
+						{
+							"name": "vo/halloween_boss/knight_alert.mp3",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_attack",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss attacks by itself",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "alternate",
+					"example": "true",
+					"description": "If every second attack uses the other fist, with fists",
+					"type": "boolean"
+				}
+			]
+		},
+		{
 			"name": "special_flap",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "passive",
@@ -1143,10 +1407,52 @@
 					"type": "text"
 				},
 				{
+					"name": "beams",
+					"example": "true",
+					"description": "If the beams and the ring are shown",
+					"type": "boolean"
+				},
+				{
 					"name": "particle",
 					"example": "asplode_hoodoo",
 					"description": "Particle effect of the hit",
 					"type": "text"
+				},
+				{
+					"name": "particle2",
+					"example": "",
+					"description": "Second particle effect of the hit",
+					"type": "text"
+				},
+				{
+					"name": "curve",
+					"example": "1.0",
+					"description": "Above 1.0, damage falls off faster close to the middle",
+					"type": "number"
+				},
+				{
+					"name": "buildings",
+					"example": "0.0",
+					"description": "Damage to enemy buildings, multiplied (0.0=None)",
+					"options": [
+						{
+							"value": 0,
+							"text": "None"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "airborne",
+					"example": "true",
+					"description": "If players in midair are hit too",
+					"type": "boolean"
+				},
+				{
+					"name": "shake",
+					"example": "false",
+					"description": "If the ground shakes",
+					"type": "boolean"
 				}
 			],
 			"sounds": [
@@ -1311,6 +1617,24 @@
 					"type": "number"
 				},
 				{
+					"name": "reach",
+					"example": "4.0",
+					"description": "How far around the boss it hurts",
+					"type": "number"
+				},
+				{
+					"name": "buildings",
+					"example": "0.0",
+					"description": "Damage to enemy buildings the boss walks into",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on whoever is hurt",
+					"type": "text"
+				},
+				{
 					"name": "front",
 					"example": "true",
 					"description": "If it only works on players in front of the boss",
@@ -1321,6 +1645,19 @@
 					"example": "true",
 					"description": "If the boss can walk through players meanwhile",
 					"type": "boolean"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_touch",
+					"example": [
+						{
+							"name": "weapons/fist_hit_world1.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		},
