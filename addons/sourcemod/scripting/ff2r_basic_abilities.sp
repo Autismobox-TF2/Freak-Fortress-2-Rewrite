@@ -144,6 +144,8 @@
 		"button"		"13"		// Button (11=M2, 13=Reload, 25=M3)
 		"cost"			"20.0"		// Rage used up
 		"cooldown"		"10.0"		// Time before the button can be used again
+		"hold"			"0.0"		// How long to hold the button. It activates when the boss lets go after that
+		"look"			"0.0"		// With "hold": how far the boss has to look up when letting go, in degrees. 45 is like a Super Jump
 		"ground"		"true"		// If it works while standing on the ground
 		"air"			"true"		// If it works in midair
 		"water"			"false"		// If it works in water
@@ -753,6 +755,7 @@
 		"melee"			"true"		// If only melee hits count
 		"cooldown"		"0.0"		// Time before another hit counts
 		"chance"		"1.0"		// Chance for a hit to count, from 0.0 to 1.0
+		"condition"		""			// If filled, hits only count while the boss has this condition
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -768,7 +771,7 @@
 	}
 	
 	
-	"rage_switch_team"	// Players fight for the boss for a while. Whoever dies goes back at once
+	"rage_switch_team"	// Players fight for the boss for a while. Whoever dies goes back at once. The last enemy never switches
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"8.0"		// How long they stay on the boss's team, 0 for the rest of the round
@@ -993,6 +996,7 @@ int ButtonCount[MAXTF2PLAYERS];
 char ButtonAbility[MAXTF2PLAYERS][MAX_BUTTONS][64];
 float ButtonReadyAt[MAXTF2PLAYERS][MAX_BUTTONS];
 int ButtonUses[MAXTF2PLAYERS][MAX_BUTTONS];
+float ButtonSince[MAXTF2PLAYERS][MAX_BUTTONS];	// When the boss began to hold it, 0.0 when not holding
 int ButtonsHeld[MAXTF2PLAYERS];
 float ButtonTextAt[MAXTF2PLAYERS];
 
@@ -3408,24 +3412,53 @@ void FindButtons(int client, BossData cfg)
 	{
 		ButtonReadyAt[client][i] = 0.0;
 		ButtonUses[client][i] = 0;
+		ButtonSince[client][i] = 0.0;
 	}
 }
 
 void CheckButtons(int client, int buttons)
 {
 	int pressed = buttons & ~ButtonsHeld[client];
+	int released = ButtonsHeld[client] & ~buttons;
 	ButtonsHeld[client] = buttons;
 	
 	BossData boss = FF2R_GetBossData(client);
 	if(!boss || !IsPlayerAlive(client))
 		return;
 	
-	if(pressed)
+	if(pressed || released)
 	{
 		for(int i; i < ButtonCount[client]; i++)
 		{
 			AbilityData cfg = boss.GetAbility(ButtonAbility[client][i]);
-			if(!cfg || !(pressed & (1 << cfg.GetInt("button", 13))) || !ButtonReady(client, boss, cfg, i))
+			if(!cfg)
+				continue;
+			
+			int button = 1 << cfg.GetInt("button", 13);
+			float hold = cfg.GetFloat("hold");
+			if(hold > 0.0)
+			{
+				if((pressed & button) && ButtonReady(client, boss, cfg, i))
+					ButtonSince[client][i] = GetGameTime();
+				
+				if(!(released & button) || !ButtonSince[client][i])
+					continue;
+				
+				bool full = GetGameTime() - ButtonSince[client][i] >= hold;
+				ButtonSince[client][i] = 0.0;
+				
+				float ang[3];
+				GetClientEyeAngles(client, ang);
+				float look = cfg.GetFloat("look");
+				if(!full || (look > 0.0 && ang[0] > -look))
+					continue;
+			}
+			else if(!(pressed & button))
+			{
+				continue;
+			}
+			
+			if(!ButtonReady(client, boss, cfg, i))
 				continue;
 			
 			boss.SetFloat("charge0", boss.GetFloat("charge0") - cfg.GetFloat("cost"));
@@ -3502,6 +3535,13 @@ void DrawButtonTexts(int client, BossData boss)
 		
 		if(ButtonReady(client, boss, cfg, i))
 		{
+			float hold = cfg.GetFloat("hold");
+			if(text[0] && hold > 0.0 && ButtonSince[client][i])
+			{
+				int part = RoundToFloor((GetGameTime() - ButtonSince[client][i]) / hold * 100.0);
+				Format(text, sizeof(text), "%s (%d%%)", text, part > 100 ? 100 : part);
+			}
+			
 			Format(ready, sizeof(ready), "%s%s\n", ready, text);
 			StrCat(waiting, sizeof(waiting), " \n");
 		}
@@ -4759,6 +4799,10 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 	if(!cfg || (cfg.GetBool("melee", true) && !(damagetype & DMG_CLUB)) || GetURandomFloat() >= cfg.GetFloat("chance", 1.0))
 		return;
 	
+	int condition = cfg.GetInt("condition", -1);
+	if(condition != -1 && !TF2_IsPlayerInCondition(attacker, view_as<TFCond>(condition)))
+		return;
+	
 	HitReadyAt[attacker] = GetGameTime() + cfg.GetFloat("cooldown");
 	TargetOf[attacker] = GetClientUserId(victim);
 	active = true;
@@ -4829,6 +4873,13 @@ void Rage_SwitchTeam(int client, ConfigData cfg)
 	float uber = cfg.GetFloat("uber", 1.0);
 	int team = GetClientTeam(client);
 	
+	int left;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
+			left++;
+	}
+	
 	int players[MAXTF2PLAYERS];
 	for(int group = Group_Target; group <= Group_Enemies; group++)
 	{
@@ -4836,7 +4887,7 @@ void Rage_SwitchTeam(int client, ConfigData cfg)
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
-		for(int i; i < count; i++)
+		for(int i; i < count && left > 1; i++)
 		{
 			int target = players[i];
 			if(FF2R_GetBossData(target) || GetClientTeam(target) == team || TF2_IsPlayerInCondition(target, TFCond_Ubercharged))
@@ -4851,6 +4902,7 @@ void Rage_SwitchTeam(int client, ConfigData cfg)
 				SwitchTimer[target] = CreateTimer(duration, Timer_SwitchBack, target);
 			
 			SetTeamAlive(target, team);
+			left--;
 			if(uber > 0.0)
 				TF2Tools_AddCondition(target, TFCond_Ubercharged, uber);
 			

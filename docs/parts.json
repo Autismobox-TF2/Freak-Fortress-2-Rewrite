@@ -466,6 +466,18 @@
 					"type": "number"
 				},
 				{
+					"name": "hold",
+					"example": "0.0",
+					"description": "How long to hold the button. It activates when the boss lets go after that",
+					"type": "number"
+				},
+				{
+					"name": "look",
+					"example": "0.0",
+					"description": "With \"hold\": how far the boss has to look up when letting go, in degrees. 45 is like a Super Jump",
+					"type": "number"
+				},
+				{
 					"name": "ground",
 					"example": "true",
 					"description": "If it works while standing on the ground",
@@ -2687,6 +2699,12 @@
 					"example": "1.0",
 					"description": "Chance for a hit to count, from 0.0 to 1.0",
 					"type": "number"
+				},
+				{
+					"name": "condition",
+					"example": "",
+					"description": "If filled, hits only count while the boss has this condition",
+					"type": "text"
 				}
 			]
 		},
@@ -2720,7 +2738,7 @@
 			"name": "rage_switch_team",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "action",
-			"description": "Players fight for the boss for a while. Whoever dies goes back at once",
+			"description": "Players fight for the boss for a while. Whoever dies goes back at once. The last enemy never switches",
 			"settings": [
 				{
 					"name": "slot",
