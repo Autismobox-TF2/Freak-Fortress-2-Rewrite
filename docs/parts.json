@@ -1006,6 +1006,18 @@
 					"type": "number"
 				},
 				{
+					"name": "falloff",
+					"example": "0.0",
+					"description": "Part of the damage that is lost at the max distance, less when closer",
+					"type": "number"
+				},
+				{
+					"name": "minimum",
+					"example": "0.0",
+					"description": "Least damage after \"falloff\"",
+					"type": "number"
+				},
+				{
 					"name": "type",
 					"example": "0",
 					"description": "Damage types added together",
@@ -2639,6 +2651,454 @@
 			]
 		},
 		{
+			"name": "special_hit",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Activates slots when the boss hurts an enemy, who becomes the target",
+			"settings": [
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "melee",
+					"example": "true",
+					"description": "If only melee hits count",
+					"type": "boolean"
+				},
+				{
+					"name": "cooldown",
+					"example": "0.0",
+					"description": "Time before another hit counts",
+					"type": "number"
+				},
+				{
+					"name": "chance",
+					"example": "1.0",
+					"description": "Chance for a hit to count, from 0.0 to 1.0",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_revive_markers",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Enemies leave a marker when they die, which a Medic can heal to bring them back",
+			"settings": [
+				{
+					"name": "duration",
+					"example": "30.0",
+					"description": "How long a marker stays, 0 to keep it",
+					"type": "number"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If enemies leave one",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If the boss's minions leave one",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_switch_team",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Players fight for the boss for a while. Whoever dies goes back at once",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long they stay on the boss's team, 0 for the rest of the round",
+					"type": "number"
+				},
+				{
+					"name": "uber",
+					"example": "1.0",
+					"description": "How long they are invulnerable after switching",
+					"type": "number"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If the target switches",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If enemies switch",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "Max distance of enemies",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_switch_team",
+					"example": [
+						{
+							"name": "ambient/halloween/mysterious_perc_01.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_pull",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Pulls players to the boss. Use \"rage_target_aim\" before it to pull who the boss looks at",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "multiply",
+					"example": "1.5",
+					"description": "Speed for every unit of distance. Below 0 to push away",
+					"type": "number"
+				},
+				{
+					"name": "upward",
+					"example": "300.0",
+					"description": "Speed upwards",
+					"type": "number"
+				},
+				{
+					"name": "weightless",
+					"example": "0.25",
+					"description": "How long they have no gravity",
+					"type": "number"
+				},
+				{
+					"name": "beam",
+					"example": "",
+					"description": "Material of a beam between them and the boss, such as \"materials/swamp/cable/rope_swamp.vmt\"",
+					"type": "text"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If to pull the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to pull enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to pull allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_abduct",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Beams around the boss that stun players and lift them up",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "count",
+					"example": "15",
+					"description": "How many beams",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.25",
+					"description": "Time between new beams",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "600.0",
+					"description": "How far from the boss they can be",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long a beam stays",
+					"type": "number"
+				},
+				{
+					"name": "width",
+					"example": "100.0",
+					"description": "Width of a beam",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "1000.0",
+					"description": "Height of a beam",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "30.0",
+					"description": "Speed at which it lifts players",
+					"type": "number"
+				},
+				{
+					"name": "stun",
+					"example": "2.0",
+					"description": "How long players are stunned, again every second. 0 for no stun",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "12.0",
+					"description": "Damage every second at the top, less when lower",
+					"type": "number"
+				},
+				{
+					"name": "kill",
+					"example": "0.95",
+					"description": "Height at which players die, as a part of the beam. 0 to never kill",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "teleported_mvm_bot",
+					"description": "Particle effect at the bottom",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_abduct",
+					"example": [
+						{
+							"name": "npc/scanner/combat_scan5.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_bombs",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss throws bombs in all directions",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long the boss keeps throwing",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.32",
+					"description": "Time between throws",
+					"type": "number"
+				},
+				{
+					"name": "minimum",
+					"example": "3",
+					"description": "Fewest bombs of one throw",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "5",
+					"description": "Most bombs of one throw",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "55.0",
+					"description": "Damage of a bomb",
+					"type": "number"
+				},
+				{
+					"name": "fuse",
+					"example": "3.0",
+					"description": "Time before a bomb explodes by itself",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "500.0",
+					"description": "Highest speed forward and to the side",
+					"type": "number"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model of the bombs, such as \"models/props_lakeside_event/bomb_temp.mdl\"",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_noclip",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss can fly through walls. It ends in the last free place when the boss is stuck",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "2.0",
+					"description": "Flying speed, sv_noclipspeed. The game's own is 5",
+					"type": "number"
+				},
+				{
+					"name": "acceleration",
+					"example": "10.0",
+					"description": "How fast it gets there, sv_noclipaccelerate. The game's own is 5",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_scramble",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The controls of players stop working now and then",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "chance",
+					"example": "0.5",
+					"description": "How often a moment is lost, from 0.0 to 1.0",
+					"type": "number"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to affect allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_bhop",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Hold jump to keep jumping without losing speed",
+			"settings": [
+				{
+					"name": "keep",
+					"example": "1.0",
+					"description": "Part of the speed that is kept with every jump",
+					"type": "number"
+				},
+				{
+					"name": "add",
+					"example": "0.0",
+					"description": "Speed added with every jump",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "0.0",
+					"description": "Highest speed it can reach, 0 for no limit",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "rage_danmaku_condition",
 			"plugin": "ff2r_danmaku_abilities",
 			"kind": "action",
@@ -3245,6 +3705,12 @@
 					"name": "move to spawn",
 					"example": "false",
 					"description": "Whether player should be moved to spawnroom",
+					"type": "boolean"
+				},
+				{
+					"name": "killed",
+					"example": "false",
+					"description": "If only the player the boss just killed comes back, where they died. For a kill slot",
 					"type": "boolean"
 				},
 				{
