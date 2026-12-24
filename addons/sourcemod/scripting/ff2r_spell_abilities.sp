@@ -168,6 +168,51 @@
 		
 		"plugin_name"	"ff2r_spell_abilities"
 	}
+	
+	
+	"rage_dice"	// Picks one of some slots at random. With "special_rerolls", the boss can roll again before it counts
+	{
+		"slot"			"0"			// Ability slot
+		"low"			"10"		// Lowest slot to pick from
+		"high"			"15"		// Highest slot to pick from
+		"names"			"Snake eyes ; Nothing ; Full house"	// Name of each slot, from the lowest to the highest. Shown to the boss
+		"enemies"		"false"		// If every enemy gets a roll of their own, with that enemy as the target. The boss can't roll those again
+		"allies"		"false"		// Same for allies of the boss. For the boss too, use a second "rage_dice"
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	
+	"special_rerolls"	// The boss sees what a "rage_dice" rolled, and can roll again
+	{
+		"start"			"2"			// Rerolls at the start
+		"maximum"		"5"			// Most rerolls to have
+		"damage"		"1000.0"	// Damage to deal for another one (0=None)
+		"button"		"13"		// Button to roll again (11=M2, 13=Reload, 25=M3)
+		"time"			"4.0"		// Time to decide. After that, the roll counts
+		"cooldown"		"10.0"		// Time between two rerolls
+		"text"			"{result}. Press RELOAD to roll again ({left} left)"	// Shown to the boss. Can use "text_en", etc.
+		"sound"			""			// Sound of rolling again
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	
+	"rage_mark"	// Marks enemies at random, such as with a card suit. What happens to them depends on their mark
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"20.0"		// How long the marks stay, 0 for the rest of the round
+		"marks"			"2"			// Number of different marks, up to 8
+		"particles"		"superrare_burning1 ; superrare_burning2"	// Particle effect of each mark
+		"texts"			"You're worth a lot ; You take more damage"	// Text for the marked player, one for each mark
+		"damage"		"1.0 ; 2.0"	// Damage they take from the boss's team, multiplied, one for each mark
+		"blasts"		"100.0 ; 0.0"	// Damage of an explosion when they die, one for each mark. It hurts other enemies
+		"blast radius"	"300.0"		// Size of that explosion
+		"low"			"10"		// Slot to activate when a player with the first mark dies. The next mark has the slot after that, and so on
+		"alive"			""			// Same, but activated every second for each player who is alive with that mark, as the target
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -236,6 +281,25 @@ float GazeAt[MAXTF2PLAYERS];
 char GazeAbility[MAXTF2PLAYERS][64];
 float GazedUntil[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Boss, then the enemy
 
+char DiceAbility[MAXTF2PLAYERS][64];	// Empty when no roll waits for the boss
+int DiceSlot[MAXTF2PLAYERS];
+float DiceUntil[MAXTF2PLAYERS];
+bool HasRerolls[MAXTF2PLAYERS];
+int Rerolls[MAXTF2PLAYERS];
+float RerollAt[MAXTF2PLAYERS];
+float RerollDamage[MAXTF2PLAYERS];
+bool RerollHeld[MAXTF2PLAYERS];
+Handle SyncDice;
+
+#define MAXMARKS	8
+int Mark[MAXTF2PLAYERS];	// 0 for none
+int MarkBy[MAXTF2PLAYERS];	// Boss who gave the mark
+float MarkUntil[MAXTF2PLAYERS];
+float MarkDamage[MAXTF2PLAYERS];
+int MarkEffect[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
+char MarkAbility[MAXTF2PLAYERS][64];	// Of the boss
+float MarkAt[MAXTF2PLAYERS];	// Of the boss
+
 ConVar CvarFriendlyFire;
 Handle FriendlyTimer;
 
@@ -263,11 +327,13 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	SyncFlight = CreateHudSynchronizer();
+	SyncDice = CreateHudSynchronizer();
 	StoppedThings = new ArrayList(5);
 	CvarFriendlyFire = FindConVar("mp_friendlyfire");
 	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_start", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("player_builtobject", OnBuild);
+	HookEvent("player_death", OnPlayerDeath);
 	
 	TF2Tools_PluginStart();
 	
@@ -323,6 +389,7 @@ public void OnMapStart()
 	PrecacheSound("weapons/flame_thrower_dg_loop.wav");
 	PrecacheSound("weapons/flame_thrower_end.wav");
 	PrecacheSound("player/spy_uncloak_feigndeath.wav");
+	PrecacheSound("items/pumpkin_explode3.wav");
 }
 
 public void OnClientPutInServer(int client)
@@ -340,6 +407,7 @@ public void OnClientDisconnect(int client)
 	Stopped[client] = false;
 	StoredDamage[client] = 0.0;
 	DrownUntil[client] = 0.0;
+	EndMark(client);
 	ForgetBoss(client);
 }
 
@@ -369,6 +437,16 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	WaterAt[client] = 0.0;
 	HasSense[client] = cfg.GetAbility("special_sense").IsMyPlugin();
 	SenseAt[client] = 0.0;
+	
+	ability = cfg.GetAbility("special_rerolls");
+	bool had = HasRerolls[client];
+	HasRerolls[client] = ability.IsMyPlugin();
+	if(HasRerolls[client] && (!setup || !had))
+	{
+		Rerolls[client] = ability.GetInt("start", 2);
+		RerollDamage[client] = 0.0;
+		RerollAt[client] = 0.0;
+	}
 }
 
 public void FF2R_OnBossRemoved(int client)
@@ -394,6 +472,14 @@ void ForgetBoss(int client)
 	HasSense[client] = false;
 	HasPlaces[client] = false;
 	GazeUntil[client] = 0.0;
+	HasRerolls[client] = false;
+	DiceAbility[client][0] = 0;
+	MarkAbility[client][0] = 0;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(MarkBy[target] == client)
+			EndMark(target);
+	}
 	for(int target; target < sizeof(SensedUntil[]); target++)
 	{
 		GazedUntil[client][target] = 0.0;
@@ -453,6 +539,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_Totem(client, ability, cfg);
 	}
+	else if(!StrContains(ability, "rage_dice", false))
+	{
+		Rage_Dice(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_mark", false))
+	{
+		Rage_Mark(client, ability, cfg);
+	}
 	else if(!StrContains(ability, "rage_gaze", false))
 	{
 		strcopy(GazeAbility[client], sizeof(GazeAbility[]), ability);
@@ -476,6 +570,331 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(GazeUntil[client])
 		CheckGaze(client);
+	
+	if(DiceAbility[client][0])
+		CheckDice(client, buttons);
+	
+	if(Mark[client] && MarkUntil[client] && GetGameTime() >= MarkUntil[client])
+		EndMark(client);
+	
+	if(MarkAbility[client][0])
+		CheckMarks(client);
+}
+
+// Gets one part of a list such as "a ; b ; c"
+bool GetListPart(ConfigData cfg, const char[] key, int part, char[] buffer, int length)
+{
+	char list[1024], parts[16][128];
+	buffer[0] = 0;
+	if(!cfg.GetString(key, list, sizeof(list)))
+		return false;
+	
+	int count = ExplodeString(list, ";", parts, sizeof(parts), sizeof(parts[]));
+	if(part < 0 || part >= count)
+		return false;
+	
+	strcopy(buffer, length, parts[part]);
+	TrimString(buffer);
+	return view_as<bool>(buffer[0]);
+}
+
+void Rage_Dice(int client, const char[] ability, ConfigData cfg)
+{
+	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+	int high = cfg.GetInt("high", low);
+	bool everyone;
+	
+	for(int group = Group_Enemies; group <= Group_Allies; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], false))
+			continue;
+		
+		everyone = true;
+		int before = GetTarget(client);
+		int players[MAXTF2PLAYERS];
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			if(!IsPlayerAlive(players[i]))	// A roll before this one can kill
+				continue;
+			
+			int slot = GetRandomInt(low, high);
+			char name[128];
+			if(GetListPart(cfg, "names", slot - low, name, sizeof(name)))
+				PrintToChat(players[i], "%s", name);
+			
+			SetTarget(client, players[i]);
+			FF2R_DoBossSlot(client, slot, slot);
+		}
+		SetTarget(client, before);
+	}
+	
+	if(everyone)
+		return;
+	
+	if(DiceAbility[client][0])	// The roll before this one counts now
+		EndDice(client);
+	
+	strcopy(DiceAbility[client], sizeof(DiceAbility[]), ability);
+	DiceSlot[client] = GetRandomInt(low, high);
+	
+	AbilityData rerolls = GetRerolls(client);
+	if(!rerolls || Rerolls[client] < 1 || GetGameTime() < RerollAt[client])
+	{
+		EndDice(client);
+		return;
+	}
+	
+	DiceUntil[client] = GetGameTime() + rerolls.GetFloat("time", 4.0);
+	RerollHeld[client] = true;	// The button has to be pressed again when it is also the one that rolled
+	ShowDice(client, cfg, rerolls);
+}
+
+AbilityData GetRerolls(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return null;
+	
+	AbilityData cfg = boss.GetAbility("special_rerolls");
+	return cfg.IsMyPlugin() ? cfg : null;
+}
+
+void ShowDice(int client, ConfigData cfg, ConfigData rerolls)
+{
+	char text[256], buffer[128];
+	SetGlobalTransTarget(client);
+	GetLanguageInfo(GetClientLanguage(client), buffer, sizeof(buffer));
+	Format(buffer, sizeof(buffer), "text_%s", buffer);
+	if(!rerolls.GetString(buffer, text, sizeof(text)))
+		rerolls.GetString("text", text, sizeof(text), "{result}. Press RELOAD to roll again ({left} left)");
+	
+	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+	if(!GetListPart(cfg, "names", DiceSlot[client] - low, buffer, sizeof(buffer)))
+		IntToString(DiceSlot[client] - low + 1, buffer, sizeof(buffer));
+	
+	ReplaceString(text, sizeof(text), "{result}", buffer);
+	IntToString(Rerolls[client], buffer, sizeof(buffer));
+	ReplaceString(text, sizeof(text), "{left}", buffer);
+	
+	SetHudTextParams(-1.0, 0.3, DiceUntil[client] - GetGameTime(), 255, 200, 60, 255);
+	ShowSyncHudText(client, SyncDice, "%s", text);
+}
+
+void CheckDice(int client, int buttons)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg = boss ? boss.GetAbility(DiceAbility[client]) : null;
+	AbilityData rerolls = GetRerolls(client);
+	if(!cfg || !rerolls || !IsPlayerAlive(client))
+	{
+		DiceAbility[client][0] = 0;
+		return;
+	}
+	
+	bool held = view_as<bool>(buttons & (1 << rerolls.GetInt("button", 13)));
+	if(held && !RerollHeld[client] && Rerolls[client] > 0)
+	{
+		Rerolls[client]--;
+		RerollAt[client] = GetGameTime() + rerolls.GetFloat("cooldown", 10.0);
+		
+		int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+		DiceSlot[client] = GetRandomInt(low, cfg.GetInt("high", low));
+		
+		char sound[PLATFORM_MAX_PATH];
+		if(rerolls.GetString("sound", sound, sizeof(sound)))
+		{
+			PrecacheSound(sound);
+			EmitSoundToClient(client, sound);
+		}
+		
+		EndDice(client);
+		return;
+	}
+	
+	RerollHeld[client] = held;
+	if(GetGameTime() >= DiceUntil[client])
+		EndDice(client);
+}
+
+// The roll counts
+void EndDice(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg = boss ? boss.GetAbility(DiceAbility[client]) : null;
+	DiceAbility[client][0] = 0;
+	ClearSyncHud(client, SyncDice);
+	if(!cfg)
+		return;
+	
+	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+	char name[128];
+	if(GetListPart(cfg, "names", DiceSlot[client] - low, name, sizeof(name)))
+		PrintToChat(client, "%s", name);
+	
+	FF2R_DoBossSlot(client, DiceSlot[client], DiceSlot[client]);
+}
+
+void GainRerolls(int client, float damage)
+{
+	AbilityData cfg = GetRerolls(client);
+	float needed = cfg ? cfg.GetFloat("damage", 1000.0) : 0.0;
+	if(needed <= 0.0)
+		return;
+	
+	int maximum = cfg.GetInt("maximum", 5);
+	RerollDamage[client] += damage;
+	while(RerollDamage[client] >= needed)
+	{
+		RerollDamage[client] -= needed;
+		if(Rerolls[client] < maximum)
+			Rerolls[client]++;
+	}
+}
+
+void Rage_Mark(int client, const char[] ability, ConfigData cfg)
+{
+	strcopy(MarkAbility[client], sizeof(MarkAbility[]), ability);
+	MarkAt[client] = GetGameTime() + 1.0;
+	
+	int marks = cfg.GetInt("marks", 2);
+	if(marks > MAXMARKS)
+		marks = MAXMARKS;
+	
+	float duration = cfg.GetFloat("duration", 20.0);
+	int players[MAXTF2PLAYERS];
+	int count = GetGroup(client, Group_Enemies, cfg, players);
+	char buffer[128];
+	for(int i; i < count; i++)
+	{
+		int target = players[i];
+		EndMark(target);
+		Mark[target] = GetRandomInt(1, marks);
+		MarkBy[target] = client;
+		MarkUntil[target] = duration > 0.0 ? GetGameTime() + duration : 0.0;
+		MarkDamage[target] = GetListPart(cfg, "damage", Mark[target] - 1, buffer, sizeof(buffer)) ? StringToFloat(buffer) : 1.0;
+		
+		if(GetListPart(cfg, "texts", Mark[target] - 1, buffer, sizeof(buffer)))
+			PrintToChat(target, "%s", buffer);
+		
+		if(GetListPart(cfg, "particles", Mark[target] - 1, buffer, sizeof(buffer)))
+			MarkEffect[target] = MarkParticle(target, buffer);
+	}
+}
+
+int MarkParticle(int client, const char[] effect)
+{
+	int entity = CreateEntityByName("info_particle_system");
+	if(entity == -1)
+		return INVALID_ENT_REFERENCE;
+	
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	TeleportEntity(entity, pos);
+	DispatchKeyValue(entity, "effect_name", effect);
+	DispatchSpawn(entity);
+	SetVariantString("!activator");
+	AcceptEntityInput(entity, "SetParent", client);
+	ActivateEntity(entity);
+	AcceptEntityInput(entity, "Start");
+	return EntIndexToEntRef(entity);
+}
+
+void EndMark(int client)
+{
+	Mark[client] = 0;
+	MarkBy[client] = 0;
+	if(MarkEffect[client] != INVALID_ENT_REFERENCE)
+	{
+		int entity = EntRefToEntIndex(MarkEffect[client]);
+		if(entity != -1)
+			RemoveEntity(entity);
+		
+		MarkEffect[client] = INVALID_ENT_REFERENCE;
+	}
+}
+
+// Every second, activates the "alive" slots
+void CheckMarks(int client)
+{
+	if(GetGameTime() < MarkAt[client])
+		return;
+	
+	MarkAt[client] = GetGameTime() + 1.0;
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg = boss ? boss.GetAbility(MarkAbility[client]) : null;
+	int low = cfg ? cfg.GetInt("alive", NO_SLOT) : NO_SLOT;
+	if(low == NO_SLOT)
+		return;
+	
+	int before = GetTarget(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(Mark[target] && MarkBy[target] == client && IsClientInGame(target) && IsPlayerAlive(target))
+		{
+			SetTarget(client, target);
+			FF2R_DoBossSlot(client, low + Mark[target] - 1, low + Mark[target] - 1);
+		}
+	}
+	SetTarget(client, before);
+}
+
+void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
+{
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	if(!victim || !Mark[victim] || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+		return;
+	
+	int mark = Mark[victim];
+	int client = MarkBy[victim];
+	EndMark(victim);
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg = boss ? boss.GetAbility(MarkAbility[client]) : null;
+	if(!cfg)
+		return;
+	
+	char buffer[128];
+	if(GetListPart(cfg, "blasts", mark - 1, buffer, sizeof(buffer)) && StringToFloat(buffer) > 0.0)
+		MarkBlast(client, victim, StringToFloat(buffer), cfg.GetFloat("blast radius", 300.0));
+	
+	int low = cfg.GetInt("low", NO_SLOT);
+	if(low != NO_SLOT)
+		FF2R_DoBossSlot(client, low + mark - 1, low + mark - 1);
+}
+
+// The body of a marked player blows up
+void MarkBlast(int client, int victim, float damage, float radius)
+{
+	float pos1[3], pos2[3];
+	GetClientAbsOrigin(victim, pos1);
+	
+	int entity = CreateEntityByName("info_particle_system");
+	if(entity != -1)
+	{
+		TeleportEntity(entity, pos1);
+		DispatchKeyValue(entity, "effect_name", "mvm_tank_destroy");
+		DispatchSpawn(entity);
+		ActivateEntity(entity);
+		AcceptEntityInput(entity, "Start");
+		SetVariantString("OnUser1 !self:Kill::5.0:1");
+		AcceptEntityInput(entity, "AddOutput");
+		AcceptEntityInput(entity, "FireUser1");
+	}
+	EmitSoundToAll("items/pumpkin_explode3.wav", victim);
+	
+	int players[MAXTF2PLAYERS];
+	int count = GetGroup(client, Group_Enemies, null, players);
+	for(int i; i < count; i++)
+	{
+		if(players[i] == victim || !IsPlayerAlive(players[i]))	// One blast can set off the next
+			continue;
+		
+		GetClientAbsOrigin(players[i], pos2);
+		if(GetVectorDistance(pos1, pos2) <= radius)
+			SDKHooks_TakeDamage(players[i], client, client, damage, DMG_BLAST|DMG_ALWAYSGIB);
+	}
 }
 
 public void OnGameFrame()
@@ -914,6 +1333,16 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 		StartFeign(victim);
 	}
 	
+	bool changed;
+	if(Mark[victim] && MarkDamage[victim] != 1.0 && attacker > 0 && attacker <= MaxClients && IsClientInGame(MarkBy[victim]) && GetClientTeam(attacker) == GetClientTeam(MarkBy[victim]))
+	{
+		damage *= MarkDamage[victim];
+		changed = true;
+	}
+	
+	if(damage > 0.0 && attacker > 0 && attacker <= MaxClients && attacker != victim && HasRerolls[attacker])
+		GainRerolls(attacker, damage);
+	
 	if(Stopped[victim] && StopBy && damage > 0.0)
 	{
 		char type[8] = "later";
@@ -934,7 +1363,7 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	}
 	
 	if(!FeignUntil[victim])
-		return Plugin_Continue;
+		return changed ? Plugin_Changed : Plugin_Continue;
 	
 	damage *= FeignDamage[victim];
 	return Plugin_Changed;

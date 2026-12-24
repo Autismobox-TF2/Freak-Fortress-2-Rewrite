@@ -35,6 +35,8 @@
 				"ondamage"		"0.0"	// Gain for every point of damage dealt
 				"onhit"			"0.0"	// Gain every time the boss hurts someone, however much
 				"onairblast"	"0.0"	// Gain when airblasted
+				
+				"full"			""		// Slot to activate the first time it reaches the maximum
 			}
 		}
 		
@@ -58,7 +60,7 @@
 				// 64: Priority (Will always appear when "limit" is on)
 				
 				"button"	""		// Button that casts it right away (attack, jump, duck, alt-fire, reload, special, medic)
-				"mode"		"-1"	// Only there in this mode (-1=Always), see "rage_menu_mode"
+				"mode"		"-1"	// Only there in this mode (-1=Always), see "rage_menu_mode". Can be a list such as "1 ; 2"
 				
 				"cost"	// Contains two different methods
 				{
@@ -82,6 +84,16 @@
 		"mode"		"-1"		// Mode to go to (-1=The next one)
 		"modes"		"2"			// Number of modes, for going to the next one
 		"low"		"8"			// Slot to activate in mode 0, mode 1 activates the one after it, and so on. If left blank, none
+		
+		"plugin_name"	"ff2r_menu_abilities"
+	}
+	
+	"rage_mana"	// Changes how much of a mana of the menu the boss has
+	{
+		"slot"		"0"			// Ability slot
+		"mana"		"0"			// Which mana, as in "manas"
+		"multiply"	"1.0"		// What it is multiplied by. A range such as "0.0 ; 2.0" for a random number
+		"add"		"0.0"		// How much is added after that, or taken away when below 0. Can be a range too
 		
 		"plugin_name"	"ff2r_menu_abilities"
 	}
@@ -370,6 +382,12 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	if(!StrContains(ability, "rage_menu_mode", false))
 	{
 		Rage_MenuMode(client, cfg);
+		return;
+	}
+	
+	if(!StrContains(ability, "rage_mana", false))
+	{
+		Rage_Mana(client, cfg);
 		return;
 	}
 	
@@ -1034,8 +1052,18 @@ bool CastSpell(int client, BossData boss, AbilityData ability, ConfigData spell)
 
 bool InMode(int client, ConfigData spell)
 {
-	int mode = spell.GetInt("mode", -1);
-	return mode < 0 || mode == SpellMode[client];
+	char buffer[64], buffers[8][8];
+	if(!spell.GetString("mode", buffer, sizeof(buffer)))
+		return true;
+	
+	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < count; i++)
+	{
+		int mode = StringToInt(buffers[i]);
+		if(mode < 0 || mode == SpellMode[client])
+			return true;
+	}
+	return false;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)
@@ -1137,6 +1165,13 @@ void TickManas(int client, BossData boss, AbilityData ability)
 		
 		SetBossCharge(boss, key, amount);
 		mana.SetFloat("display", amount);
+		
+		int full = mana.GetInt("full", -1);
+		if(full >= 0 && maximum > 0.0 && amount >= maximum)
+		{
+			mana.SetInt("full", -1);	// Only once
+			FF2R_DoBossSlot(client, full);
+		}
 	}
 	delete snap;
 }
@@ -1263,6 +1298,43 @@ void HudText(int client, int target, BossData boss, AbilityData ability, char[] 
 		StrCat(text, size, "\n");
 	}
 	delete snap;
+}
+
+// Reads a number, or a range such as "0.5 ; 2.0"
+float GetRange(ConfigData cfg, const char[] key, float usual)
+{
+	char buffer[64], buffers[2][16];
+	if(!cfg.GetString(key, buffer, sizeof(buffer)))
+		return usual;
+	
+	if(ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[])) < 2)
+		return StringToFloat(buffers[0]);
+	
+	return GetRandomFloat(StringToFloat(buffers[0]), StringToFloat(buffers[1]));
+}
+
+void Rage_Mana(int client, ConfigData cfg)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData ability = boss ? boss.GetAbility(ABILITY_NAME) : null;
+	if(!ability)
+		return;
+	
+	char key[16];
+	cfg.GetString("mana", key, sizeof(key), "0");
+	
+	float amount = GetBossCharge(boss, key) * GetRange(cfg, "multiply", 1.0) + GetRange(cfg, "add", 0.0);
+	
+	ConfigData manas = ability.GetSection("manas");
+	ConfigData mana = manas ? manas.GetSection(key) : null;
+	if(mana)
+	{
+		float maximum = mana.GetFloat("maximum");
+		if(maximum > 0.0 && amount > maximum)
+			amount = maximum;
+	}
+	
+	SetBossCharge(boss, key, amount < 0.0 ? 0.0 : amount);
 }
 
 void Rage_MenuMode(int client, ConfigData cfg)

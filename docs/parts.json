@@ -2748,7 +2748,7 @@
 				{
 					"name": "amount",
 					"example": "0.1",
-					"description": "Health to give, as a part of the maximum health (0.1=10%), or as points when above 1",
+					"description": "Health to give, as a part of the maximum health (0.1=10%), or as points when above 1. Below 0 takes health away, but never the last point",
 					"options": [
 						{
 							"value": 1,
@@ -3703,6 +3703,12 @@
 					"example": "800.0",
 					"description": "Max distance of enemies",
 					"type": "number"
+				},
+				{
+					"name": "back",
+					"example": "false",
+					"description": "If everyone who switched goes back instead",
+					"type": "boolean"
 				}
 			],
 			"sounds": [
@@ -9275,6 +9281,12 @@
 									"example": "0.0",
 									"description": "Gain when airblasted",
 									"type": "number"
+								},
+								{
+									"name": "full",
+									"example": "",
+									"description": "Slot to activate the first time it reaches the maximum",
+									"type": "text"
 								}
 							],
 							"type": "section"
@@ -9374,7 +9386,7 @@
 								{
 									"name": "mode",
 									"example": "-1",
-									"description": "Only there in this mode (-1=Always), see \"rage_menu_mode\"",
+									"description": "Only there in this mode (-1=Always), see \"rage_menu_mode\". Can be a list such as \"1 ; 2\"",
 									"options": [
 										{
 											"value": -1,
@@ -9458,6 +9470,38 @@
 					"example": "8",
 					"description": "Slot to activate in mode 0, mode 1 activates the one after it, and so on. If left blank, none",
 					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "rage_mana",
+			"plugin": "ff2r_menu_abilities",
+			"kind": "action",
+			"description": "Changes how much of a mana of the menu the boss has",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "mana",
+					"example": "0",
+					"description": "Which mana, as in \"manas\"",
+					"type": "number"
+				},
+				{
+					"name": "multiply",
+					"example": "1.0",
+					"description": "What it is multiplied by. A range such as \"0.0 ; 2.0\" for a random number",
+					"type": "number"
+				},
+				{
+					"name": "add",
+					"example": "0.0",
+					"description": "How much is added after that, or taken away when below 0. Can be a range too",
+					"type": "number"
 				}
 			]
 		},
@@ -11647,6 +11691,194 @@
 					"example": "models/weapons/c_models/c_scout_arms.mdl",
 					"description": "Model of the arms",
 					"type": "model"
+				}
+			]
+		},
+		{
+			"name": "rage_dice",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Picks one of some slots at random. With \"special_rerolls\", the boss can roll again before it counts",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to pick from",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "15",
+					"description": "Highest slot to pick from",
+					"type": "slot to activate"
+				},
+				{
+					"name": "names",
+					"example": "Snake eyes ; Nothing ; Full house",
+					"description": "Name of each slot, from the lowest to the highest. Shown to the boss",
+					"type": "text"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If every enemy gets a roll of their own, with that enemy as the target. The boss can't roll those again",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "Same for allies of the boss. For the boss too, use a second \"rage_dice\"",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "special_rerolls",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "passive",
+			"description": "The boss sees what a \"rage_dice\" rolled, and can roll again",
+			"settings": [
+				{
+					"name": "start",
+					"example": "2",
+					"description": "Rerolls at the start",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "5",
+					"description": "Most rerolls to have",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "1000.0",
+					"description": "Damage to deal for another one (0=None)",
+					"options": [
+						{
+							"value": 0,
+							"text": "None"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "button",
+					"example": "13",
+					"description": "Button to roll again (11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "time",
+					"example": "4.0",
+					"description": "Time to decide. After that, the roll counts",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "10.0",
+					"description": "Time between two rerolls",
+					"type": "number"
+				},
+				{
+					"name": "text",
+					"example": "{result}. Press RELOAD to roll again ({left} left)",
+					"description": "Shown to the boss. Can use \"text_en\", etc.",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "",
+					"description": "Sound of rolling again",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_mark",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Marks enemies at random, such as with a card suit. What happens to them depends on their mark",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "20.0",
+					"description": "How long the marks stay, 0 for the rest of the round",
+					"type": "number"
+				},
+				{
+					"name": "marks",
+					"example": "2",
+					"description": "Number of different marks, up to 8",
+					"type": "number"
+				},
+				{
+					"name": "particles",
+					"example": "superrare_burning1 ; superrare_burning2",
+					"description": "Particle effect of each mark",
+					"type": "text"
+				},
+				{
+					"name": "texts",
+					"example": "You're worth a lot ; You take more damage",
+					"description": "Text for the marked player, one for each mark",
+					"type": "text"
+				},
+				{
+					"name": "damage",
+					"example": "1.0 ; 2.0",
+					"description": "Damage they take from the boss's team, multiplied, one for each mark",
+					"type": "text"
+				},
+				{
+					"name": "blasts",
+					"example": "100.0 ; 0.0",
+					"description": "Damage of an explosion when they die, one for each mark. It hurts other enemies",
+					"type": "text"
+				},
+				{
+					"name": "blast radius",
+					"example": "300.0",
+					"description": "Size of that explosion",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Slot to activate when a player with the first mark dies. The next mark has the slot after that, and so on",
+					"type": "slot to activate"
+				},
+				{
+					"name": "alive",
+					"example": "",
+					"description": "Same, but activated every second for each player who is alive with that mark, as the target",
+					"type": "text"
 				}
 			]
 		}

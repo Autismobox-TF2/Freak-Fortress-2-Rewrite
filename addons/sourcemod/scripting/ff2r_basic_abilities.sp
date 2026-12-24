@@ -733,7 +733,7 @@
 	"rage_heal"	// Gives health
 	{
 		"slot"			"0"			// Ability slot
-		"amount"		"0.1"		// Health to give, as a part of the maximum health (0.1=10%), or as points when above 1
+		"amount"		"0.1"		// Health to give, as a part of the maximum health (0.1=10%), or as points when above 1. Below 0 takes health away, but never the last point
 		"overheal"		"1.0"		// Healing stops at this many times the maximum health
 		"boss"			"true"		// If to heal the boss
 		"target"		"false"		// If to heal the target
@@ -978,6 +978,7 @@
 		"target"		"false"		// If the target switches
 		"enemies"		"true"		// If enemies switch
 		"distance"		"800.0"		// Max distance of enemies
+		"back"			"false"		// If everyone who switched goes back instead
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -3978,7 +3979,15 @@ void DoHeal(int client, ConfigData cfg)
 			int maximum = boss ? boss.MaxHealth : GetEntProp(target, Prop_Data, "m_iMaxHealth");
 			int limit = RoundFloat(maximum * overheal);
 			int before = GetClientHealth(target);
-			int health = before + RoundToCeil(amount > 1.0 ? amount : maximum * amount);
+			int health = before + RoundToCeil((amount > 1.0 || amount < -1.0) ? amount : maximum * amount);
+			if(amount < 0.0)
+			{
+				if(health < before)
+					SetEntityHealth(target, health < 1 ? 1 : health);
+				
+				continue;
+			}
+			
 			if(health > limit)
 				health = limit;
 			
@@ -6404,6 +6413,16 @@ void KillAfter(int entity, float time)
 
 void Rage_SwitchTeam(int client, ConfigData cfg)
 {
+	if(cfg.GetBool("back", false))
+	{
+		for(int target = 1; target <= MaxClients; target++)
+		{
+			if(SwitchedBy[target] == client)
+				SwitchBack(target);
+		}
+		return;
+	}
+	
 	float duration = cfg.GetFloat("duration", 8.0);
 	float uber = cfg.GetFloat("uber", 1.0);
 	int team = GetClientTeam(client);
