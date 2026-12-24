@@ -1,0 +1,87 @@
+# Contributing to the engine
+
+This repository is a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). It holds the core plugin and its bundled ability plugins. Ported bosses live in a separate archive repository.
+
+## What belongs here
+
+- Fixes to the core plugin and the bundled ability plugins
+- Reusable ability parts and other features that bosses can share, including ones old FF2 versions had
+- Bug fixes to the compatibility layer, but not additions to it
+- Documentation of the above
+
+A new boss does not belong here. Neither does an ability that does several things for one boss: split it into parts first.
+
+## Making a change
+
+1. Look in [docs/porting-todo.md](docs/porting-todo.md) for an existing item.
+2. Branch from `main` and keep the pull request to one change.
+3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards.
+4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
+5. Compile, then test on a server.
+6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
+
+## Titles
+
+Start every issue and pull request title with one tag in brackets, for example `[Porting] Rewrite Demopan`:
+
+| Tag | Use it for |
+| --- | --- |
+| `[Fix]` | Something broken that now works |
+| `[Feature]` | New functionality or a reusable ability part |
+| `[Porting]` | Rewriting an old boss or plugin for FF2R |
+| `[Compatibility]` | The compatibility layer, or keeping up with game and SourceMod updates |
+| `[Docs]` | Documentation only |
+| `[Extras]` | Anything else, such as tools and workflows |
+
+## Working with agents
+
+Agents are welcome, under these rules. They apply to everyone.
+
+- **Label it.** Anything an agent writes on GitHub, such as a pull request, issue or comment, starts its text with 🤖 and says an agent wrote it. Do not put the emoji in the title.
+- **A human reviews everything.** Nothing an agent wrote is merged until a person has read it and understands it. Say "Reviewed by" only when that has happened, and name the person.
+- **People talk to people.** Do not use a bot to answer someone, argue a review or hold a discussion for you. An agent may give you facts or a draft. The reply is yours to write.
+- **You are responsible** for what your agent submits.
+
+Use this opening, and update the second sentence after the review:
+
+> 🤖 Written by an agent. Not yet reviewed by a human.
+
+## Sending changes to the original project
+
+Work is merged into this fork's `main` first. Agents post nothing on [Batfoxkid's repository](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite): no issues, pull requests or comments. An agent may hand the project owner a short outline, and the owner writes and posts the rest:
+
+- What is wrong, in one sentence
+- Where it is in the code
+- How to reproduce it, and whether that was done on a server
+- The suggested fix, in one sentence
+
+To keep changes easy to send, keep each one small and do not reformat code you are not changing.
+
+## Compiling
+
+Continuous integration compiles every pull request to `main` with SourceMod 1.12 and 1.13, first without the optional includes and then with them. Both must pass, so code that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
+
+To compile on your own Linux machine, download SourceMod from [sourcemod.net](https://www.sourcemod.net/downloads.php) and work in a copy of the repository, because the setup scripts edit version numbers in the source:
+
+```bash
+SM=/path/to/sourcemod/addons/sourcemod/scripting
+export GITHUB_ENV=/dev/null PLUGIN_VERSION_REVISION=local
+bash .github/setup.sh
+bash .github/optional.sh
+cd addons/sourcemod/scripting
+$SM/spcomp64 -E -O2 -v2 -i include -i $SM/include freak_fortress_2.sp
+```
+
+Skip `optional.sh` to check the build without the optional includes.
+
+Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change.
+
+## Testing on a server
+
+- Turn on `ff2_debug 1` and check SourceMod's error log after each round.
+- Play at least one full round with a boss that uses the change, and one with a default boss.
+- For compatibility layer changes, test with an unmodified old plugin.
+
+## Style
+
+Match the file you are editing: tabs, braces on their own line, `if(` without a space, and `#pragma newdecls required`.
