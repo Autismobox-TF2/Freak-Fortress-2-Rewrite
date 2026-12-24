@@ -818,6 +818,12 @@
 					"type": "choice"
 				},
 				{
+					"name": "while",
+					"example": "",
+					"description": "If filled, only while the boss has this condition, such as 4 for being cloaked",
+					"type": "text"
+				},
+				{
 					"name": "outline",
 					"example": "true",
 					"description": "If players can see the boss's outline. If false, it's always off",
@@ -955,6 +961,12 @@
 					"example": "90.0",
 					"description": "How far to the side of their crosshair the boss can be, in degrees. Half of that up and down",
 					"type": "number"
+				},
+				{
+					"name": "while",
+					"example": "",
+					"description": "If filled, only while the boss has this condition, such as 4 for being cloaked",
+					"type": "text"
 				}
 			]
 		},

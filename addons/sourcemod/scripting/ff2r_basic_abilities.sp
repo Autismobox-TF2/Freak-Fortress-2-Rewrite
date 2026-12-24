@@ -232,6 +232,7 @@
 	"special_immune"	// Conditions that never stay on the boss
 	{
 		"conditions"	"22 ; 25"	// 15=Stun, 22=Fire, 24=Jarate, 25=Bleeding, 27=Mad Milk
+		"while"			""			// If filled, only while the boss has this condition, such as 4 for being cloaked
 		"outline"		"true"		// If players can see the boss's outline. If false, it's always off
 		
 		"plugin_name"	"ff2r_basic_abilities"
@@ -275,6 +276,7 @@
 		"watched"		""			// Speed while enemies look at the boss. If left blank, it makes no difference
 		"watchers"		"1"			// How many enemies have to look for that speed, fewer give a speed in between. Never more than are alive
 		"watch angle"	"90.0"		// How far to the side of their crosshair the boss can be, in degrees. Half of that up and down
+		"while"			""			// If filled, only while the boss has this condition, such as 4 for being cloaked
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -1315,6 +1317,7 @@ float ConditionsReadyAt[MAXTF2PLAYERS];
 bool ConditionsHeld[MAXTF2PLAYERS];	// If the button was down at the last check
 
 int ImmuneCount[MAXTF2PLAYERS];
+int ImmuneWhile[MAXTF2PLAYERS];	// Condition the boss needs for it, -1 for always
 TFCond Immune[MAXTF2PLAYERS][16];
 bool HidesOutline[MAXTF2PLAYERS];
 bool HasFlap[MAXTF2PLAYERS];
@@ -2117,7 +2120,7 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	for(int i; i < ImmuneCount[client]; i++)
 	{
-		if(TF2_IsPlayerInCondition(client, Immune[client][i]))
+		if(TF2_IsPlayerInCondition(client, Immune[client][i]) && (ImmuneWhile[client] < 0 || TF2_IsPlayerInCondition(client, view_as<TFCond>(ImmuneWhile[client]))))
 			TF2Tools_RemoveCondition(client, Immune[client][i]);
 	}
 	
@@ -2894,6 +2897,10 @@ void SpeedThink(int client)
 			cfg = boss.GetAbility("special_speed");
 		
 		if(!cfg)
+			return;
+		
+		int condition = cfg.GetInt("while", -1);
+		if(condition >= 0 && !TF2_IsPlayerInCondition(client, view_as<TFCond>(condition)))
 			return;
 		
 		float health = float(GetClientHealth(client)) / float(boss.MaxHealth);
@@ -3979,6 +3986,7 @@ void FindImmune(int client, AbilityData cfg)
 		return;
 	
 	HidesOutline[client] = !cfg.GetBool("outline", true);
+	ImmuneWhile[client] = cfg.GetInt("while", -1);
 	
 	char list[128], buffers[sizeof(Immune[])][8];
 	cfg.GetString("conditions", list, sizeof(list));
