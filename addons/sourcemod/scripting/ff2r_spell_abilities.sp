@@ -5,7 +5,7 @@
 	"rage_spell"	// Casts one of the Halloween spells where the boss looks
 	{
 		"slot"			"0"			// Ability slot
-		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), or the classname of a projectile
+		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), "random", or the classname of a projectile
 		"speed"			"1100.0"	// Speed
 		"crit"			"0.05"		// Chance of a critical hit (0.0 to 1.0)
 		"count"			"1"			// Number of spells
@@ -238,6 +238,18 @@ float GazedUntil[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Boss, then the enemy
 
 ConVar CvarFriendlyFire;
 Handle FriendlyTimer;
+
+static const char Spells[][][] =
+{
+	{ "fireball", "tf_projectile_spellfireball" },
+	{ "bats", "tf_projectile_spellbats" },
+	{ "orb", "tf_projectile_lightningorb" },
+	{ "meteor", "tf_projectile_spellmeteorshower" },
+	{ "monoculus", "tf_projectile_spellspawnboss" },
+	{ "skeletons", "tf_projectile_spellspawnhorde" },
+	{ "pumpkins", "tf_projectile_spellmirv" },
+	{ "teleport", "tf_projectile_spelltransposeteleport" }
+};
 
 public Plugin myinfo =
 {
@@ -847,6 +859,9 @@ void CastSpell(int client, ConfigData cfg)
 	cfg.GetString("spell", spell, sizeof(spell), "fireball");
 	GetSpellClassname(spell, classname, sizeof(classname));
 	
+	if(StrEqual(spell, "random", false))
+		strcopy(classname, sizeof(classname), Spells[GetURandomInt() % sizeof(Spells)][1]);
+	
 	int entity = CreateEntityByName(classname);
 	if(entity == -1)
 	{
@@ -878,17 +893,6 @@ void CastSpell(int client, ConfigData cfg)
 
 void GetSpellClassname(const char[] spell, char[] classname, int length)
 {
-	static const char Spells[][][] =
-	{
-		{ "fireball", "tf_projectile_spellfireball" },
-		{ "bats", "tf_projectile_spellbats" },
-		{ "orb", "tf_projectile_lightningorb" },
-		{ "meteor", "tf_projectile_spellmeteorshower" },
-		{ "monoculus", "tf_projectile_spellspawnboss" },
-		{ "skeletons", "tf_projectile_spellspawnhorde" },
-		{ "pumpkins", "tf_projectile_spellmirv" },
-		{ "teleport", "tf_projectile_spelltransposeteleport" }
-	};
 	
 	for(int i; i < sizeof(Spells); i++)
 	{

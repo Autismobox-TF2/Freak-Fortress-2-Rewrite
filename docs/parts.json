@@ -62,6 +62,58 @@
 			]
 		},
 		{
+			"name": "rage_target_near",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Picks the enemy who is nearest as the boss's target",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "Max distance. If left blank, there is no limit",
+					"type": "number"
+				},
+				{
+					"name": "random",
+					"example": "false",
+					"description": "If to pick a random one in that distance instead",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate when a target was found. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate when a target was found. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "miss_low",
+					"example": "",
+					"description": "Same for when no target was found",
+					"type": "slot to activate"
+				},
+				{
+					"name": "miss_high",
+					"example": "",
+					"description": "",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
 			"name": "rage_target_swap",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "action",
@@ -1387,6 +1439,12 @@
 					"name": "spy",
 					"example": "19",
 					"description": "Same for a Spy",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "0.0",
+					"description": "Time before it works again",
 					"type": "number"
 				}
 			]
@@ -3325,6 +3383,18 @@
 					"example": "false",
 					"description": "If the boss's minions leave one",
 					"type": "boolean"
+				},
+				{
+					"name": "limit",
+					"example": "0",
+					"description": "How often the same player leaves one in a round (0=Always)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Always"
+						}
+					],
+					"type": "choice"
 				}
 			]
 		},
@@ -4074,7 +4144,7 @@
 				{
 					"name": "class",
 					"example": "random",
-					"description": "Class name, \"random\" for that of a random enemy",
+					"description": "Class name, \"random\" for that of a random enemy, \"target\" to look like the target",
 					"type": "text"
 				}
 			]
@@ -8866,7 +8936,7 @@
 				{
 					"name": "spell",
 					"example": "fireball",
-					"description": "Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), or the classname of a projectile",
+					"description": "Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), \"random\", or the classname of a projectile",
 					"type": "text"
 				},
 				{

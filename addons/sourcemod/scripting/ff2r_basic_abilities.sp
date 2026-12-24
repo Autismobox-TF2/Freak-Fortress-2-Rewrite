@@ -26,6 +26,19 @@
 	}
 	
 	
+	"rage_target_near"	// Picks the enemy who is nearest as the boss's target
+	{
+		"slot"			"0"			// Ability slot
+		"distance"		"800.0"		// Max distance. If left blank, there is no limit
+		"random"		"false"		// If to pick a random one in that distance instead
+		"low"			"10"		// Lowest slot to activate when a target was found. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate when a target was found. If left blank, "low" is used
+		"miss_low"		""			// Same for when no target was found
+		"miss_high"		""
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
 	"rage_target_swap"	// The boss and the target trade places
 	{
 		"slot"			"0"		// Ability slot
@@ -385,6 +398,7 @@
 		"medic"			"17"		// Same for a Medic
 		"sniper"		"18"		// Same for a Sniper
 		"spy"			"19"		// Same for a Spy
+		"cooldown"		"0.0"		// Time before it works again
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -893,6 +907,7 @@
 		"duration"		"30.0"		// How long a marker stays, 0 to keep it
 		"enemies"		"true"		// If enemies leave one
 		"allies"		"false"		// If the boss's minions leave one
+		"limit"			"0"			// How often the same player leaves one in a round (0=Always)
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -1100,7 +1115,7 @@
 		"slot"			"0"			// Ability slot
 		"delay"			"0.0"		// Time it takes
 		"duration"		"10.0"		// Duration, 0 until it is lost
-		"class"			"random"	// Class name, "random" for that of a random enemy
+		"class"			"random"	// Class name, "random" for that of a random enemy, "target" to look like the target
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -1324,6 +1339,7 @@ float FlapAt[MAXTF2PLAYERS];
 
 int DizzyBy[MAXTF2PLAYERS];
 int DizzyLife[MAXTF2PLAYERS];	// Counts up, so an old timer stops when a new one starts
+int MarkersLeft[MAXTF2PLAYERS];	// Revive markers this round
 int LivesUsed[MAXTF2PLAYERS];
 int LivesDelays[MAXTF2PLAYERS];	// How often "rage_lives" was used
 
@@ -1667,6 +1683,7 @@ public void OnClientDisconnect(int client)
 	MoveState[client] = Move_None;
 	AttackUntil[client] = 0.0;
 	LivesUsed[client] = 0;
+	MarkersLeft[client] = 0;
 	ScrambleUntil[client] = 0.0;
 	NoclipUntil[client] = 0.0;
 	SwitchedBy[client] = 0;
@@ -1841,8 +1858,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	if(!StrContains(ability, "rage_target_class", false))
 	{
 		int target = GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid"));	// Also one that just died
-		if(target && IsClientInGame(target))
+		if(target && IsClientInGame(target) && cfg.GetFloat("readyat") <= GetGameTime())
 		{
+			cfg.SetFloat("readyat", GetGameTime() + cfg.GetFloat("cooldown"));
+
 			char name[16];
 			TF2Tools_GetClassName(TF2_GetPlayerClass(target), name, sizeof(name));
 			DoSlots(client, cfg, name, name);
@@ -1851,6 +1870,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_target_aim", false))
 	{
 		Rage_TargetAim(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_target_near", false))
+	{
+		Rage_TargetNear(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_target_swap", false))
 	{
@@ -2339,6 +2362,7 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		LivesUsed[client] = 0;
+		MarkersLeft[client] = 0;
 		PlayersLeftDone[client] = false;
 	}
 }
@@ -2387,6 +2411,42 @@ public Action FF2R_OnMusicStart(int client, FF2RMusicInfo info)
 	
 	info = Music;
 	return Plugin_Changed;
+}
+
+void Rage_TargetNear(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	int count = GetGroup(client, Group_Enemies, cfg, players);
+	int target;
+	if(count && cfg.GetBool("random", false))
+	{
+		target = players[GetURandomInt() % count];
+	}
+	else
+	{
+		float pos1[3], pos2[3], nearest;
+		GetClientAbsOrigin(client, pos1);
+		for(int i; i < count; i++)
+		{
+			GetClientAbsOrigin(players[i], pos2);
+			float distance = GetVectorDistance(pos1, pos2);
+			if(!target || distance < nearest)
+			{
+				target = players[i];
+				nearest = distance;
+			}
+		}
+	}
+	
+	if(target)
+	{
+		SetTarget(client, target);
+		DoSlots(client, cfg, "low", "high");
+	}
+	else
+	{
+		DoSlots(client, cfg, "miss_low", "miss_high");
+	}
 }
 
 void Rage_TargetAim(int client, ConfigData cfg)
@@ -5878,6 +5938,11 @@ void DropReviveMarker(int client)
 		if(!cfg.IsMyPlugin() || !(GetClientTeam(target) == team ? cfg.GetBool("allies", false) : cfg.GetBool("enemies", true)))
 			continue;
 		
+		int limit = cfg.GetInt("limit");
+		if(limit > 0 && MarkersLeft[client] >= limit)
+			continue;
+		
+		MarkersLeft[client]++;
 		int entity = CreateEntityByName("entity_revive_marker");
 		if(entity == -1)
 			return;
@@ -7000,8 +7065,17 @@ void Disguise(int client, ConfigData cfg)
 	int target = players[GetURandomInt() % count];
 	TFClassType class;
 	char buffer[16];
-	if(cfg.GetString("class", buffer, sizeof(buffer), "random") && !StrEqual(buffer, "random", false))
+	cfg.GetString("class", buffer, sizeof(buffer), "random");
+	if(StrEqual(buffer, "target", false))
+	{
+		target = GetTarget(client);
+		if(!target)
+			return;
+	}
+	else if(!StrEqual(buffer, "random", false))
+	{
 		class = TF2_GetClass(buffer);
+	}
 	
 	if(class == TFClass_Unknown)
 		class = TF2_GetPlayerClass(target);
