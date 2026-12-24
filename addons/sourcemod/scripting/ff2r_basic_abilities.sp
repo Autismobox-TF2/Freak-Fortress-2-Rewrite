@@ -311,6 +311,7 @@
 		"target"		""			// Damage to the target
 		"enemies"		"25.0"		// Damage to enemies
 		"distance"		"500.0"		// Max distance of enemies
+		"share"			"1.0"		// Part of those enemies that is hurt, picked at random. 0.5 for half of them, but always at least one
 		"falloff"		"0.0"		// Part of the damage that is lost at the max distance, less when closer
 		"minimum"		"0.0"		// Least damage after "falloff"
 		"type"			"0"			// Damage types added together
@@ -1261,6 +1262,82 @@
 	{
 		"player/taunt_wallclimb_impact.wav"	""
 	}
+	
+	
+	"special_swing"	// Attacks of the boss activate slots, and can cost rage
+	{
+		"weapon slot"	"2"			// Which weapon (0=Primary, 1=Secondary, 2=Melee, -1=All)
+		"cost"			"0.0"		// Rage used up by an attack. Without that much rage the weapon doesn't work
+		"cooldown"		"0.0"		// Time before an attack activates the slots again. The rage is still used up
+		
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_rage_regen"	// Rage comes back by itself when the boss hasn't used any for a while
+	{
+		"delay"			"3.0"		// Time after using rage before it starts
+		"amount"		"20.0"		// Rage every second
+		"ground"		"false"		// If it only works while the boss stands on the ground
+		"health"		"0.0"		// Part of the health below which the boss gets it faster, such as 0.5 for half
+		"faster"		"2.0"		// How much shorter the delay is by then
+		
+		"low"			""			// Lowest slot to activate when the boss gets below that health. If left blank, "high" is used
+		"high"			""			// Highest slot to activate when the boss gets below that health. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_rage_regen"	// When it starts
+	{
+		"items/suitchargeok1.wav"	""
+	}
+	
+	
+	"special_drain_beam"	// Holding attack makes a beam to the enemy in front of the boss, that hurts them. Meant for a medigun
+	{
+		"weapon"		"tf_weapon_medigun"	// Classname of the weapon the boss has to hold
+		"interval"		"0.15"		// Time between hits
+		"damage"		"6.0"		// Damage of a hit
+		"heal"			"0.0"		// Health the boss gets for a hit
+		"stun"			"0.0"		// How long a hit stuns
+		"distance"		"450.0"		// Max distance
+		"width"			"40.0"		// How far off the crosshair can be
+		"color"			"255 ; 60 ; 60 ; 255"	// Red ; Green ; Blue ; Alpha
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_grab"	// The boss can hold players in front of it and throw them
+	{
+		"slot"			"0"			// Ability slot
+		"holds"			"4"			// How often the boss can hold a player
+		"throws"		"4"			// How often the boss can throw one
+		"hold button"	"25"		// Button to keep down to hold a player (11=M2, 13=Reload, 25=M3)
+		"throw button"	"13"		// Button to throw the held player, or the one in front of the boss
+		"distance"		"300.0"		// How far in front of the boss they are held
+		"range"			"2000.0"	// How far away players can be
+		"width"			"40.0"		// How far off the crosshair can be
+		"speed"			"3000.0"	// Speed of a throw
+		"damage"		"125.0"		// Damage of a throw
+		"text"			"Hold: SPECIAL ATTACK (%d)\nThrow: RELOAD (%d)"	// Shown to the boss
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_grab_hold"
+	{
+		"weapons/physcannon/physcannon_pickup.wav"	""
+	}
+	
+	"sound_grab_throw"
+	{
+		"weapons/physcannon/superphys_launch1.wav"	""
+	}
 */
 
 #include <sourcemod>
@@ -1361,6 +1438,25 @@ int MusicBy;
 Handle MusicTimer;
 
 int BeamSprite;
+
+bool HasSwing[MAXTF2PLAYERS];
+float SwingReadyAt[MAXTF2PLAYERS];
+
+bool HasRageRegen[MAXTF2PLAYERS];
+float RegenLast[MAXTF2PLAYERS];	// Rage one moment ago, to notice when it is used
+float RegenAt[MAXTF2PLAYERS];
+bool RegenBusy[MAXTF2PLAYERS];
+bool RegenFast[MAXTF2PLAYERS];
+
+bool HasDrainBeam[MAXTF2PLAYERS];
+float DrainAt[MAXTF2PLAYERS];
+
+char GrabAbility[MAXTF2PLAYERS][64];
+int GrabHolds[MAXTF2PLAYERS];
+int GrabThrows[MAXTF2PLAYERS];
+int GrabTarget[MAXTF2PLAYERS];	// User id
+int GrabButtons[MAXTF2PLAYERS];
+float GrabTextAt[MAXTF2PLAYERS];
 int LightningSprite;
 
 float AttackUntil[MAXTF2PLAYERS];	// 0.0 when the boss attacks by hand
@@ -1728,6 +1824,13 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	EndClimb(client);
 	HasClimb[client] = cfg.GetAbility("special_climb").IsMyPlugin();
 	HasWallHit[client] = cfg.GetAbility("special_wall_hit").IsMyPlugin();
+	HasSwing[client] = cfg.GetAbility("special_swing").IsMyPlugin();
+	SwingReadyAt[client] = 0.0;
+	HasRageRegen[client] = cfg.GetAbility("special_rage_regen").IsMyPlugin();
+	HasDrainBeam[client] = cfg.GetAbility("special_drain_beam").IsMyPlugin();
+	DrainAt[client] = 0.0;
+	if(setup)
+		RegenFast[client] = false;
 	FindHits(client, cfg);
 	HasBhop[client] = cfg.GetAbility("special_bhop").IsMyPlugin();
 	ClimbReadyAt[client] = 0.0;
@@ -1783,6 +1886,10 @@ public void FF2R_OnBossRemoved(int client)
 	EndClimb(client);
 	HasClimb[client] = false;
 	HasWallHit[client] = false;
+	HasSwing[client] = false;
+	HasRageRegen[client] = false;
+	HasDrainBeam[client] = false;
+	EndGrab(client);
 	HitCount[client] = 0;
 	HasBhop[client] = false;
 	EndNoclip(client);
@@ -1908,6 +2015,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_chain", false))
 	{
 		Rage_Chain(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_grab", false))
+	{
+		Rage_Grab(client, ability, cfg);
 	}
 	else if(!StrContains(ability, "rage_damage", false))
 	{
@@ -2125,6 +2236,12 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	if(HasClimb[client] && Climb(client, buttons))
 		changed = true;
 	
+	if(HasSwing[client] && (buttons & IN_ATTACK) && !CanSwing(client))
+	{
+		buttons &= ~IN_ATTACK;
+		changed = true;
+	}
+	
 	return changed ? Plugin_Changed : Plugin_Continue;
 }
 
@@ -2162,6 +2279,15 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(HasFlap[client] && (buttons & IN_JUMP))
 		Flap(client);
+	
+	if(HasRageRegen[client])
+		RageRegen(client);
+	
+	if(HasDrainBeam[client] && (buttons & IN_ATTACK) && GetGameTime() >= DrainAt[client])
+		DrainBeam(client);
+	
+	if(GrabAbility[client][0])
+		CheckGrab(client, buttons);
 	
 	if(HasGlide[client])
 		Glide(client, buttons);
@@ -3154,6 +3280,9 @@ void DoDamage(int client, ConfigData cfg)
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
+		if(group == Group_Enemies)
+			count = PickShare(players, count, cfg.GetFloat("share", 1.0));
+		
 		for(int i; i < count; i++)
 		{
 			float amount = damage;
@@ -3170,6 +3299,26 @@ void DoDamage(int client, ConfigData cfg)
 				SDKHooks_TakeDamage(players[i], client, client, amount, type | DMG_PREVENT_PHYSICS_FORCE);
 		}
 	}
+}
+
+// Moves random players to the front of the list. Gives how many that are
+int PickShare(int[] players, int count, float share)
+{
+	if(share >= 1.0 || count < 1)
+		return count;
+	
+	int picked = RoundToCeil(count * share);
+	if(picked < 1)
+		picked = 1;
+	
+	for(int i; i < picked; i++)
+	{
+		int other = GetRandomInt(i, count - 1);
+		int player = players[other];
+		players[other] = players[i];
+		players[i] = player;
+	}
+	return picked;
 }
 
 void Rage_Music(int client, const char[] ability, ConfigData cfg)
@@ -7749,6 +7898,9 @@ public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] classname,
 	if(HasWallHit[client] && weapon == GetPlayerWeaponSlot(client, TFWeaponSlot_Melee))
 		WallHit(client, weapon);
 	
+	if(HasSwing[client])
+		Swing(client, weapon);
+	
 	return Plugin_Continue;
 }
 
@@ -7810,4 +7962,261 @@ void Frame_WallHit(DataPack pack)
 		SetEntPropFloat(weapon, Prop_Send, "m_flNextPrimaryAttack", GetGameTime() + pack.ReadFloat());
 	
 	delete pack;
+}
+
+bool IsSwingWeapon(int client, int weapon, ConfigData cfg)
+{
+	int slot = cfg.GetInt("weapon slot", 2);
+	return slot < 0 || weapon == GetPlayerWeaponSlot(client, slot);
+}
+
+bool CanSwing(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_swing");
+	
+	return !cfg || boss.GetFloat("charge0") >= cfg.GetFloat("cost") || !IsSwingWeapon(client, GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon"), cfg);
+}
+
+void Swing(int client, int weapon)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_swing");
+	
+	if(!cfg || !IsSwingWeapon(client, weapon, cfg))
+		return;
+	
+	float cost = cfg.GetFloat("cost");
+	if(cost > 0.0)
+	{
+		float rage = boss.GetFloat("charge0") - cost;
+		boss.SetFloat("charge0", rage > 0.0 ? rage : 0.0);
+	}
+	
+	if(GetGameTime() < SwingReadyAt[client])
+		return;
+	
+	SwingReadyAt[client] = GetGameTime() + cfg.GetFloat("cooldown");
+	DoSlots(client, cfg, "low", "high");
+}
+
+void RageRegen(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_rage_regen");
+	
+	if(!cfg || !IsPlayerAlive(client))
+		return;
+	
+	float time = GetGameTime();
+	float health = cfg.GetFloat("health");
+	if(!RegenFast[client] && health > 0.0 && GetClientHealth(client) < boss.MaxHealth * health)
+	{
+		RegenFast[client] = true;
+		DoSlots(client, cfg, "low", "high");
+	}
+	
+	float rage = boss.GetFloat("charge0");
+	if(rage < RegenLast[client] - 0.01)
+	{
+		float faster = cfg.GetFloat("faster", 2.0);
+		RegenAt[client] = time + cfg.GetFloat("delay", 3.0) / (RegenFast[client] && faster > 0.0 ? faster : 1.0);
+		RegenBusy[client] = false;
+	}
+	
+	float limit = boss.GetFloat("ragemax", 100.0);
+	if(rage < limit && time >= RegenAt[client] && (!cfg.GetBool("ground", false) || (GetEntityFlags(client) & FL_ONGROUND)))
+	{
+		if(!RegenBusy[client])
+		{
+			RegenBusy[client] = true;
+			FF2R_EmitBossSoundToAll("sound_rage_regen", client, _, client, _, SNDLEVEL_NORMAL);
+		}
+		
+		rage += cfg.GetFloat("amount", 20.0) * GetTickInterval();
+		if(rage > limit)
+			rage = limit;
+		
+		boss.SetFloat("charge0", rage);
+	}
+	
+	RegenLast[client] = rage;
+}
+
+void DrainBeam(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_drain_beam");
+	
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if(!cfg || weapon == -1 || !IsPlayerAlive(client))
+		return;
+	
+	char needed[36], classname[36];
+	if(!cfg.GetString("weapon", needed, sizeof(needed)))
+		needed = "tf_weapon_medigun";
+	
+	GetEntityClassname(weapon, classname, sizeof(classname));
+	if(!StrEqual(needed, classname))
+		return;
+	
+	int target = Aim_GetTarget(client, cfg.GetFloat("distance", 450.0), cfg.GetFloat("width", 40.0), GetClientTeam(client));
+	if(!target)
+		return;
+	
+	float interval = cfg.GetFloat("interval", 0.15);
+	if(interval < 0.05)
+		interval = 0.05;
+	
+	DrainAt[client] = GetGameTime() + interval;
+	
+	int color[4] = { 255, 60, 60, 255 };
+	GetColor(cfg, color);
+	
+	float start[3], end[3];
+	GetClientEyePosition(client, start);
+	start[2] -= 15.0;	// Not in the boss's own view
+	GetClientAbsOrigin(target, end);
+	end[2] += 45.0;
+	TE_SetupBeamPoints(start, end, BeamSprite, 0, 0, 0, interval + 0.05, 8.0, 8.0, 0, 2.0, color, 10);
+	TE_SendToAll();
+	
+	if(TF2_IsPlayerInCondition(target, TFCond_Ubercharged) || TF2_IsPlayerInCondition(target, TFCond_UberchargedHidden))
+		return;
+	
+	float stun = cfg.GetFloat("stun");
+	if(stun > 0.0)
+		TF2_StunPlayer(target, stun, 0.0, TF_STUNFLAGS_SMALLBONK, client);
+	
+	int heal = cfg.GetInt("heal");
+	if(heal > 0)
+	{
+		int health = GetClientHealth(client);
+		int limit = boss.MaxHealth;
+		if(health < limit)
+			SetEntityHealth(client, health + heal > limit ? limit : health + heal);
+	}
+	
+	float damage = cfg.GetFloat("damage", 6.0);
+	if(damage > 0.0)
+		SDKHooks_TakeDamage(target, client, client, damage, DMG_SHOCK|DMG_PREVENT_PHYSICS_FORCE, weapon);
+}
+
+void Rage_Grab(int client, const char[] ability, ConfigData cfg)
+{
+	strcopy(GrabAbility[client], sizeof(GrabAbility[]), ability);
+	GrabHolds[client] = cfg.GetInt("holds", 4);
+	GrabThrows[client] = cfg.GetInt("throws", 4);
+	GrabTarget[client] = 0;
+	GrabButtons[client] = GetClientButtons(client);
+	GrabTextAt[client] = 0.0;
+}
+
+void EndGrab(int client)
+{
+	GrabAbility[client][0] = 0;
+	GrabTarget[client] = 0;
+}
+
+void CheckGrab(int client, int buttons)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(GrabAbility[client]);
+	
+	int target = GetClientOfUserId(GrabTarget[client]);
+	if(target && !IsPlayerAlive(target))
+		target = 0;
+	
+	if(!cfg || !IsPlayerAlive(client) || (!target && GrabHolds[client] < 1 && GrabThrows[client] < 1))
+	{
+		EndGrab(client);
+		return;
+	}
+	
+	int pressed = buttons & ~GrabButtons[client];
+	GrabButtons[client] = buttons;
+	
+	int hold = 1 << cfg.GetInt("hold button", 25);
+	int push = 1 << cfg.GetInt("throw button", 13);
+	bool toss = (pressed & push) && GrabThrows[client] > 0;
+	
+	if(!target && (toss || ((pressed & hold) && GrabHolds[client] > 0)))
+	{
+		target = Aim_GetTarget(client, cfg.GetFloat("range", 2000.0), cfg.GetFloat("width", 40.0), GetClientTeam(client));
+		if(target && !toss)
+		{
+			GrabHolds[client]--;
+			GrabTextAt[client] = 0.0;
+			FF2R_EmitBossSoundToAll("sound_grab_hold", client, _, client, _, SNDLEVEL_NORMAL);
+		}
+	}
+	
+	float pos[3], ang[3], dir[3], vel[3];
+	GetClientEyePosition(client, pos);
+	GetClientEyeAngles(client, ang);
+	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+	
+	if(target && toss)
+	{
+		GrabThrows[client]--;
+		GrabTextAt[client] = 0.0;
+		
+		vel = dir;
+		ScaleVector(vel, cfg.GetFloat("speed", 3000.0));
+		if(vel[2] < 270.0)
+			vel[2] = 270.0;	// Off the ground, or friction stops them
+		
+		TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vel);
+		FF2R_EmitBossSoundToAll("sound_grab_throw", client, _, client, _, SNDLEVEL_NORMAL);
+		
+		float damage = cfg.GetFloat("damage", 125.0);
+		if(damage > 0.0)
+			SDKHooks_TakeDamage(target, client, client, damage, DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
+		
+		target = 0;
+	}
+	else if(target && !(buttons & hold))
+	{
+		target = 0;
+	}
+	else if(target)
+	{
+		float where[3];
+		ScaleVector(dir, cfg.GetFloat("distance", 300.0));
+		AddVectors(pos, dir, pos);
+		GetClientAbsOrigin(target, where);
+		SubtractVectors(pos, where, vel);
+		ScaleVector(vel, 10.0);
+		TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vel);
+	}
+	
+	GrabTarget[client] = target ? GetClientUserId(target) : 0;
+	
+	float time = GetEngineTime();
+	if(time >= GrabTextAt[client])
+	{
+		GrabTextAt[client] = time + 1.0;
+		
+		char text[128];
+		if(!cfg.GetString("text", text, sizeof(text)))
+			text = "Hold: SPECIAL ATTACK (%d)\nThrow: RELOAD (%d)";
+		
+		char number[12];
+		IntToString(GrabHolds[client], number, sizeof(number));
+		ReplaceStringEx(text, sizeof(text), "%d", number);
+		IntToString(GrabThrows[client], number, sizeof(number));
+		ReplaceStringEx(text, sizeof(text), "%d", number);
+		ReplaceString(text, sizeof(text), "\\n", "\n");
+		PrintHintText(client, "%s", text);
+	}
 }

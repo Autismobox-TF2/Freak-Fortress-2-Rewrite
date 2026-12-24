@@ -1090,6 +1090,12 @@
 					"type": "number"
 				},
 				{
+					"name": "share",
+					"example": "1.0",
+					"description": "Part of those enemies that is hurt, picked at random. 0.5 for half of them, but always at least one",
+					"type": "number"
+				},
+				{
 					"name": "falloff",
 					"example": "0.0",
 					"description": "Part of the damage that is lost at the max distance, less when closer",
@@ -4555,6 +4561,297 @@
 					"example": [
 						{
 							"name": "player/taunt_wallclimb_impact.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "special_swing",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Attacks of the boss activate slots, and can cost rage",
+			"settings": [
+				{
+					"name": "weapon slot",
+					"example": "2",
+					"description": "Which weapon (0=Primary, 1=Secondary, 2=Melee, -1=All)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Primary"
+						},
+						{
+							"value": 1,
+							"text": "Secondary"
+						},
+						{
+							"value": 2,
+							"text": "Melee"
+						},
+						{
+							"value": -1,
+							"text": "All"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "cost",
+					"example": "0.0",
+					"description": "Rage used up by an attack. Without that much rage the weapon doesn't work",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "0.0",
+					"description": "Time before an attack activates the slots again. The rage is still used up",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "special_rage_regen",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Rage comes back by itself when the boss hasn't used any for a while",
+			"settings": [
+				{
+					"name": "delay",
+					"example": "3.0",
+					"description": "Time after using rage before it starts",
+					"type": "number"
+				},
+				{
+					"name": "amount",
+					"example": "20.0",
+					"description": "Rage every second",
+					"type": "number"
+				},
+				{
+					"name": "ground",
+					"example": "false",
+					"description": "If it only works while the boss stands on the ground",
+					"type": "boolean"
+				},
+				{
+					"name": "health",
+					"example": "0.0",
+					"description": "Part of the health below which the boss gets it faster, such as 0.5 for half",
+					"type": "number"
+				},
+				{
+					"name": "faster",
+					"example": "2.0",
+					"description": "How much shorter the delay is by then",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "",
+					"description": "Lowest slot to activate when the boss gets below that health. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "",
+					"description": "Highest slot to activate when the boss gets below that health. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_rage_regen",
+					"example": [
+						{
+							"name": "items/suitchargeok1.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "special_drain_beam",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Holding attack makes a beam to the enemy in front of the boss, that hurts them. Meant for a medigun",
+			"settings": [
+				{
+					"name": "weapon",
+					"example": "tf_weapon_medigun",
+					"description": "Classname of the weapon the boss has to hold",
+					"type": "text"
+				},
+				{
+					"name": "interval",
+					"example": "0.15",
+					"description": "Time between hits",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "6.0",
+					"description": "Damage of a hit",
+					"type": "number"
+				},
+				{
+					"name": "heal",
+					"example": "0.0",
+					"description": "Health the boss gets for a hit",
+					"type": "number"
+				},
+				{
+					"name": "stun",
+					"example": "0.0",
+					"description": "How long a hit stuns",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "450.0",
+					"description": "Max distance",
+					"type": "number"
+				},
+				{
+					"name": "width",
+					"example": "40.0",
+					"description": "How far off the crosshair can be",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 60 ; 60 ; 255",
+					"description": "Red ; Green ; Blue ; Alpha",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_grab",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The boss can hold players in front of it and throw them",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "holds",
+					"example": "4",
+					"description": "How often the boss can hold a player",
+					"type": "number"
+				},
+				{
+					"name": "throws",
+					"example": "4",
+					"description": "How often the boss can throw one",
+					"type": "number"
+				},
+				{
+					"name": "hold button",
+					"example": "25",
+					"description": "Button to keep down to hold a player (11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "throw button",
+					"example": "13",
+					"description": "Button to throw the held player, or the one in front of the boss",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "300.0",
+					"description": "How far in front of the boss they are held",
+					"type": "number"
+				},
+				{
+					"name": "range",
+					"example": "2000.0",
+					"description": "How far away players can be",
+					"type": "number"
+				},
+				{
+					"name": "width",
+					"example": "40.0",
+					"description": "How far off the crosshair can be",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "3000.0",
+					"description": "Speed of a throw",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "125.0",
+					"description": "Damage of a throw",
+					"type": "number"
+				},
+				{
+					"name": "text",
+					"example": "Hold: SPECIAL ATTACK (%d)\\nThrow: RELOAD (%d)",
+					"description": "Shown to the boss",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_grab_hold",
+					"example": [
+						{
+							"name": "weapons/physcannon/physcannon_pickup.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_grab_throw",
+					"example": [
+						{
+							"name": "weapons/physcannon/superphys_launch1.wav",
 							"example": "",
 							"description": "",
 							"type": "text"
