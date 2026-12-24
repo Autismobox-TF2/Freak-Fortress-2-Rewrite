@@ -7751,6 +7751,580 @@
 					]
 				}
 			]
+		},
+		{
+			"name": "rage_target_class",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Activates other slots by the class of an enemy, who becomes the target",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "closest",
+					"example": "true",
+					"description": "If to pick the closest enemy. Otherwise the target the boss already has",
+					"type": "boolean"
+				},
+				{
+					"name": "scout",
+					"example": "",
+					"description": "Slot to activate when it is a Scout",
+					"type": "text"
+				},
+				{
+					"name": "soldier",
+					"example": "",
+					"description": "And so on for every class",
+					"type": "text"
+				},
+				{
+					"name": "pyro",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "demoman",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "heavy",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "engineer",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "medic",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "sniper",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "spy",
+					"example": "",
+					"description": "",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_next_hit",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "The next hits of the boss activate slots. Whoever is hit becomes the target",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "hits",
+					"example": "1",
+					"description": "How many hits",
+					"type": "number"
+				},
+				{
+					"name": "add",
+					"example": "true",
+					"description": "If they are added to the hits that are left",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "special_stabbed",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "Activates slots when a Spy stabs the boss in the back, who becomes the target",
+			"settings": [
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "special_round_end",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "Activates slots at the end of the round, also when the boss is dead",
+			"settings": [
+				{
+					"name": "win_low",
+					"example": "",
+					"description": "Lowest slot to activate when the boss wins. If left blank, \"win_high\" is used",
+					"default": "\"win_high\"",
+					"type": "text"
+				},
+				{
+					"name": "win_high",
+					"example": "",
+					"description": "Highest slot to activate when the boss wins. If left blank, \"win_low\" is used",
+					"default": "\"win_low\"",
+					"type": "text"
+				},
+				{
+					"name": "lose_low",
+					"example": "",
+					"description": "Lowest slot to activate when the boss loses. If left blank, \"lose_high\" is used",
+					"default": "\"lose_high\"",
+					"type": "text"
+				},
+				{
+					"name": "lose_high",
+					"example": "",
+					"description": "Highest slot to activate when the boss loses. If left blank, \"lose_low\" is used",
+					"default": "\"lose_low\"",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "special_class_damage",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "Changes how much the weapons of a class hurt the boss",
+			"settings": [
+				{
+					"name": "scout",
+					"example": "",
+					"description": "Damage times this: primary ; secondary ; melee ; sentry. Left out ones stay 1.0",
+					"type": "text"
+				},
+				{
+					"name": "soldier",
+					"example": "",
+					"description": "And so on for every class. Backstabs stay the same",
+					"type": "text"
+				},
+				{
+					"name": "pyro",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "demoman",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "heavy",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "engineer",
+					"example": "1.0 ; 1.0 ; 1.0 ; 0.5",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "medic",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "sniper",
+					"example": "",
+					"description": "",
+					"type": "text"
+				},
+				{
+					"name": "spy",
+					"example": "",
+					"description": "",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_choice",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "A button goes through a list, and the rage activates the slot of the chosen line. Use more than one with other names",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "button",
+					"example": "13",
+					"description": "Button to choose the next one (11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "names",
+					"example": "First ; Second",
+					"description": "The names to choose from",
+					"type": "text"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Slot of the first one. The next one has the slot after that, and so on",
+					"type": "slot to activate"
+				},
+				{
+					"name": "text",
+					"example": "RELOAD: %s",
+					"description": "Shows the chosen one. Can use \"text_en\", etc.",
+					"type": "text"
+				},
+				{
+					"name": "y",
+					"example": "0.68",
+					"description": "Height on the screen (0.0-1.0)",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_countdown",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "A clock on everyone's screen, that activates slots in the end",
+			"settings": [
+				{
+					"name": "time",
+					"example": "180",
+					"description": "Time in seconds",
+					"type": "number"
+				},
+				{
+					"name": "text",
+					"example": "%s",
+					"description": "Text with the time. Can use \"text_en\", etc.",
+					"type": "text"
+				},
+				{
+					"name": "y",
+					"example": "0.25",
+					"description": "Height on the screen (0.0-1.0)",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "",
+					"description": "Lowest slot to activate in the end. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "",
+					"description": "Highest slot to activate in the end. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "rage_bad_pickups",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Random health and ammo packs hurt the next enemy who takes them, once",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "count",
+					"example": "8",
+					"description": "How many packs",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long they stay bad. 0 until someone takes them",
+					"type": "number"
+				},
+				{
+					"name": "health",
+					"example": "1.0",
+					"description": "Damage of a health pack, as a part of what it would heal",
+					"type": "number"
+				},
+				{
+					"name": "ammo",
+					"example": "1.0",
+					"description": "Part of the ammo that a small ammo pack takes",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "0 ; 0 ; 0 ; 255",
+					"description": "Color of these packs",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_bad_dispensers",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Dispensers hurt enemies instead of healing them",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "How long it lasts",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "6.0",
+					"description": "Damage of every hit, for each Dispenser",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.1",
+					"description": "Time between hits",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "0 ; 0 ; 0 ; 255",
+					"description": "Color of the Dispensers",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_trap",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Something that swims after enemies through the air, and locks up the first one it touches",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "speed",
+					"example": "600.0",
+					"description": "How fast it is",
+					"type": "number"
+				},
+				{
+					"name": "turn",
+					"example": "150.0",
+					"description": "How many degrees it can turn in a second",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "20.0",
+					"description": "When it is gone, with someone inside or not",
+					"type": "number"
+				},
+				{
+					"name": "reach",
+					"example": "40.0",
+					"description": "How close it has to be",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "3.0",
+					"description": "Damage of every hit inside",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between hits",
+					"type": "number"
+				},
+				{
+					"name": "heal",
+					"example": "false",
+					"description": "If players inside can be healed",
+					"type": "boolean"
+				},
+				{
+					"name": "hurt",
+					"example": "false",
+					"description": "If players inside can be hurt by something else",
+					"type": "boolean"
+				},
+				{
+					"name": "uber",
+					"example": "true",
+					"description": "If an ÜberCharge ends it",
+					"type": "boolean"
+				},
+				{
+					"name": "hide",
+					"example": "true",
+					"description": "If players inside can't be seen",
+					"type": "boolean"
+				},
+				{
+					"name": "model",
+					"example": "models/props_halloween/halloween_gift.mdl",
+					"description": "Model while it looks for someone",
+					"type": "model"
+				},
+				{
+					"name": "trap model",
+					"example": "",
+					"description": "Model with someone inside. If left blank, the same",
+					"type": "text"
+				},
+				{
+					"name": "sound interval",
+					"example": "1.0",
+					"description": "Time between the sounds with someone inside",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_trap",
+					"example": [
+						{
+							"name": "weapons/bear_claw_strike.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_trap_loop",
+					"example": [
+						{
+							"name": "player/pl_fleshbreak.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_light_cross",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Beams of light from the boss to the left, the right and the sky",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "3.0",
+					"description": "How long they stay",
+					"type": "number"
+				},
+				{
+					"name": "side",
+					"example": "700.0",
+					"description": "Longest beam to the sides",
+					"type": "number"
+				},
+				{
+					"name": "up",
+					"example": "1250.0",
+					"description": "Length of the beam up",
+					"type": "number"
+				},
+				{
+					"name": "width",
+					"example": "100.0",
+					"description": "Width of the beams",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 186 ; 1 ; 255",
+					"description": "Color",
+					"type": "text"
+				}
+			]
 		}
 	]
 }

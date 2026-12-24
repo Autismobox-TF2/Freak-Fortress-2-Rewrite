@@ -108,6 +108,166 @@
 	{
 		"weapons/sentry_spot.wav"	""
 	}
+	
+	
+	"rage_target_class"	// Activates other slots by the class of an enemy, who becomes the target
+	{
+		"slot"			"0"			// Ability slot
+		"closest"		"true"		// If to pick the closest enemy. Otherwise the target the boss already has
+		"scout"			""			// Slot to activate when it is a Scout
+		"soldier"		""			// And so on for every class
+		"pyro"			""
+		"demoman"		""
+		"heavy"			""
+		"engineer"		""
+		"medic"			""
+		"sniper"		""
+		"spy"			""
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"rage_next_hit"	// The next hits of the boss activate slots. Whoever is hit becomes the target
+	{
+		"slot"			"0"			// Ability slot
+		"hits"			"1"			// How many hits
+		"add"			"true"		// If they are added to the hits that are left
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"special_stabbed"	// Activates slots when a Spy stabs the boss in the back, who becomes the target
+	{
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"special_round_end"	// Activates slots at the end of the round, also when the boss is dead
+	{
+		"win_low"		""			// Lowest slot to activate when the boss wins. If left blank, "win_high" is used
+		"win_high"		""			// Highest slot to activate when the boss wins. If left blank, "win_low" is used
+		"lose_low"		""			// Lowest slot to activate when the boss loses. If left blank, "lose_high" is used
+		"lose_high"		""			// Highest slot to activate when the boss loses. If left blank, "lose_low" is used
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"special_class_damage"	// Changes how much the weapons of a class hurt the boss
+	{
+		"scout"			""			// Damage times this: primary ; secondary ; melee ; sentry. Left out ones stay 1.0
+		"soldier"		""			// And so on for every class. Backstabs stay the same
+		"pyro"			""
+		"demoman"		""
+		"heavy"			""
+		"engineer"		"1.0 ; 1.0 ; 1.0 ; 0.5"
+		"medic"			""
+		"sniper"		""
+		"spy"			""
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"rage_choice"	// A button goes through a list, and the rage activates the slot of the chosen line. Use more than one with other names
+	{
+		"slot"			"0"			// Ability slot
+		"button"		"13"		// Button to choose the next one (11=M2, 13=Reload, 25=M3)
+		"names"			"First ; Second"	// The names to choose from
+		"low"			"10"		// Slot of the first one. The next one has the slot after that, and so on
+		"text"			"RELOAD: %s"	// Shows the chosen one. Can use "text_en", etc.
+		"y"				"0.68"		// Height on the screen (0.0-1.0)
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"special_countdown"	// A clock on everyone's screen, that activates slots in the end
+	{
+		"time"			"180"		// Time in seconds
+		"text"			"%s"		// Text with the time. Can use "text_en", etc.
+		"y"				"0.25"		// Height on the screen (0.0-1.0)
+		"low"			""			// Lowest slot to activate in the end. If left blank, "high" is used
+		"high"			""			// Highest slot to activate in the end. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"rage_bad_pickups"	// Random health and ammo packs hurt the next enemy who takes them, once
+	{
+		"slot"			"0"			// Ability slot
+		"count"			"8"			// How many packs
+		"duration"		"8.0"		// How long they stay bad. 0 until someone takes them
+		"health"		"1.0"		// Damage of a health pack, as a part of what it would heal
+		"ammo"			"1.0"		// Part of the ammo that a small ammo pack takes
+		"color"			"0 ; 0 ; 0 ; 255"	// Color of these packs
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"rage_bad_dispensers"	// Dispensers hurt enemies instead of healing them
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"8.0"		// How long it lasts
+		"damage"		"6.0"		// Damage of every hit, for each Dispenser
+		"interval"		"0.1"		// Time between hits
+		"color"			"0 ; 0 ; 0 ; 255"	// Color of the Dispensers
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"rage_trap"	// Something that swims after enemies through the air, and locks up the first one it touches
+	{
+		"slot"			"0"			// Ability slot
+		"speed"			"600.0"		// How fast it is
+		"turn"			"150.0"		// How many degrees it can turn in a second
+		"duration"		"20.0"		// When it is gone, with someone inside or not
+		"reach"			"40.0"		// How close it has to be
+		"damage"		"3.0"		// Damage of every hit inside
+		"interval"		"0.5"		// Time between hits
+		"heal"			"false"		// If players inside can be healed
+		"hurt"			"false"		// If players inside can be hurt by something else
+		"uber"			"true"		// If an ÜberCharge ends it
+		"hide"			"true"		// If players inside can't be seen
+		"model"			"models/props_halloween/halloween_gift.mdl"	// Model while it looks for someone
+		"trap model"	""			// Model with someone inside. If left blank, the same
+		"sound interval"	"1.0"	// Time between the sounds with someone inside
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	"sound_trap"
+	{
+		"weapons/bear_claw_strike.wav"	""
+	}
+	
+	"sound_trap_loop"
+	{
+		"player/pl_fleshbreak.wav"	""
+	}
+	
+	
+	"rage_light_cross"	// Beams of light from the boss to the left, the right and the sky
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"3.0"		// How long they stay
+		"side"			"700.0"		// Longest beam to the sides
+		"up"			"1250.0"	// Length of the beam up
+		"width"			"100.0"		// Width of the beams
+		"color"			"255 ; 186 ; 1 ; 255"	// Color
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -124,6 +284,11 @@
 #define PLUGIN_VERSION	"Custom"
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
+
+#define MAX_CHOICES		4
+
+// In the order of TFClassType
+static const char ClassNames[][] = { "", "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy", "engineer" };
 
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
@@ -170,6 +335,63 @@ char DiveAbility[MAXTF2PLAYERS][64];
 Handle DiveSafeTimer[MAXTF2PLAYERS];
 Handle SyncText;
 
+bool HasStabbed[MAXTF2PLAYERS];
+bool HasClassDamage[MAXTF2PLAYERS];
+
+int NextHits[MAXTF2PLAYERS];
+char NextHitAbility[MAXTF2PLAYERS][64];
+
+int ChoiceCount[MAXTF2PLAYERS];
+char ChoiceAbility[MAXTF2PLAYERS][MAX_CHOICES][64];
+int ChoiceAt[MAXTF2PLAYERS][MAX_CHOICES];
+int ChoiceButtons[MAXTF2PLAYERS];
+float ChoiceTextAt[MAXTF2PLAYERS];
+Handle SyncChoice[MAX_CHOICES];
+
+int CountdownBoss;	// Userid of the boss with a clock
+int CountdownLife;
+int CountdownLeft;
+float CountdownAt;
+Handle SyncCountdown;
+
+float DispensersUntil;	// 0.0 when Dispensers are normal
+float DispensersAt;
+int DispensersBoss;	// Userid
+float DispensersDamage;
+float DispensersInterval;
+
+int BeamSprite;
+
+enum struct Pickup
+{
+	int ref;
+	int client;
+	float until;
+	float health;
+	float ammo;
+}
+
+enum struct Trap
+{
+	int client;
+	int life;
+	int ref;
+	int target;	// Userid of who it follows or holds
+	bool holds;
+	float pos[3];
+	float ang[3];
+	float until;
+	float hurtAt;
+	float soundAt;
+	int health;	// Of who it holds, without healing
+	char ability[64];
+}
+
+ArrayList PickupList;
+ArrayList TrapList;
+int TrappedCount[MAXTF2PLAYERS];
+bool TrapHurts;
+
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Special Abilities",
@@ -182,10 +404,25 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	SyncText = CreateHudSynchronizer();
+	SyncCountdown = CreateHudSynchronizer();
+	for(int i; i < sizeof(SyncChoice); i++)
+	{
+		SyncChoice[i] = CreateHudSynchronizer();
+	}
+	
+	PickupList = new ArrayList(sizeof(Pickup));
+	TrapList = new ArrayList(sizeof(Trap));
 	
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("object_deflected", OnAirblast);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_win", OnRoundEnd);
+	
+	static const char Packs[][] = { "item_healthkit_small", "item_healthkit_medium", "item_healthkit_full", "item_ammopack_small" };
+	for(int i; i < sizeof(Packs); i++)
+	{
+		HookEntityOutput(Packs[i], "OnPlayerTouch", OnPickup);
+	}
 	
 	TF2Tools_PluginStart();
 	
@@ -228,8 +465,17 @@ public void OnLibraryRemoved(const char[] name)
 	TF2Tools_LibraryRemoved(name);
 }
 
+public void OnMapStart()
+{
+	BeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt");
+}
+
 public void OnMapEnd()
 {
+	PickupList.Clear();
+	TrapList.Clear();
+	CountdownBoss = 0;
+	DispensersUntil = 0.0;
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		ForgetClient(client);
@@ -240,6 +486,7 @@ public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlive, PlayerTakeDamageAlive);
+	SDKHook(client, SDKHook_OnTakeDamagePost, PlayerTakeDamagePost);
 }
 
 public void OnClientDisconnect(int client)
@@ -270,11 +517,26 @@ void ForgetClient(int client)
 		RemoveEntity(entity);
 	
 	DiveDecoy[client] = INVALID_ENT_REFERENCE;
+	TrappedCount[client] = 0;
 }
 
 // Ends everything that is going on
 void ClearAll()
 {
+	CountdownBoss = 0;
+	if(DispensersUntil)
+		EndDispensers();
+	
+	for(int i = PickupList.Length - 1; i >= 0; i--)
+	{
+		EndPickup(i);
+	}
+	
+	for(int i = TrapList.Length - 1; i >= 0; i--)
+	{
+		EndTrap(i);
+	}
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client))
@@ -325,6 +587,33 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	RageGainAt[client] = 0.0;
 	
 	HasLateKill[client] = cfg.GetAbility("special_late_kill").IsMyPlugin();
+	HasStabbed[client] = cfg.GetAbility("special_stabbed").IsMyPlugin();
+	HasClassDamage[client] = cfg.GetAbility("special_class_damage").IsMyPlugin();
+	NextHits[client] = 0;
+	
+	AbilityData ability = cfg.GetAbility("special_countdown");
+	if(ability.IsMyPlugin() && !CountdownBoss)
+	{
+		CountdownBoss = GetClientUserId(client);
+		CountdownLife = BossLife[client];
+		CountdownLeft = ability.GetInt("time", 180);
+		CountdownAt = 0.0;
+	}
+	
+	ChoiceCount[client] = 0;
+	StringMapSnapshot snap = cfg.Snapshot();
+	int entries = snap.Length;
+	for(int i; i < entries && ChoiceCount[client] < MAX_CHOICES; i++)
+	{
+		char key[64];
+		snap.GetKey(i, key, sizeof(key));
+		if(!StrContains(key, "rage_choice", false) && cfg.GetAbility(key).IsMyPlugin())
+		{
+			ChoiceAt[client][ChoiceCount[client]] = 0;
+			strcopy(ChoiceAbility[client][ChoiceCount[client]++], sizeof(ChoiceAbility[][]), key);
+		}
+	}
+	delete snap;
 }
 
 public void FF2R_OnBossRemoved(int client)
@@ -333,6 +622,10 @@ public void FF2R_OnBossRemoved(int client)
 	HasKillStreak[client] = false;
 	HasRageGain[client] = false;
 	HasLateKill[client] = false;
+	HasStabbed[client] = false;
+	HasClassDamage[client] = false;
+	NextHits[client] = 0;
+	ChoiceCount[client] = 0;
 	PierceUntil[client] = 0.0;
 	
 	if(SwallowUntil[client])
@@ -371,6 +664,44 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		StartDive(client, ability, cfg);
 	}
+	else if(!StrContains(ability, "rage_target_class", false))
+	{
+		Rage_TargetClass(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_next_hit", false))
+	{
+		int hits = cfg.GetInt("hits", 1);
+		NextHits[client] = cfg.GetBool("add", true) ? NextHits[client] + hits : hits;
+		strcopy(NextHitAbility[client], sizeof(NextHitAbility[]), ability);
+	}
+	else if(!StrContains(ability, "rage_choice", false))
+	{
+		for(int i; i < ChoiceCount[client]; i++)
+		{
+			if(StrEqual(ChoiceAbility[client][i], ability, false))
+			{
+				int slot = cfg.GetInt("low", 10) + ChoiceAt[client][i];
+				FF2R_DoBossSlot(client, slot, slot);
+				break;
+			}
+		}
+	}
+	else if(!StrContains(ability, "rage_bad_pickups", false))
+	{
+		Rage_BadPickups(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_bad_dispensers", false))
+	{
+		Rage_BadDispensers(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_trap", false))
+	{
+		Rage_Trap(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_light_cross", false))
+	{
+		Rage_LightCross(client, cfg);
+	}
 }
 
 public void OnGameFrame()
@@ -383,6 +714,24 @@ public void OnGameFrame()
 		
 		if(SwallowUntil[client])
 			RunSwallow(client, time);
+	}
+	
+	if(CountdownBoss && time >= CountdownAt)
+		RunCountdown(time);
+	
+	if(DispensersUntil && time >= DispensersAt)
+		RunDispensers(time);
+	
+	for(int i = PickupList.Length - 1; i >= 0; i--)
+	{
+		float until = PickupList.Get(i, Pickup::until);
+		if(until && time >= until)
+			EndPickup(i);
+	}
+	
+	for(int i = TrapList.Length - 1; i >= 0; i--)
+	{
+		RunTrap(i, time);
 	}
 }
 
@@ -404,6 +753,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(HasRageGain[client])
 		GainRage(client);
+	
+	if(ChoiceCount[client])
+		RunChoices(client, buttons);
 }
 
 // The settings of an ability that goes on, or null when it is not there anymore
@@ -427,6 +779,9 @@ int CountEnemies(int client)
 Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
 	if(DiveSince[victim] || SwallowedBy[victim])
+		return Plugin_Handled;
+	
+	if(TrappedCount[victim] && !TrapHurts && IsTrapSafe(victim))
 		return Plugin_Handled;
 	
 	bool player = attacker > 0 && attacker <= MaxClients;
@@ -461,7 +816,47 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 			return Plugin_Changed;
 		}
 	}
+	
+	if(HasClassDamage[victim] && damagecustom != TF_CUSTOM_BACKSTAB)
+	{
+		float multiply = GetClassDamage(victim, attacker, inflictor, weapon);
+		if(multiply != 1.0)
+		{
+			damage *= multiply;
+			return Plugin_Changed;
+		}
+	}
 	return Plugin_Continue;
+}
+
+void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
+{
+	static bool active;	// What this activates can hurt players too
+	if(active || damage <= 0.0 || attacker < 1 || attacker > MaxClients || attacker == victim || GetClientTeam(attacker) == GetClientTeam(victim))
+		return;
+	
+	active = true;
+	if(HasStabbed[victim] && damagecustom == TF_CUSTOM_BACKSTAB && IsPlayerAlive(victim))
+	{
+		AbilityData cfg = GetSettings(victim, "special_stabbed");
+		if(cfg)
+		{
+			SetTarget(victim, attacker);
+			DoSlots(victim, cfg, "low", "high");
+		}
+	}
+	
+	if(NextHits[attacker] > 0 && IsPlayerAlive(victim) && IsPlayerAlive(attacker))
+	{
+		AbilityData cfg = GetSettings(attacker, NextHitAbility[attacker]);
+		NextHits[attacker] = cfg ? NextHits[attacker] - 1 : 0;
+		if(cfg)
+		{
+			SetTarget(attacker, victim);
+			DoSlots(attacker, cfg, "low", "high");
+		}
+	}
+	active = false;
 }
 
 // Here the damage is what it takes from the health
@@ -892,10 +1287,8 @@ void RunDive(int client, int buttons)
 
 void ShowDiveText(int client, ConfigData cfg)
 {
-	char lang[8], key[16], text[256];
-	GetLanguageInfo(GetClientLanguage(client), lang, sizeof(lang));
-	FormatEx(key, sizeof(key), "text_%s", lang);
-	if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString("text", text, sizeof(text)) && !cfg.GetString("text_en", text, sizeof(text)))
+	char text[256];
+	if(!GetText(client, cfg, text, sizeof(text)))
 		return;
 	
 	SetHudTextParams(-1.0, 0.68, 0.35, DiveArmed[client] ? 255 : 64, DiveArmed[client] ? 64 : 255, 64, 255, _, _, 0.01, 0.1);
@@ -1011,4 +1404,647 @@ void OutlineEnemies(int client, bool show)
 	// The last enemy keeps the outline of the end of the round
 	if(!show && count == 1)
 		SetEntProp(last, Prop_Send, "m_bGlowEnabled", true);
+}
+
+/*
+	Classes, choices and the end of the round
+*/
+
+void Rage_TargetClass(int client, ConfigData cfg)
+{
+	int target;
+	if(cfg.GetBool("closest", true))
+	{
+		float pos[3], other[3], best;
+		GetClientAbsOrigin(client, pos);
+		int team = GetClientTeam(client);
+		for(int i = 1; i <= MaxClients; i++)
+		{
+			if(!IsClientInGame(i) || !IsPlayerAlive(i) || GetClientTeam(i) == team)
+				continue;
+			
+			GetClientAbsOrigin(i, other);
+			float distance = GetVectorDistance(pos, other, true);
+			if(!target || distance < best)
+			{
+				target = i;
+				best = distance;
+			}
+		}
+		
+		if(target)
+			SetTarget(client, target);
+	}
+	else
+	{
+		target = GetTarget(client);
+	}
+	
+	if(!target)
+		return;
+	
+	int slot = cfg.GetInt(ClassNames[TF2_GetPlayerClass(target)], NO_SLOT);
+	if(slot != NO_SLOT)
+		FF2R_DoBossSlot(client, slot, slot);
+}
+
+float GetClassDamage(int client, int attacker, int inflictor, int weapon)
+{
+	AbilityData cfg = GetSettings(client, "special_class_damage");
+	char buffer[64], buffers[4][12];
+	if(!cfg || !cfg.GetString(ClassNames[TF2_GetPlayerClass(attacker)], buffer, sizeof(buffer)))
+		return 1.0;
+	
+	int place = -1;
+	if(inflictor > MaxClients)
+	{
+		char classname[32];
+		GetEntityClassname(inflictor, classname, sizeof(classname));
+		if(StrEqual(classname, "obj_sentrygun") || StrEqual(classname, "tf_projectile_sentryrocket"))
+			place = 3;
+	}
+	
+	for(int i; i < 3 && place == -1; i++)
+	{
+		if(weapon != -1 && weapon == GetPlayerWeaponSlot(attacker, i))
+			place = i;
+	}
+	
+	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	return (place == -1 || place >= count) ? 1.0 : StringToFloat(buffers[place]);
+}
+
+void RunChoices(int client, int buttons)
+{
+	int pressed = buttons & ~ChoiceButtons[client];
+	ChoiceButtons[client] = buttons;
+	
+	float time = GetGameTime();
+	bool show = time >= ChoiceTextAt[client];
+	if((!show && !pressed) || !IsPlayerAlive(client))
+		return;
+	
+	for(int i; i < ChoiceCount[client]; i++)
+	{
+		AbilityData cfg = GetSettings(client, ChoiceAbility[client][i]);
+		if(!cfg)
+			continue;
+		
+		char buffer[512], buffers[16][32];
+		cfg.GetString("names", buffer, sizeof(buffer));
+		int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+		if(pressed & (1 << cfg.GetInt("button", 13)))
+		{
+			ChoiceAt[client][i]++;
+			show = true;
+		}
+		
+		if(ChoiceAt[client][i] >= count)
+			ChoiceAt[client][i] = 0;
+		
+		if(!show)
+			continue;
+		
+		if(!GetText(client, cfg, buffer, sizeof(buffer)))
+			strcopy(buffer, sizeof(buffer), "%s");
+		
+		TrimString(buffers[ChoiceAt[client][i]]);
+		ReplaceStringEx(buffer, sizeof(buffer), "%s", buffers[ChoiceAt[client][i]]);
+		SetHudTextParams(-1.0, cfg.GetFloat("y", 0.68), 0.6, 255, 255, 255, 255, _, _, 0.01, 0.1);
+		ShowSyncHudText(client, SyncChoice[i], "%s", buffer);
+	}
+	
+	if(show)
+		ChoiceTextAt[client] = time + 0.4;
+}
+
+// The text in the language of a player
+bool GetText(int client, ConfigData cfg, char[] text, int length)
+{
+	char lang[8], key[16];
+	GetLanguageInfo(GetClientLanguage(client), lang, sizeof(lang));
+	FormatEx(key, sizeof(key), "text_%s", lang);
+	return cfg.GetString(key, text, length) || cfg.GetString("text", text, length) || cfg.GetString("text_en", text, length);
+}
+
+void RunCountdown(float time)
+{
+	CountdownAt = time + 1.0;
+	
+	int client = GetClientOfUserId(CountdownBoss);
+	AbilityData cfg = (client && CountdownLife == BossLife[client]) ? GetSettings(client, "special_countdown") : null;
+	if(!cfg)
+	{
+		CountdownBoss = 0;
+		return;
+	}
+	
+	RoundState state = GameRules_GetRoundState();
+	if(state != RoundState_RoundRunning && state != RoundState_Stalemate)
+		return;
+	
+	char clock[12], text[256];
+	FormatEx(clock, sizeof(clock), "%02d:%02d", CountdownLeft / 60, CountdownLeft % 60);
+	SetHudTextParams(-1.0, cfg.GetFloat("y", 0.25), 1.1, CountdownLeft > 30 ? 0 : 255, CountdownLeft > 10 ? 255 : 0, 0, 255);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || IsFakeClient(target))
+			continue;
+		
+		if(!GetText(target, cfg, text, sizeof(text)))
+			strcopy(text, sizeof(text), "%s");
+		
+		ReplaceStringEx(text, sizeof(text), "%s", clock);
+		ShowSyncHudText(target, SyncCountdown, "%s", text);
+	}
+	
+	if(CountdownLeft-- > 0)
+		return;
+	
+	CountdownBoss = 0;
+	if(IsPlayerAlive(client))
+		DoSlots(client, cfg, "low", "high");
+}
+
+void OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
+{
+	int team = event.GetInt("team");
+	CountdownBoss = 0;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsClientInGame(client))
+			continue;
+		
+		AbilityData cfg = GetSettings(client, "special_round_end");
+		if(!cfg || !cfg.IsMyPlugin())
+			continue;
+		
+		if(GetClientTeam(client) == team)
+			DoSlots(client, cfg, "win_low", "win_high");
+		else
+			DoSlots(client, cfg, "lose_low", "lose_high");
+	}
+}
+
+/*
+	Pickups and Dispensers
+*/
+
+void Rage_BadPickups(int client, ConfigData cfg)
+{
+	static const char Packs[][] = { "item_ammopack_small", "item_healthkit_small", "item_healthkit_medium", "item_healthkit_full" };
+	ArrayList list = new ArrayList();
+	for(int i; i < sizeof(Packs); i++)
+	{
+		int entity = -1;
+		while((entity = FindEntityByClassname(entity, Packs[i])) != -1)
+		{
+			if(PickupList.FindValue(EntIndexToEntRef(entity), Pickup::ref) == -1)
+				list.Push(entity);
+		}
+	}
+	
+	int color[4] = { 0, 0, 0, 255 };
+	GetColor(cfg, color);
+	
+	Pickup pickup;
+	float duration = cfg.GetFloat("duration", 8.0);
+	pickup.client = GetClientUserId(client);
+	pickup.until = duration > 0.0 ? GetGameTime() + duration : 0.0;
+	pickup.health = cfg.GetFloat("health", 1.0);
+	pickup.ammo = cfg.GetFloat("ammo", 1.0);
+	for(int count = cfg.GetInt("count", 8); count > 0 && list.Length; count--)
+	{
+		int index = GetRandomInt(0, list.Length - 1);
+		int entity = list.Get(index);
+		list.Erase(index);
+		
+		SetEntityRenderMode(entity, RENDER_TRANSCOLOR);
+		SetEntityRenderColor(entity, color[0], color[1], color[2], color[3]);
+		pickup.ref = EntIndexToEntRef(entity);
+		PickupList.PushArray(pickup);
+	}
+	delete list;
+}
+
+void EndPickup(int index)
+{
+	int entity = EntRefToEntIndex(PickupList.Get(index, Pickup::ref));
+	PickupList.Erase(index);
+	if(entity != INVALID_ENT_REFERENCE)
+		SetEntityRenderColor(entity, 255, 255, 255, 255);
+}
+
+void OnPickup(const char[] output, int caller, int activator, float delay)
+{
+	if(!PickupList.Length || activator < 1 || activator > MaxClients || !IsPlayerAlive(activator))
+		return;
+	
+	int index = PickupList.FindValue(EntIndexToEntRef(caller), Pickup::ref);
+	if(index == -1)
+		return;
+	
+	Pickup pickup;
+	PickupList.GetArray(index, pickup);
+	int client = GetClientOfUserId(pickup.client);
+	if(client && GetClientTeam(client) == GetClientTeam(activator))
+		return;
+	
+	EndPickup(index);
+	if(!client)
+		return;
+	
+	char classname[32];
+	GetEntityClassname(caller, classname, sizeof(classname));
+	if(StrEqual(classname, "item_ammopack_small"))
+	{
+		for(int type = 1; type <= 3; type++)
+		{
+			int ammo = GetEntProp(activator, Prop_Data, "m_iAmmo", _, type);
+			SetEntProp(activator, Prop_Data, "m_iAmmo", RoundToNearest(float(ammo) * (1.0 - pickup.ammo)), _, type);
+		}
+		
+		for(int slot; slot < 2; slot++)
+		{
+			int weapon = GetPlayerWeaponSlot(activator, slot);
+			int clip = weapon == -1 ? -1 : GetEntProp(weapon, Prop_Data, "m_iClip1");
+			if(clip > 1)
+				SetEntProp(weapon, Prop_Data, "m_iClip1", RoundToNearest(float(clip) * (1.0 - pickup.ammo)));
+		}
+		return;
+	}
+	
+	float part = StrEqual(classname, "item_healthkit_small") ? 0.2 : StrEqual(classname, "item_healthkit_medium") ? 0.5 : 1.0;
+	float damage = float(GetEntProp(activator, Prop_Data, "m_iMaxHealth")) * part * pickup.health;
+	SDKHooks_TakeDamage(activator, client, client, ConfigDamage(client, damage), DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
+}
+
+void Rage_BadDispensers(int client, ConfigData cfg)
+{
+	float time = GetGameTime();
+	DispensersBoss = GetClientUserId(client);
+	DispensersUntil = time + cfg.GetFloat("duration", 8.0);
+	DispensersAt = time;
+	DispensersDamage = cfg.GetFloat("damage", 6.0);
+	DispensersInterval = cfg.GetFloat("interval", 0.1);
+	
+	int color[4] = { 0, 0, 0, 255 };
+	GetColor(cfg, color);
+	ColorDispensers(color);
+}
+
+void ColorDispensers(const int color[4])
+{
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_dispenser")) != -1)
+	{
+		SetEntityRenderMode(entity, RENDER_TRANSCOLOR);
+		SetEntityRenderColor(entity, color[0], color[1], color[2], color[3]);
+	}
+}
+
+void EndDispensers()
+{
+	DispensersUntil = 0.0;
+	ColorDispensers({255, 255, 255, 255});
+}
+
+void RunDispensers(float time)
+{
+	int client = GetClientOfUserId(DispensersBoss);
+	if(!client || !IsPlayerAlive(client) || time >= DispensersUntil)
+	{
+		EndDispensers();
+		return;
+	}
+	
+	DispensersAt = time + DispensersInterval;
+	int team = GetClientTeam(client);
+	int healers[MAXTF2PLAYERS];	// Every healer who isn't a Medic is a Dispenser
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || !IsPlayerAlive(target))
+			continue;
+		
+		healers[target] += GetEntProp(target, Prop_Send, "m_nNumHealers");
+		int weapon = TF2_GetPlayerClass(target) == TFClass_Medic ? GetPlayerWeaponSlot(target, TFWeaponSlot_Secondary) : -1;
+		if(weapon != -1 && HasEntProp(weapon, Prop_Send, "m_hHealingTarget"))
+		{
+			int patient = GetEntPropEnt(weapon, Prop_Send, "m_hHealingTarget");
+			if(patient > 0 && patient <= MaxClients)
+				healers[patient]--;
+		}
+	}
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(healers[target] > 0 && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
+			SDKHooks_TakeDamage(target, client, client, ConfigDamage(client, DispensersDamage * float(healers[target])), DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
+	}
+}
+
+/*
+	Traps
+*/
+
+void Rage_Trap(int client, const char[] ability, ConfigData cfg)
+{
+	Trap trap;
+	GetClientEyePosition(client, trap.pos);
+	GetClientEyeAngles(client, trap.ang);
+	trap.pos[2] -= 20.0;
+	
+	trap.ref = CreateTrapModel(cfg, "model", trap.pos, trap.ang);
+	if(trap.ref == INVALID_ENT_REFERENCE)
+		return;
+	
+	trap.client = GetClientUserId(client);
+	trap.life = BossLife[client];
+	trap.until = GetGameTime() + cfg.GetFloat("duration", 20.0);
+	strcopy(trap.ability, sizeof(trap.ability), ability);
+	TrapList.PushArray(trap);
+}
+
+int CreateTrapModel(ConfigData cfg, const char[] key, const float pos[3], const float ang[3])
+{
+	char model[PLATFORM_MAX_PATH];
+	if(!cfg.GetString(key, model, sizeof(model)) && !cfg.GetString("model", model, sizeof(model)))
+		strcopy(model, sizeof(model), "models/props_halloween/halloween_gift.mdl");
+	
+	int entity = PrecacheModel(model) ? CreateEntityByName("prop_dynamic_override") : -1;
+	if(entity == -1)
+		return INVALID_ENT_REFERENCE;
+	
+	DispatchKeyValue(entity, "model", model);
+	DispatchKeyValue(entity, "solid", "0");
+	TeleportEntity(entity, pos, ang);
+	DispatchSpawn(entity);
+	return EntIndexToEntRef(entity);
+}
+
+void RunTrap(int index, float time)
+{
+	Trap trap;
+	TrapList.GetArray(index, trap);
+	int client = GetClientOfUserId(trap.client);
+	int entity = EntRefToEntIndex(trap.ref);
+	AbilityData cfg = (client && trap.life == BossLife[client] && IsPlayerAlive(client)) ? GetSettings(client, trap.ability) : null;
+	if(!cfg || entity == INVALID_ENT_REFERENCE || time >= trap.until)
+	{
+		EndTrap(index);
+		return;
+	}
+	
+	int target = GetClientOfUserId(trap.target);
+	if(trap.holds)
+	{
+		if(!target || !IsPlayerAlive(target) || (cfg.GetBool("uber", true) && TF2_IsPlayerInCondition(target, TFCond_Ubercharged)))
+		{
+			EndTrap(index);
+			return;
+		}
+		
+		int health = GetClientHealth(target);
+		if(!cfg.GetBool("heal", false) && health > trap.health)
+			SetEntityHealth(target, trap.health);
+		else
+			trap.health = health;
+		
+		if(time >= trap.soundAt)
+		{
+			trap.soundAt = time + cfg.GetFloat("sound interval", 1.0);
+			FF2R_EmitBossSoundToAll("sound_trap_loop", client, _, target, _, SNDLEVEL_NORMAL);
+		}
+		
+		bool hurt = time >= trap.hurtAt;
+		if(hurt)
+			trap.hurtAt = time + cfg.GetFloat("interval", 0.5);
+		
+		TrapList.SetArray(index, trap);
+		if(hurt)
+		{
+			// This can end the round, and with it all traps
+			TrapHurts = true;
+			SDKHooks_TakeDamage(target, client, client, ConfigDamage(client, cfg.GetFloat("damage", 3.0)), DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
+			TrapHurts = false;
+		}
+		return;
+	}
+	
+	float vec[3], want[3], end[3];
+	if(!target || !CanTrap(target, client, trap.pos))
+	{
+		target = FindTrapTarget(client, trap);
+		trap.target = target ? GetClientUserId(target) : 0;
+	}
+	
+	if(target)
+	{
+		GetClientAbsOrigin(target, end);
+		end[2] += 41.0;
+		SubtractVectors(end, trap.pos, vec);
+		if(GetVectorLength(vec) <= cfg.GetFloat("reach", 40.0))
+		{
+			Catch(client, target, cfg, trap);
+			TrapList.SetArray(index, trap);
+			return;
+		}
+		
+		GetVectorAngles(vec, want);
+		float most = cfg.GetFloat("turn", 150.0) * GetTickInterval();
+		for(int i; i < 2; i++)
+		{
+			float turn = AngleBetween(trap.ang[i], want[i]);
+			trap.ang[i] += turn > most ? most : turn < -most ? -most : turn;
+		}
+		
+		GetAngleVectors(trap.ang, vec, NULL_VECTOR, NULL_VECTOR);
+		ScaleVector(vec, cfg.GetFloat("speed", 600.0) * GetTickInterval());
+		AddVectors(trap.pos, vec, end);
+		
+		TR_TraceRayFilter(trap.pos, end, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
+		if(TR_DidHit())
+		{
+			// Turn around at walls
+			trap.ang[0] = -trap.ang[0];
+			trap.ang[1] += 180.0;
+		}
+		else
+		{
+			trap.pos = end;
+		}
+		TeleportEntity(entity, trap.pos, trap.ang);
+	}
+	TrapList.SetArray(index, trap);
+}
+
+float AngleBetween(float from, float to)
+{
+	float angle = to - from;
+	while(angle > 180.0)
+	{
+		angle -= 360.0;
+	}
+	while(angle < -180.0)
+	{
+		angle += 360.0;
+	}
+	return angle;
+}
+
+bool CanTrap(int target, int client, const float pos[3])
+{
+	if(!IsClientInGame(target) || !IsPlayerAlive(target) || TrappedCount[target] || SwallowedBy[target] || GetClientTeam(target) == GetClientTeam(client) || TF2_IsPlayerInCondition(target, TFCond_Ubercharged))
+		return false;
+	
+	float other[3];
+	GetClientAbsOrigin(target, other);
+	other[2] += 41.0;
+	TR_TraceRayFilter(pos, other, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	return !TR_DidHit();
+}
+
+// The one it has to turn the least for
+int FindTrapTarget(int client, Trap trap)
+{
+	int found;
+	float best, vec[3], want[3], other[3];
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!CanTrap(target, client, trap.pos))
+			continue;
+		
+		GetClientAbsOrigin(target, other);
+		other[2] += 41.0;
+		SubtractVectors(other, trap.pos, vec);
+		GetVectorAngles(vec, want);
+		float angle = FloatAbs(AngleBetween(trap.ang[0], want[0])) + FloatAbs(AngleBetween(trap.ang[1], want[1]));
+		if(!found || angle < best)
+		{
+			found = target;
+			best = angle;
+		}
+	}
+	return found;
+}
+
+void Catch(int client, int target, ConfigData cfg, Trap trap)
+{
+	int entity = EntRefToEntIndex(trap.ref);
+	if(entity != INVALID_ENT_REFERENCE)
+		RemoveEntity(entity);
+	
+	float time = GetGameTime();
+	float ang[3];
+	ang[1] = trap.ang[1];
+	GetClientAbsOrigin(target, trap.pos);
+	trap.ref = CreateTrapModel(cfg, "trap model", trap.pos, ang);
+	trap.holds = true;
+	trap.health = GetClientHealth(target);
+	trap.hurtAt = time;
+	trap.soundAt = time + cfg.GetFloat("sound interval", 1.0);
+	TrappedCount[target]++;
+	
+	TF2_StunPlayer(target, trap.until - time, 0.0, TF_STUNFLAG_BONKSTUCK|TF_STUNFLAG_NOSOUNDOREFFECT, client);
+	SetEntityMoveType(target, MOVETYPE_NONE);
+	if(cfg.GetBool("hide", true))
+		HidePlayer(target, true);
+	
+	FF2R_EmitBossSoundToAll("sound_trap", client, _, target, _, SNDLEVEL_TRAFFIC);
+}
+
+void EndTrap(int index)
+{
+	Trap trap;
+	TrapList.GetArray(index, trap);
+	TrapList.Erase(index);
+	
+	int entity = EntRefToEntIndex(trap.ref);
+	if(entity != INVALID_ENT_REFERENCE)
+		RemoveEntity(entity);
+	
+	int target = GetClientOfUserId(trap.target);
+	if(!trap.holds || !target || !TrappedCount[target])
+		return;
+	
+	TrappedCount[target]--;
+	HidePlayer(target, false);
+	if(IsPlayerAlive(target))
+	{
+		TF2Tools_RemoveCondition(target, TFCond_Dazed);
+		SetEntityMoveType(target, MOVETYPE_WALK);
+	}
+}
+
+bool IsTrapSafe(int victim)
+{
+	int userid = GetClientUserId(victim);
+	for(int i = TrapList.Length - 1; i >= 0; i--)
+	{
+		if(!TrapList.Get(i, Trap::holds) || TrapList.Get(i, Trap::target) != userid)
+			continue;
+		
+		Trap trap;
+		TrapList.GetArray(i, trap);
+		int client = GetClientOfUserId(trap.client);
+		AbilityData cfg = client ? GetSettings(client, trap.ability) : null;
+		return cfg && !cfg.GetBool("hurt", false);
+	}
+	return false;
+}
+
+void HidePlayer(int client, bool hide)
+{
+	SetEntityRenderMode(client, hide ? RENDER_TRANSCOLOR : RENDER_NORMAL);
+	SetEntityRenderColor(client, 255, 255, 255, hide ? 0 : 255);
+	
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "tf_wea*")) != -1)
+	{
+		if(GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") != client)
+			continue;
+		
+		SetEntityRenderMode(entity, hide ? RENDER_TRANSCOLOR : RENDER_NORMAL);
+		SetEntityRenderColor(entity, 255, 255, 255, hide ? 0 : 255);
+	}
+}
+
+/*
+	Looks
+*/
+
+void Rage_LightCross(int client, ConfigData cfg)
+{
+	int color[4] = { 255, 186, 1, 255 };
+	GetColor(cfg, color);
+	
+	float duration = cfg.GetFloat("duration", 3.0);
+	float width = cfg.GetFloat("width", 100.0);
+	float pos[3], ang[3], end[3], vec[3];
+	GetClientAbsOrigin(client, pos);
+	GetClientEyeAngles(client, ang);
+	pos[2] += 50.0;
+	ang[0] = 0.0;
+	for(int i; i < 3; i++)
+	{
+		if(i == 2)
+		{
+			end = pos;
+			end[2] += cfg.GetFloat("up", 1250.0);
+		}
+		else
+		{
+			GetAngleVectors(ang, NULL_VECTOR, vec, NULL_VECTOR);
+			ScaleVector(vec, cfg.GetFloat("side", 700.0) * (i ? 1.0 : -1.0));
+			AddVectors(pos, vec, end);
+			TR_TraceRayFilter(pos, end, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
+			TR_GetEndPosition(end);
+		}
+		
+		// A bright one in a wide one
+		TE_SetupBeamPoints(pos, end, BeamSprite, 0, 0, 0, duration, width, width, 0, 0.0, color, 0);
+		TE_SendToAll();
+		TE_SetupBeamPoints(pos, end, BeamSprite, 0, 0, 0, duration, width * 0.4, width * 0.4, 0, 0.0, {255, 255, 255, 255}, 0);
+		TE_SendToAll();
+	}
 }
