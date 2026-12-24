@@ -1,0 +1,36 @@
+# Contributing to the engine
+
+This repository is a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). It holds the core plugin and its bundled ability plugins. Ported bosses live in a separate archive repository.
+
+## What belongs here
+
+- Fixes to the core plugin, the bundled ability plugins and the compatibility layer
+- Features that more than one boss can use
+- Documentation of the above
+
+A new boss, or an ability only one boss uses, does not belong here.
+
+## Making a change
+
+1. Look in [docs/porting-todo.md](docs/porting-todo.md) for an existing item.
+2. Branch from `main` and keep the pull request to one change.
+3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards.
+4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
+5. Compile, then test on a server.
+6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
+
+## Compiling
+
+Continuous integration compiles every pull request to `main` with SourceMod 1.12 and 1.13, first without the optional includes and then with them. Both must pass, so code that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
+
+Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change.
+
+## Testing on a server
+
+- Turn on `ff2_debug 1` and check SourceMod's error log after each round.
+- Play at least one full round with a boss that uses the change, and one with a default boss.
+- For compatibility layer changes, test with an unmodified old plugin.
+
+## Style
+
+Match the file you are editing: tabs, braces on their own line, `if(` without a space, and `#pragma newdecls required`.
