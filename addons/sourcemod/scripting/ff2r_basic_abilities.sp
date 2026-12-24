@@ -151,6 +151,8 @@
 		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
 		"text"			"Lunge: RELOAD"	// Text shown to the boss, red when it can't be used. Can use "text_en", etc.
 		"y"				"0.62"		// Vertical position of all button texts, taken from the first button
+		"hold"			"false"		// If it keeps going while the button is held
+		"charge"		"0.0"		// How long the button has to be held before letting go does something (0.0=It works when pressed)
 		"limited"		"false"		// If it only works as often as "rage_button_uses" allows. The text hides when there are no uses left
 		
 		"plugin_name"	"ff2r_basic_abilities"
@@ -324,6 +326,80 @@
 		"plugin_name"	"ff2r_basic_abilities"
 	}
 	
+	
+	"rage_remove_condition"	// Takes conditions away
+	{
+		"slot"			"0"			// Ability slot
+		"conditions"	"22 ; 24 ; 25 ; 27 ; 30 ; 48"	// Conditions to remove
+		"boss"			"true"		// If to remove them from the boss
+		"target"		"false"		// If to remove them from the target
+		"enemies"		"false"		// If to remove them from enemies
+		"allies"		"false"		// If to remove them from allies
+		"distance"		"300.0"		// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"rage_gravity"	// Changes the gravity for a while
+	{
+		"slot"			"0"			// Ability slot
+		"boss"			"0.5"		// Gravity of the boss (1.0=Normal)
+		"target"		""			// Gravity of the target
+		"enemies"		""			// Gravity of enemies
+		"allies"		""			// Gravity of allies
+		"distance"		"500.0"		// Max distance of enemies and allies
+		"duration"		"10.0"		// Duration
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"special_gravity"	// The boss always has another gravity
+	{
+		"gravity"		"0.5"		// Gravity (1.0=Normal)
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"rage_next_hit"	// The next enemy the boss hits becomes the target and activates slots, once
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"10.0"		// Time to hit someone
+		"melee"			"true"		// If only melee hits count
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"rage_target_class"	// Activates another slot for each class of the target
+	{
+		"slot"			"10"		// Ability slot
+		"scout"			"11"		// Slot to activate when the target is a Scout. Nothing happens if left blank
+		"soldier"		"12"		// Same for a Soldier
+		"pyro"			"13"		// Same for a Pyro
+		"demoman"		"14"		// Same for a Demoman
+		"heavy"			"15"		// Same for a Heavy
+		"engineer"		"16"		// Same for an Engineer
+		"medic"			"17"		// Same for a Medic
+		"sniper"		"18"		// Same for a Sniper
+		"spy"			"19"		// Same for a Spy
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"rage_block_weapon"	// Players can't use one of their weapons for a while
+	{
+		"slot"			"0"			// Ability slot
+		"weapon"		"0"			// Weapon slot they can't use (0=Primary, 1=Secondary, 2=Melee)
+		"duration"		"10.0"		// Duration
+		"boss"			"false"		// If to block it for the boss
+		"target"		"true"		// If to block it for the target
+		"enemies"		"false"		// If to block it for enemies
+		"allies"		"false"		// If to block it for allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
 	
 	"rage_scale"	// Changes the size. Growing in a tight space can get a player stuck
 	{
@@ -803,6 +879,8 @@ char ModelOld[MAXTF2PLAYERS][PLATFORM_MAX_PATH];
 bool ModelOldAnims[MAXTF2PLAYERS];
 int ScaleBy[MAXTF2PLAYERS];
 Handle ScaleTimer[MAXTF2PLAYERS];
+int GravityBy[MAXTF2PLAYERS];
+Handle GravityTimer[MAXTF2PLAYERS];
 int OutlineBy[MAXTF2PLAYERS];
 Handle OutlineTimer[MAXTF2PLAYERS];
 int ColorBy[MAXTF2PLAYERS];
@@ -861,7 +939,14 @@ char ButtonAbility[MAXTF2PLAYERS][MAX_BUTTONS][64];
 float ButtonReadyAt[MAXTF2PLAYERS][MAX_BUTTONS];
 int ButtonUses[MAXTF2PLAYERS][MAX_BUTTONS];
 int ButtonsHeld[MAXTF2PLAYERS];
+float ButtonSince[MAXTF2PLAYERS][MAX_BUTTONS];	// Since when it is charging, 0.0 when it isn't
 float ButtonTextAt[MAXTF2PLAYERS];
+
+float NextHitUntil[MAXTF2PLAYERS];	// 0.0 when the next hit does nothing special
+char NextHitAbility[MAXTF2PLAYERS][64];
+int BlockedSlot[MAXTF2PLAYERS];
+float BlockedUntil[MAXTF2PLAYERS];
+
 
 enum
 {
@@ -978,6 +1063,9 @@ public void OnPluginEnd()
 			if(GetSpecialScale(client) != 1.0)
 				SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
 			
+			if(GetSpecialGravity(client) != 1.0)
+				SetEntityGravity(client, 1.0);
+			
 			if(HasSpecialColor(client))
 				SetColor(client, 255, 255, 255, 255);
 		}
@@ -1028,6 +1116,9 @@ public void OnMapEnd()
 public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
+	SDKHook(client, SDKHook_OnTakeDamageAlivePost, PlayerTookDamage);
+	SDKHook(client, SDKHook_WeaponCanSwitchTo, PlayerSwitchWeapon);
+	BlockedUntil[client] = 0.0;
 }
 
 public void OnClientDisconnect(int client)
@@ -1084,12 +1175,18 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	if(!ScaleBy[client] && GetSpecialScale(client) != 1.0)
 		SetEntPropFloat(client, Prop_Send, "m_flModelScale", GetSpecialScale(client));
+	
+	if(!GravityBy[client] && GetSpecialGravity(client) != 1.0)
+		SetEntityGravity(client, GetSpecialGravity(client));
 }
 
 public void FF2R_OnBossEquipped(int client, bool weapons)
 {
 	if(!ScaleBy[client] && GetSpecialScale(client) != 1.0)
 		SetEntPropFloat(client, Prop_Send, "m_flModelScale", GetSpecialScale(client));
+	
+	if(!GravityBy[client] && GetSpecialGravity(client) != 1.0)
+		SetEntityGravity(client, GetSpecialGravity(client));
 	
 	if(weapons && !ColorBy[client])
 		RequestFrame(Frame_SpecialColor, GetClientUserId(client));
@@ -1132,8 +1229,13 @@ public void FF2R_OnBossRemoved(int client)
 	HasSpecialSpeed[client] = false;
 	ReleaseHold(client);
 	
+	NextHitUntil[client] = 0.0;
+	
 	if(GetSpecialScale(client) != 1.0)
 		SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
+	
+	if(GetSpecialGravity(client) != 1.0)
+		SetEntityGravity(client, 1.0);
 	
 	for(int target = 1; target <= MaxClients; target++)
 	{
@@ -1152,6 +1254,9 @@ public void FF2R_OnBossRemoved(int client)
 		if(ScaleBy[target] == client || target == client)
 			UndoScale(target, target == client);
 		
+		if(GravityBy[target] == client || target == client)
+			UndoGravity(target, target == client);
+		
 		if(ColorBy[target] == client || target == client)
 			UndoColor(target, target == client);
 		
@@ -1162,7 +1267,17 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
-	if(!StrContains(ability, "rage_target_aim", false))
+	if(!StrContains(ability, "rage_target_class", false))
+	{
+		int target = GetTarget(client);
+		if(target)
+		{
+			char name[16];
+			TF2Tools_GetClassName(TF2_GetPlayerClass(target), name, sizeof(name));
+			DoSlots(client, cfg, name, name);
+		}
+	}
+	else if(!StrContains(ability, "rage_target_aim", false))
 	{
 		Rage_TargetAim(client, cfg);
 	}
@@ -1310,6 +1425,23 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_scale", false))
 	{
 		Rage_Scale(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_gravity", false))
+	{
+		Rage_Gravity(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_remove_condition", false))
+	{
+		Rage_RemoveCondition(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_next_hit", false))
+	{
+		strcopy(NextHitAbility[client], sizeof(NextHitAbility[]), ability);
+		NextHitUntil[client] = GetGameTime() + cfg.GetFloat("duration", 10.0);
+	}
+	else if(!StrContains(ability, "rage_block_weapon", false))
+	{
+		Rage_BlockWeapon(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_outline", false))
 	{
@@ -3153,6 +3285,7 @@ void FindButtons(int client, BossData cfg)
 	for(int i; i < MAX_BUTTONS; i++)
 	{
 		ButtonReadyAt[client][i] = 0.0;
+		ButtonSince[client][i] = 0.0;
 		ButtonUses[client][i] = 0;
 	}
 }
@@ -3160,19 +3293,51 @@ void FindButtons(int client, BossData cfg)
 void CheckButtons(int client, int buttons)
 {
 	int pressed = buttons & ~ButtonsHeld[client];
+	int released = ButtonsHeld[client] & ~buttons;
 	ButtonsHeld[client] = buttons;
 	
 	BossData boss = FF2R_GetBossData(client);
 	if(!boss || !IsPlayerAlive(client))
 		return;
 	
-	if(pressed)
+	if(buttons || released)
 	{
 		for(int i; i < ButtonCount[client]; i++)
 		{
 			AbilityData cfg = boss.GetAbility(ButtonAbility[client][i]);
-			if(!cfg || !(pressed & (1 << cfg.GetInt("button", 13))) || !ButtonReady(client, boss, cfg, i))
+			if(!cfg)
 				continue;
+			
+			int button = 1 << cfg.GetInt("button", 13);
+			if(!((buttons | released) & button))
+				continue;
+			
+			if(!ButtonReady(client, boss, cfg, i))
+			{
+				ButtonSince[client][i] = 0.0;
+				continue;
+			}
+			
+			float charge = cfg.GetFloat("charge");
+			if(charge > 0.0)
+			{
+				float since = ButtonSince[client][i];
+				if(buttons & button)
+				{
+					if(!since)
+						ButtonSince[client][i] = GetGameTime();
+					
+					continue;
+				}
+				
+				ButtonSince[client][i] = 0.0;
+				if(!since || GetGameTime() < since + charge)
+					continue;
+			}
+			else if(!((cfg.GetBool("hold", false) ? buttons : pressed) & button))
+			{
+				continue;
+			}
 			
 			boss.SetFloat("charge0", boss.GetFloat("charge0") - cfg.GetFloat("cost"));
 			ButtonReadyAt[client][i] = GetGameTime() + cfg.GetFloat("cooldown");
@@ -3248,6 +3413,12 @@ void DrawButtonTexts(int client, BossData boss)
 		
 		if(ButtonReady(client, boss, cfg, i))
 		{
+			if(text[0] && ButtonSince[client][i])
+			{
+				int percent = RoundToFloor((GetGameTime() - ButtonSince[client][i]) / cfg.GetFloat("charge") * 100.0);
+				Format(text, sizeof(text), "%s (%d%%)", text, percent > 100 ? 100 : percent);
+			}
+			
 			Format(ready, sizeof(ready), "%s%s\n", ready, text);
 			StrCat(waiting, sizeof(waiting), " \n");
 		}
@@ -3691,6 +3862,183 @@ float GetSpecialScale(int client)
 			return cfg.GetFloat("scale", 1.0);
 	}
 	return 1.0;
+}
+
+void Rage_Gravity(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		float gravity = cfg.GetFloat(GroupNames[group]);
+		if(gravity <= 0.0)
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			GravityBy[target] = client;
+			delete GravityTimer[target];
+			GravityTimer[target] = CreateTimer(duration, Timer_UndoGravity, target);
+			SetEntityGravity(target, gravity);
+		}
+	}
+}
+
+Action Timer_UndoGravity(Handle timer, int client)
+{
+	GravityTimer[client] = null;
+	UndoGravity(client);
+	return Plugin_Continue;
+}
+
+void UndoGravity(int client, bool removed = false)
+{
+	if(GravityBy[client])
+	{
+		GravityBy[client] = 0;
+		delete GravityTimer[client];
+		SetEntityGravity(client, removed ? 1.0 : GetSpecialGravity(client));
+	}
+}
+
+// The gravity a player has when nothing is changing it
+float GetSpecialGravity(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	if(boss)
+	{
+		AbilityData cfg = boss.GetAbility("special_gravity");
+		if(cfg.IsMyPlugin())
+			return cfg.GetFloat("gravity", 1.0);
+	}
+	return 1.0;
+}
+
+void Rage_RemoveCondition(int client, ConfigData cfg)
+{
+	char buffer[256], buffers[32][8];
+	cfg.GetString("conditions", buffer, sizeof(buffer));
+	int conditions = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			for(int a; a < conditions; a++)
+			{
+				TFCond condition = view_as<TFCond>(StringToInt(buffers[a]));
+				if(TF2_IsPlayerInCondition(players[i], condition))
+					TF2Tools_RemoveCondition(players[i], condition);
+			}
+		}
+	}
+}
+
+void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
+{
+	if(attacker < 1 || attacker > MaxClients || !NextHitUntil[attacker] || victim == attacker || GetClientTeam(victim) == GetClientTeam(attacker))
+		return;
+	
+	BossData boss = FF2R_GetBossData(attacker);
+	AbilityData cfg;
+	if(boss && NextHitUntil[attacker] > GetGameTime())
+		cfg = boss.GetAbility(NextHitAbility[attacker]);
+	
+	if(!cfg)
+	{
+		NextHitUntil[attacker] = 0.0;
+		return;
+	}
+	
+	if(!(damagetype & DMG_CLUB) && cfg.GetBool("melee", true))
+		return;
+	
+	NextHitUntil[attacker] = 0.0;
+	TargetOf[attacker] = GetClientUserId(victim);
+	
+	// Not during the hit, because the slots can take the weapon that is hitting
+	DataPack pack = new DataPack();
+	pack.WriteCell(GetClientUserId(attacker));
+	pack.WriteCell(BossLife[attacker]);
+	RequestFrame(Frame_NextHit, pack);
+}
+
+void Frame_NextHit(DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	bool same = client && pack.ReadCell() == BossLife[client] && IsPlayerAlive(client);
+	delete pack;
+	
+	if(!same)
+		return;
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(NextHitAbility[client]);
+	
+	if(cfg)
+		DoSlots(client, cfg, "low", "high");
+}
+
+void Rage_BlockWeapon(int client, ConfigData cfg)
+{
+	int slot = cfg.GetInt("weapon");
+	float until = GetGameTime() + cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			BlockedSlot[target] = slot;
+			BlockedUntil[target] = until;
+			
+			int weapon = GetPlayerWeaponSlot(target, slot);
+			if(weapon == -1 || weapon != GetEntPropEnt(target, Prop_Send, "m_hActiveWeapon"))
+				continue;
+			
+			// Take out the first other weapon, melee first
+			for(int a = TFWeaponSlot_Melee; a >= TFWeaponSlot_Primary; a--)
+			{
+				int other = a == slot ? -1 : GetPlayerWeaponSlot(target, a);
+				char classname[36];
+				if(other != -1 && GetEntityClassname(other, classname, sizeof(classname)))
+				{
+					FakeClientCommand(target, "use %s", classname);
+					break;
+				}
+			}
+		}
+	}
+}
+
+Action PlayerSwitchWeapon(int client, int weapon)
+{
+	if(!BlockedUntil[client] || weapon == -1)
+		return Plugin_Continue;
+	
+	if(BlockedUntil[client] < GetGameTime())
+	{
+		BlockedUntil[client] = 0.0;
+		return Plugin_Continue;
+	}
+	
+	return GetPlayerWeaponSlot(client, BlockedSlot[client]) == weapon ? Plugin_Handled : Plugin_Continue;
 }
 
 void Rage_Outline(int client, ConfigData cfg)
@@ -4180,6 +4528,7 @@ void UndoChanges(int client)
 	UndoSpeed(client);
 	UndoModel(client);
 	UndoScale(client);
+	UndoGravity(client);
 	UndoDizzy(client);
 }
 
@@ -4191,6 +4540,7 @@ void ForgetChanges(int client)
 	HasSpecialSpeed[client] = false;
 	ModelBy[client] = 0;
 	ScaleBy[client] = 0;
+	GravityBy[client] = 0;
 	OutlineBy[client] = 0;
 	ColorBy[client] = 0;
 	DizzyBy[client] = 0;
@@ -4199,6 +4549,7 @@ void ForgetChanges(int client)
 	delete ColorTimer[client];
 	delete ModelTimer[client];
 	delete ScaleTimer[client];
+	delete GravityTimer[client];
 	delete OutlineTimer[client];
 }
 

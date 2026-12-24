@@ -510,6 +510,24 @@
 					"type": "number"
 				},
 				{
+					"name": "hold",
+					"example": "false",
+					"description": "If it keeps going while the button is held",
+					"type": "boolean"
+				},
+				{
+					"name": "charge",
+					"example": "0.0",
+					"description": "How long the button has to be held before letting go does something (0.0=It works when pressed)",
+					"options": [
+						{
+							"value": 0,
+							"text": "It works when pressed"
+						}
+					],
+					"type": "choice"
+				},
+				{
 					"name": "limited",
 					"example": "false",
 					"description": "If it only works as often as \"rage_button_uses\" allows. The text hides when there are no uses left",
@@ -1095,6 +1113,310 @@
 					"name": "allies",
 					"example": "false",
 					"description": "If to change allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_remove_condition",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Takes conditions away",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "conditions",
+					"example": "22 ; 24 ; 25 ; 27 ; 30 ; 48",
+					"description": "Conditions to remove",
+					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to remove them from the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to remove them from the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to remove them from enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to remove them from allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "300.0",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_gravity",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Changes the gravity for a while",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "boss",
+					"example": "0.5",
+					"description": "Gravity of the boss (1.0=Normal)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Normal"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "target",
+					"example": "",
+					"description": "Gravity of the target",
+					"type": "choice"
+				},
+				{
+					"name": "enemies",
+					"example": "",
+					"description": "Gravity of enemies",
+					"type": "choice"
+				},
+				{
+					"name": "allies",
+					"example": "",
+					"description": "Gravity of allies",
+					"type": "choice"
+				},
+				{
+					"name": "distance",
+					"example": "500.0",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_gravity",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "The boss always has another gravity",
+			"settings": [
+				{
+					"name": "gravity",
+					"example": "0.5",
+					"description": "Gravity (1.0=Normal)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Normal"
+						}
+					],
+					"type": "choice"
+				}
+			]
+		},
+		{
+			"name": "rage_next_hit",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "The next enemy the boss hits becomes the target and activates slots, once",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Time to hit someone",
+					"type": "number"
+				},
+				{
+					"name": "melee",
+					"example": "true",
+					"description": "If only melee hits count",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "rage_target_class",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Activates another slot for each class of the target",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "10",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "scout",
+					"example": "11",
+					"description": "Slot to activate when the target is a Scout. Nothing happens if left blank",
+					"type": "number"
+				},
+				{
+					"name": "soldier",
+					"example": "12",
+					"description": "Same for a Soldier",
+					"type": "number"
+				},
+				{
+					"name": "pyro",
+					"example": "13",
+					"description": "Same for a Pyro",
+					"type": "number"
+				},
+				{
+					"name": "demoman",
+					"example": "14",
+					"description": "Same for a Demoman",
+					"type": "number"
+				},
+				{
+					"name": "heavy",
+					"example": "15",
+					"description": "Same for a Heavy",
+					"type": "number"
+				},
+				{
+					"name": "engineer",
+					"example": "16",
+					"description": "Same for an Engineer",
+					"type": "number"
+				},
+				{
+					"name": "medic",
+					"example": "17",
+					"description": "Same for a Medic",
+					"type": "number"
+				},
+				{
+					"name": "sniper",
+					"example": "18",
+					"description": "Same for a Sniper",
+					"type": "number"
+				},
+				{
+					"name": "spy",
+					"example": "19",
+					"description": "Same for a Spy",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_block_weapon",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Players can't use one of their weapons for a while",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "weapon",
+					"example": "0",
+					"description": "Weapon slot they can't use (0=Primary, 1=Secondary, 2=Melee)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Primary"
+						},
+						{
+							"value": 1,
+							"text": "Secondary"
+						},
+						{
+							"value": 2,
+							"text": "Melee"
+						}
+					],
+					"type": "flags"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to block it for the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "true",
+					"description": "If to block it for the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to block it for enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to block it for allies",
 					"type": "boolean"
 				},
 				{
@@ -5204,6 +5526,12 @@
 					"type": "flags"
 				},
 				{
+					"name": "jarate",
+					"example": "0.0",
+					"description": "Seconds without spells after being hit by Jarate",
+					"type": "number"
+				},
+				{
 					"name": "manas",
 					"description": "",
 					"settings": [
@@ -5405,6 +5733,413 @@
 						}
 					],
 					"type": "section"
+				}
+			]
+		},
+		{
+			"name": "rage_spell",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Casts one of the Halloween spells where the boss looks",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "spell",
+					"example": "fireball",
+					"description": "Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), or the classname of a projectile",
+					"type": "text"
+				},
+				{
+					"name": "speed",
+					"example": "1100.0",
+					"description": "Speed",
+					"type": "number"
+				},
+				{
+					"name": "crit",
+					"example": "0.05",
+					"description": "Chance of a critical hit (0.0 to 1.0)",
+					"type": "number"
+				},
+				{
+					"name": "count",
+					"example": "1",
+					"description": "Number of spells",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.2",
+					"description": "Time between them",
+					"type": "number"
+				},
+				{
+					"name": "spread",
+					"example": "0.0",
+					"description": "How many degrees they can be off",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_projectile",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Shoots something where the boss looks, or lets it rain down",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "classname",
+					"example": "tf_projectile_rocket",
+					"description": "What to shoot",
+					"type": "text"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model. The normal one if left blank",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect that follows it",
+					"type": "text"
+				},
+				{
+					"name": "speed",
+					"example": "1100.0",
+					"description": "Speed",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "100.0",
+					"description": "Damage of a rocket. Critical hits do three times as much",
+					"type": "number"
+				},
+				{
+					"name": "crit",
+					"example": "0.0",
+					"description": "Chance of a critical hit (0.0 to 1.0)",
+					"type": "number"
+				},
+				{
+					"name": "stun",
+					"example": "0.0",
+					"description": "How long players are stunned when they are hit",
+					"type": "number"
+				},
+				{
+					"name": "blast",
+					"example": "0.0",
+					"description": "Damage to every enemy near the place where it ends",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "150.0",
+					"description": "How near they have to be",
+					"type": "number"
+				},
+				{
+					"name": "count",
+					"example": "1",
+					"description": "Number of projectiles",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.2",
+					"description": "Time between them. All at once if 0.0",
+					"type": "number"
+				},
+				{
+					"name": "spread",
+					"example": "0.0",
+					"description": "How many degrees they can be off",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "0.0",
+					"description": "Above 0.0, they fall down from this height above the boss",
+					"type": "number"
+				},
+				{
+					"name": "area",
+					"example": "600.0",
+					"description": "How far from the boss they can start when they fall",
+					"type": "number"
+				},
+				{
+					"name": "sound",
+					"example": "weapons/rocket_shoot.wav",
+					"description": "Sound of every shot. No sound if left blank",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_prop",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Puts a model where the boss stands, for a while",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "model",
+					"example": "models/props_manor/gravestone_02.mdl",
+					"description": "Model",
+					"type": "model"
+				},
+				{
+					"name": "animation",
+					"example": "",
+					"description": "Animation it plays",
+					"type": "text"
+				},
+				{
+					"name": "animation air",
+					"example": "",
+					"description": "Animation when the boss is in midair. If left blank, \"animation\" is used",
+					"default": "\"animation\"",
+					"type": "text"
+				},
+				{
+					"name": "skin",
+					"example": "0",
+					"description": "Skin",
+					"type": "number"
+				},
+				{
+					"name": "scale",
+					"example": "1.0",
+					"description": "Size",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 255 ; 255 ; 255",
+					"description": "Red, green, blue and alpha",
+					"type": "text"
+				},
+				{
+					"name": "height",
+					"example": "0.0",
+					"description": "Height above the ground",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_life",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Gives the boss extra lives",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "lives",
+					"example": "1",
+					"description": "Lives to add",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "2",
+					"description": "The most lives the boss can have this way",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "0.0",
+					"description": "Time before the life is added",
+					"type": "number"
+				},
+				{
+					"name": "increase",
+					"example": "0.0",
+					"description": "How much longer the delay gets after every use",
+					"type": "number"
+				},
+				{
+					"name": "text",
+					"example": "Extra life ready",
+					"description": "Shown to the boss when the life is added",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_feign",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "The next hit looks like it kills the boss, who turns invisible instead",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "5.0",
+					"description": "How long the boss is invisible",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "0.1",
+					"description": "Damage taken by that hit and while invisible, multiplied",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "1.5",
+					"description": "Time after it before the boss can attack",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_footsteps",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "passive",
+			"description": "Other sounds when the boss walks. List them in \"sound_footstep\"",
+			"settings": [
+				{
+					"name": "level",
+					"example": "75",
+					"description": "How far away they can be heard (75=Normal, 90=Far, 150=Everywhere)",
+					"options": [
+						{
+							"value": 75,
+							"text": "Normal"
+						},
+						{
+							"value": 90,
+							"text": "Far"
+						},
+						{
+							"value": 150,
+							"text": "Everywhere"
+						}
+					],
+					"type": "choice"
+				}
+			]
+		},
+		{
+			"name": "special_flight",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "passive",
+			"description": "The boss flies up while a button is held, as long as there is fuel",
+			"settings": [
+				{
+					"name": "button",
+					"example": "2",
+					"description": "Button (2=Jump, 11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 2,
+							"text": "Jump"
+						},
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "lift",
+					"example": "1000.0",
+					"description": "Upward speed added every second. Normal gravity takes away 800",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "3.0",
+					"description": "How long a full tank lasts",
+					"type": "number"
+				},
+				{
+					"name": "refill",
+					"example": "10.0",
+					"description": "How long it takes to fill an empty tank",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "3.0",
+					"description": "Time after flying before it fills up again",
+					"type": "number"
+				},
+				{
+					"name": "start",
+					"example": "1.0",
+					"description": "How full the tank is at the start (0.0 to 1.0)",
+					"type": "number"
+				},
+				{
+					"name": "text",
+					"example": "Fuel: %d%% (JUMP)",
+					"description": "Shown to the boss. Can use \"text_en\", etc.",
+					"type": "text"
+				},
+				{
+					"name": "y",
+					"example": "0.8",
+					"description": "Vertical position of the text",
+					"type": "number"
+				},
+				{
+					"name": "sound",
+					"example": "weapons/flame_thrower_dg_loop.wav",
+					"description": "Sound while flying",
+					"type": "text"
+				},
+				{
+					"name": "end sound",
+					"example": "weapons/flame_thrower_end.wav",
+					"description": "Sound after flying",
+					"type": "text"
 				}
 			]
 		}

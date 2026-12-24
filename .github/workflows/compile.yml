@@ -35,6 +35,7 @@ jobs:
           spcomp -E -O2 -v2 -i "include" freak_fortress_2.sp
           spcomp -E -O2 -v2 -i "include" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_menu_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_spell_abilities.sp
         working-directory: ${{ env.SCRIPTS_PATH }}
       
       - name: Install Optional Includes
@@ -50,4 +51,5 @@ jobs:
           spcomp -E -O2 -v2 -i "include" ff2r_epic_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_gray_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_menu_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_spell_abilities.sp
         working-directory: ${{ env.SCRIPTS_PATH }}
