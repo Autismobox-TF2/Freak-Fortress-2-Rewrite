@@ -3135,6 +3135,24 @@
 					"example": "",
 					"description": "If filled, only enemies without this condition count",
 					"type": "text"
+				},
+				{
+					"name": "weapons",
+					"example": "",
+					"description": "If filled, only hits while holding one of these weapons count, by index. For example \"5 ; 1105\"",
+					"type": "text"
+				},
+				{
+					"name": "every",
+					"example": "1",
+					"description": "How many hits it takes, such as 3 for every third hit",
+					"type": "number"
+				},
+				{
+					"name": "within",
+					"example": "0.0",
+					"description": "With \"every\": the count starts over when the next hit takes longer than this, 0 for no limit",
+					"type": "number"
 				}
 			]
 		},
@@ -3709,6 +3727,50 @@
 					"example": "1",
 					"description": "Amount, for thin effects",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_projectile_blast",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "The boss's projectiles blow up when they come close to an enemy",
+			"settings": [
+				{
+					"name": "projectile",
+					"example": "tf_projectile_stun_ball",
+					"description": "Kind of projectile. If left blank, it counts for all of them",
+					"type": "text"
+				},
+				{
+					"name": "distance",
+					"example": "80.0",
+					"description": "How close they have to come",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "80.0",
+					"description": "Radius of the explosion",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "40.0",
+					"description": "Damage to every enemy in it",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "ExplosionCore_MidAir",
+					"description": "Particle effect of the explosion",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "weapons/explode3.wav",
+					"description": "Sound of the explosion",
+					"type": "text"
 				}
 			]
 		},
