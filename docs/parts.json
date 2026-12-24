@@ -4171,6 +4171,12 @@
 					"type": "number"
 				},
 				{
+					"name": "blast buildings",
+					"example": "0.0",
+					"description": "Damage to every enemy building that near",
+					"type": "number"
+				},
+				{
 					"name": "sound",
 					"example": "",
 					"description": "Sound of every shot",
@@ -4553,6 +4559,12 @@
 					"name": "walk",
 					"example": "true",
 					"description": "If they walk to the boss, or only look",
+					"type": "boolean"
+				},
+				{
+					"name": "free",
+					"example": "false",
+					"description": "With \"walk\" off, if they can still move and attack while they look",
 					"type": "boolean"
 				},
 				{
@@ -5675,6 +5687,18 @@
 					"example": "false",
 					"description": "If only the player the boss just killed comes back, where they died. For a kill slot",
 					"type": "boolean"
+				},
+				{
+					"name": "killed within",
+					"example": "0.0",
+					"description": "With \"killed\", for another slot: how long ago the last kill can be. Each kill works once (0=No limit)",
+					"options": [
+						{
+							"value": 0,
+							"text": "No limit"
+						}
+					],
+					"type": "choice"
 				},
 				{
 					"name": "low prio",
@@ -10025,6 +10049,12 @@
 					"example": "0.25",
 					"description": "Height on the screen (0.0-1.0)",
 					"type": "number"
+				},
+				{
+					"name": "win",
+					"example": "",
+					"description": "Who wins the round in the end: \"boss\", \"enemies\" or \"draw\". Nobody if left blank",
+					"type": "text"
 				},
 				{
 					"name": "low",

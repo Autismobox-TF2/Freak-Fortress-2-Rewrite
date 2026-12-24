@@ -9,6 +9,7 @@
 		"rival"				"false"		// Whether players will spawn on ally or rival team
 		"move to spawn"		"false"		// Whether player should be moved to spawnroom
 		"killed"			"false"		// If only the player the boss just killed comes back, where they died. For a kill slot
+		"killed within"		"0.0"		// With "killed", for another slot: how long ago the last kill can be. Each kill works once (0=No limit)
 		"low prio"			"false"		// If clones can be resummoned while still alive and bypasses "allow bosses" (if true, does not resummon other low prio)
 		"high prio"			"false"		// If the clone is NOT considered a minion
 		"weapons only"		"false"		// If the clone is NOT considered a boss (will use config to setup, then removed after)
@@ -433,6 +434,7 @@ bool OverlayMuffled[MAXTF2PLAYERS];
 bool PlayerSuicide[MAXTF2PLAYERS];
 int LastKilled[MAXTF2PLAYERS];
 float LastKilledPos[MAXTF2PLAYERS][3];
+float LastKilledAt[MAXTF2PLAYERS];
 int CloneOwner[MAXTF2PLAYERS];
 int CloneLastTeam[MAXTF2PLAYERS];
 bool CloneIdle[MAXTF2PLAYERS];
@@ -1818,6 +1820,7 @@ Action OnPlayerKilled(Event event, const char[] name, bool dontBroadcast)
 	{
 		LastKilled[attacker] = event.GetInt("userid");
 		GetClientAbsOrigin(victim, LastKilledPos[attacker]);
+		LastKilledAt[attacker] = GetGameTime();
 	}
 	return Plugin_Continue;
 }
@@ -2689,6 +2692,15 @@ void Rage_CloneAttack(int client, const char[] ability, ConfigData cfg)
 			int target = GetClientOfUserId(LastKilled[client]);
 			if(!target || (FF2R_GetBossData(target) && !CloneLowPrio[target] && !allowBosses))
 				return;
+			
+			float within = cfg.GetFloat("killed within");
+			if(within > 0.0)
+			{
+				if(GetGameTime() > LastKilledAt[client] + within)
+					return;
+				
+				LastKilled[client] = 0;
+			}
 			
 			// The game is still busy with their death
 			DataPack pack;

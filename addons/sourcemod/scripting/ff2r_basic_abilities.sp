@@ -1101,6 +1101,7 @@
 		"stun"			"0.0"						// How long players are stunned when they are hit
 		"blast"			"0.0"						// Damage to every enemy near the place where they end
 		"blast radius"	"150.0"						// How near they have to be
+		"blast buildings"	"0.0"					// Damage to every enemy building that near
 		"sound"			""							// Sound of every shot
 		"freeze"		"false"						// If the boss stands still meanwhile
 		"model"			""							// Another model
@@ -1214,6 +1215,7 @@
 		"slot"			"0"			// Ability slot
 		"duration"		"5.0"		// Duration
 		"walk"			"true"		// If they walk to the boss, or only look
+		"free"			"false"		// With "walk" off, if they can still move and attack while they look
 		"target"		"false"		// If to affect the target
 		"enemies"		"true"		// If to affect enemies
 		"distance"		"800.0"		// Max distance of enemies
@@ -1597,6 +1599,7 @@ int ShotRef[2049];
 float ShotStun[2049];
 float ShotBlast[2049];
 float ShotRadius[2049];
+float ShotBuildings[2049];
 
 char BeamAbility[MAXTF2PLAYERS][64];
 float BeamAt[MAXTF2PLAYERS];	// Next hit, 0.0 when there is no beam
@@ -1607,6 +1610,7 @@ float BeamAngles[MAXTF2PLAYERS][3];
 float CharmUntil[MAXTF2PLAYERS];
 int CharmBy[MAXTF2PLAYERS];	// Userid of the boss
 bool CharmWalk[MAXTF2PLAYERS];
+bool CharmFree[MAXTF2PLAYERS];
 
 bool Disguised[MAXTF2PLAYERS];
 Handle DisarmTimer[MAXTF2PLAYERS];
@@ -7216,6 +7220,7 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		ShotStun[entity] = cfg.GetFloat("stun");
 		ShotBlast[entity] = cfg.GetFloat("blast");
 		ShotRadius[entity] = cfg.GetFloat("blast radius", 150.0);
+		ShotBuildings[entity] = cfg.GetFloat("blast buildings");
 	}
 	
 	if(cfg.GetString("sound", buffer, sizeof(buffer)))
@@ -7234,8 +7239,9 @@ bool IsShot(int entity)
 void BlastShot(int entity)
 {
 	float damage = ShotBlast[entity];
+	float buildings = ShotBuildings[entity];
 	ShotRef[entity] = 0;
-	if(damage <= 0.0)
+	if(damage <= 0.0 && buildings <= 0.0)
 		return;
 	
 	int client = GetProjectileOwner(entity);
@@ -7245,12 +7251,27 @@ void BlastShot(int entity)
 	float pos1[3], pos2[3];
 	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos1);
 	int players[MAXTF2PLAYERS];
-	int count = GetGroup(client, Group_Enemies, null, players);
+	int count = damage > 0.0 ? GetGroup(client, Group_Enemies, null, players) : 0;
 	for(int i; i < count; i++)
 	{
 		GetClientAbsOrigin(players[i], pos2);
 		if(GetVectorDistance(pos1, pos2) <= ShotRadius[entity])
 			SDKHooks_TakeDamage(players[i], client, client, damage, DMG_BLAST|DMG_PREVENT_PHYSICS_FORCE);
+	}
+	
+	if(buildings <= 0.0)
+		return;
+	
+	int team = GetClientTeam(client);
+	int building = -1;
+	while((building = FindEntityByClassname(building, "obj_*")) != -1)
+	{
+		if(GetEntProp(building, Prop_Send, "m_iTeamNum") == team)
+			continue;
+		
+		GetEntPropVector(building, Prop_Data, "m_vecAbsOrigin", pos2);
+		if(GetVectorDistance(pos1, pos2) <= ShotRadius[entity])
+			SDKHooks_TakeDamage(building, client, client, buildings, DMG_BLAST);
 	}
 }
 
@@ -7716,6 +7737,7 @@ void Rage_Charm(int client, ConfigData cfg)
 {
 	float until = GetGameTime() + cfg.GetFloat("duration", 5.0);
 	bool walk = cfg.GetBool("walk", true);
+	bool free = !walk && cfg.GetBool("free", false);
 	
 	int players[MAXTF2PLAYERS];
 	for(int group = Group_Target; group <= Group_Enemies; group++)
@@ -7729,6 +7751,7 @@ void Rage_Charm(int client, ConfigData cfg)
 			CharmUntil[players[i]] = until;
 			CharmBy[players[i]] = GetClientUserId(client);
 			CharmWalk[players[i]] = walk;
+			CharmFree[players[i]] = free;
 		}
 	}
 }
@@ -7754,6 +7777,9 @@ bool Charmed(int client, int &buttons, float vel[3], float angles[3])
 		TeleportEntity(client, NULL_VECTOR, look, NULL_VECTOR);
 	
 	angles = look;
+	if(CharmFree[client])
+		return true;
+	
 	buttons &= ~(IN_ATTACK|IN_ATTACK2|IN_ATTACK3|IN_JUMP|IN_DUCK|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT);
 	vel[1] = 0.0;
 	if(CharmWalk[client])
