@@ -9601,7 +9601,7 @@
 			]
 		},
 		{
-			"name": "rage_trap",
+			"name": "rage_lock_up",
 			"plugin": "ff2r_special_abilities",
 			"kind": "action",
 			"description": "Something that swims after enemies through the air, and locks up the first one it touches",

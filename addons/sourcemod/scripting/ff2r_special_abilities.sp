@@ -227,7 +227,7 @@
 	}
 	
 	
-	"rage_trap"	// Something that swims after enemies through the air, and locks up the first one it touches
+	"rage_lock_up"	// Something that swims after enemies through the air, and locks up the first one it touches
 	{
 		"slot"			"0"			// Ability slot
 		"speed"			"600.0"		// How fast it is
@@ -985,7 +985,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_BadDispensers(client, cfg);
 	}
-	else if(!StrContains(ability, "rage_trap", false))
+	else if(!StrContains(ability, "rage_lock_up", false))
 	{
 		Rage_Trap(client, ability, cfg);
 	}
