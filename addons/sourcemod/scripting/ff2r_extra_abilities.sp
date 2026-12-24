@@ -2576,7 +2576,9 @@ int CreateSentry(int client, int level)
 	SetEntProp(entity, Prop_Send, "m_nSkin", team - 2);
 	SetEntProp(entity, Prop_Send, "m_iTeamNum", team);
 	DispatchSpawn(entity);
-	AcceptEntityInput(entity, "SetBuilder", client, client);
+	ActivateEntity(entity);	// Without this it never starts to work
+	SetVariantInt(team);
+	AcceptEntityInput(entity, "SetTeam");
 	SetEntPropEnt(entity, Prop_Send, "m_hBuilder", client);
 	return entity;
 }
