@@ -105,6 +105,8 @@
 		"enemies"		"30 ; 8.0"		// Conditions and durations for enemies
 		"allies"		"16 ; 8.0"		// Conditions and durations for allies
 		"distance"		"800.0"			// Max distance of enemies and allies
+		"chance"		"100.0"			// Chance of each condition for each player, in percent
+		"remove"		"false"			// If the conditions are taken away instead. The durations make no difference then
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -2041,6 +2043,8 @@ void Rage_Condition(int client, ConfigData cfg)
 {
 	char buffer[256];
 	int players[MAXTF2PLAYERS];
+	float chance = cfg.GetFloat("chance", 100.0) / 100.0;
+	bool remove = cfg.GetBool("remove", false);
 	for(int group; group < Group_MAX; group++)
 	{
 		if(!cfg.GetString(GroupNames[group], buffer, sizeof(buffer)))
@@ -2049,13 +2053,13 @@ void Rage_Condition(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			AddConditions(players[i], buffer, client);
+			AddConditions(players[i], buffer, client, chance, remove);
 		}
 	}
 }
 
 // Reads "condition ; duration ; condition ; duration"
-void AddConditions(int client, const char[] list, int inflictor)
+void AddConditions(int client, const char[] list, int inflictor, float chance = 1.0, bool remove = false)
 {
 	char buffers[32][16];
 	int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
@@ -2063,6 +2067,14 @@ void AddConditions(int client, const char[] list, int inflictor)
 	{
 		TFCond condition = view_as<TFCond>(StringToInt(buffers[i]));
 		float duration = StringToFloat(buffers[i + 1]);
+		if(chance < 1.0 && GetURandomFloat() >= chance)
+			continue;
+		
+		if(remove)
+		{
+			TF2Tools_RemoveCondition(client, condition);
+			continue;
+		}
 		
 		// These two only show an effect without the damage when given as a condition
 		if(condition == TFCond_OnFire)

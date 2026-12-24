@@ -294,6 +294,18 @@
 					"example": "800.0",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "chance",
+					"example": "100.0",
+					"description": "Chance of each condition for each player, in percent",
+					"type": "number"
+				},
+				{
+					"name": "remove",
+					"example": "false",
+					"description": "If the conditions are taken away instead. The durations make no difference then",
+					"type": "boolean"
 				}
 			]
 		},
