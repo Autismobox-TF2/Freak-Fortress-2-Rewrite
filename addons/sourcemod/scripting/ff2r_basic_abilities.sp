@@ -178,6 +178,7 @@
 		"duration"		"1.0"		// Longest time it goes on
 		"up"			"45.0"		// Steepest angle upward (0-90)
 		"down"			"45.0"		// Steepest angle downward (0-90)
+		"steer"			"false"		// If the boss can change direction during the dash
 		"land"			"true"		// If it ends when the boss lands on the ground or in water
 		"conditions"	"28 ; 83"	// Conditions during the dash
 		"low"			""			// Lowest slot to activate when it ends. If left blank, "high" is used
@@ -449,6 +450,7 @@
 		"particle"		"ghost_appearation"	// Particle effect
 		"duration"		"3.0"		// Duration
 		"height"		"40.0"		// How far above the feet
+		"attachment"	""			// Attachment point of the model, such as "head". If filled, "height" isn't used
 		"boss"			"true"		// If to show it on the boss
 		"target"		"false"		// If to show it on the target
 		"enemies"		"false"		// If to show it on enemies
@@ -795,6 +797,16 @@
 	}
 	
 	
+	"rage_sequence"	// Activates another slot every time it is used, in order
+	{
+		"slot"			"0"			// Ability slot
+		"slots"			"10 ; 11 ; 12"	// Slots to activate
+		"repeat"		"true"		// If it starts over after the last one. If false, the last one is used again and again
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
 	"rage_delay"	// Activates other slots later
 	{
 		"slot"			"0"		// Ability slot
@@ -833,6 +845,7 @@
 		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
 		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
 		"melee"			"true"		// If only melee hits count
+		"ranged"		"false"		// If only hits that are not melee count
 		"cooldown"		"0.0"		// Time before another hit counts
 		"chance"		"1.0"		// Chance for a hit to count, from 0.0 to 1.0
 		"condition"		""			// If filled, hits only count while the boss has this condition
@@ -1643,6 +1656,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_Particle(client, cfg);
 	}
+	else if(!StrContains(ability, "rage_sequence", false))
+	{
+		Rage_Sequence(client, cfg);
+	}
 	else if(!StrContains(ability, "rage_delay", false))
 	{
 		Rage_Delay(client, ability, cfg);
@@ -2056,6 +2073,22 @@ void Rage_TargetBoss(int client, int target, const char[] ability, ConfigData cf
 	
 	FF2R_SetClientMinion(target, cfg.GetBool("minion"));
 	FF2R_CreateBoss(target, character, GetClientTeam(client));
+}
+
+void Rage_Sequence(int client, ConfigData cfg)
+{
+	char buffer[128], buffers[24][8];
+	cfg.GetString("slots", buffer, sizeof(buffer));
+	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	
+	int next = cfg.GetInt("next");
+	if(next >= count)
+		next = cfg.GetBool("repeat", true) ? 0 : count - 1;
+	
+	cfg.SetInt("next", next + 1);
+	
+	int slot = StringToInt(buffers[next]);
+	FF2R_DoBossSlot(client, slot, slot);
 }
 
 void Rage_Delay(int client, const char[] ability, ConfigData cfg)
@@ -3663,11 +3696,8 @@ void EndMove(int client, bool land = false)
 	}
 }
 
-void Rage_Lunge(int client, const char[] ability, ConfigData cfg)
+void LungeAngles(int client, ConfigData cfg, float ang[3])
 {
-	StartMove(client, ability, cfg, Move_Lunge);
-	
-	float ang[3];
 	GetClientEyeAngles(client, ang);
 	float limit = cfg.GetFloat("up", 45.0);
 	if(ang[0] < -limit)
@@ -3676,7 +3706,14 @@ void Rage_Lunge(int client, const char[] ability, ConfigData cfg)
 	limit = cfg.GetFloat("down", 45.0);
 	if(ang[0] > limit)
 		ang[0] = limit;
+}
+
+void Rage_Lunge(int client, const char[] ability, ConfigData cfg)
+{
+	StartMove(client, ability, cfg, Move_Lunge);
 	
+	float ang[3];
+	LungeAngles(client, cfg, ang);
 	MoveAngles[client] = ang;
 	
 	float vel[3];
@@ -3738,6 +3775,17 @@ void CheckMove(int client)
 			if(passed >= cfg.GetFloat("duration", 1.0) || (passed > 0.1 && landed && cfg.GetBool("land", true)))
 			{
 				EndMove(client, true);
+				return;
+			}
+			
+			if(cfg.GetBool("steer", false))
+			{
+				LungeAngles(client, cfg, MoveAngles[client]);
+				
+				float push[3];
+				GetAngleVectors(MoveAngles[client], push, NULL_VECTOR, NULL_VECTOR);
+				ScaleVector(push, cfg.GetFloat("speed", 1100.0));
+				TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, push);
 				return;
 			}
 			
@@ -4268,6 +4316,9 @@ void Rage_Particle(int client, ConfigData cfg)
 	float duration = cfg.GetFloat("duration", 3.0);
 	float height = cfg.GetFloat("height", 40.0);
 	
+	char attachment[64];
+	cfg.GetString("attachment", attachment, sizeof(attachment));
+	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
@@ -4277,7 +4328,7 @@ void Rage_Particle(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			AttachParticle(players[i], effect, duration, height);
+			AttachParticle(players[i], effect, duration, height, attachment);
 		}
 	}
 }
@@ -4990,7 +5041,14 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 	if(boss)
 		cfg = boss.GetAbility("special_hit");
 	
-	if(!cfg || (cfg.GetBool("melee", true) && !(damagetype & DMG_CLUB)) || GetURandomFloat() >= cfg.GetFloat("chance", 1.0))
+	if(!cfg)
+		return;
+	
+	bool ranged = cfg.GetBool("ranged", false);
+	if((damagetype & DMG_CLUB) ? ranged : (!ranged && cfg.GetBool("melee", true)))
+		return;
+	
+	if(GetURandomFloat() >= cfg.GetFloat("chance", 1.0))
 		return;
 	
 	int condition = cfg.GetInt("condition", -1);

@@ -146,6 +146,7 @@
 		"path"			"freak_fortress_2/demopan/trade_12"	// Filepath
 		"duration"		"6.0"								// Overlay duration
 		"distance"		"0.0"								// How far away it reaches (0=No limit)
+		"boss"			"false"								// If to show it to the boss instead
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
 		"killed"		"false"								// If to only show it to each player the boss kills, when they die (Slot and distance aren't used). The path can be blank to only play the sound
@@ -273,8 +274,10 @@
 	}
 	
 	
-	"special_dissolve"	// Killed players dissolve
+	"special_dissolve"	// Killed players dissolve, or turn into a statue
 	{
+		"look"			"dissolve"	// What happens to them ("dissolve", "ice" or "gold")
+		
 		"plugin_name"	"ff2r_default_abilities"
 	}
 	
@@ -296,6 +299,12 @@
 			"model"		"models/player/saxton_hale/w_easteregg.mdl"	// Model
 			"hitbox"	"true"										// If to replace hitbox
 			"scale"		"1.0"										// Size
+			"particle"	""											// Particle effect that follows it
+		}
+		
+		"all"	// All other projectiles
+		{
+			"particle"	"eyeboss_projectile"
 		}
 		
 		"plugin_name"			"ff2r_default_abilities"
@@ -457,6 +466,16 @@ ConVar CvarTimeScale;
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2attributes.sp"
 #include "freak_fortress_2/tf2items.sp"
+#include "freak_fortress_2/parts.sp"
+
+enum
+{
+	Statue_None = 0,
+	Statue_Ice,
+	Statue_Gold
+}
+
+int StatueLook[MAXTF2PLAYERS];	// What a player who is dying turns into
 #include "freak_fortress_2/tf2utils.sp"
 #include "freak_fortress_2/vscript.sp"
 
@@ -639,6 +658,8 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnClientPutInServer(int client)
 {
+	StatueLook[client] = Statue_None;
+	SDKHook(client, SDKHook_OnTakeDamagePost, Hook_MakeStatue);
 	SDKHook(client, SDKHook_SetTransmit, Hook_SetTransmit);
 	if(TimescaleTimer && !IsFakeClient(client))
 		CvarCheats.ReplicateToClient(client, "1");
@@ -1467,6 +1488,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		float duration = GetFormula(cfg, "duration", TotalPlayersAliveEnemy(team), 6.0);
 		bool blind = cfg.GetBool("blind");
 		bool muffle = cfg.GetBool("muffle");
+		bool self = cfg.GetBool("boss", false);
 		float distance = cfg.GetFloat("distance");
 		distance = distance * distance;
 		
@@ -1474,10 +1496,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		GetClientEyePosition(client, pos1);
 
 		int victims;
-		int[] victim = new int[MaxClients - 1];
+		int[] victim = new int[MaxClients];
 		for(int target = 1; target <= MaxClients; target++)
 		{
-			if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
+			if(self ? target == client : (target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team))
 			{
 				GetClientEyePosition(target, pos2);
 				if(distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
@@ -1817,7 +1839,16 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 				
 				ability = boss.GetAbility("special_dissolve");
 				if(ability.IsMyPlugin())
-					CreateTimer(0.1, Timer_DissolveRagdoll, userid, TIMER_FLAG_NO_MAPCHANGE);
+				{
+					char look[16];
+					ability.GetString("look", look, sizeof(look), "dissolve");
+					if(StrEqual(look, "ice", false))
+						StatueLook[victim] = Statue_Ice;
+					else if(StrEqual(look, "gold", false))
+						StatueLook[victim] = Statue_Gold;
+					else
+						CreateTimer(0.1, Timer_DissolveRagdoll, userid, TIMER_FLAG_NO_MAPCHANGE);
+				}
 				
 				ability = boss.GetAbility("special_cbs_multimelee");
 				if(ability.IsMyPlugin())	// TODO: Change this for the "melee steal" ideaa
@@ -2078,8 +2109,14 @@ public void Hook_ProjectileSpawned(int entity)
 				char buffer[255];
 				GetEntityClassname(entity, buffer, sizeof(buffer));
 				ConfigData cfg = ability.GetSection(buffer);
+				if(!cfg)
+					cfg = ability.GetSection("all");
+				
 				if(cfg)
 				{
+					if(cfg.GetString("particle", buffer, sizeof(buffer)))
+						FollowParticle(entity, buffer);
+					
 					if(cfg.GetString("model", buffer, sizeof(buffer)))
 					{
 						int model = PrecacheModel(buffer);
@@ -2233,7 +2270,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 				TF2Tools_StunPlayer(victim[i], duration * GetPlayerStunMulti(victim[i]), slowdown, flags, sound ? client : 0);
 				
 				if(particle[0])
-					AttachParticle(victim[i], particle, duration);
+					CreateParticle(victim[i], particle, duration);
 			}
 		}
 	}
@@ -2366,7 +2403,7 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 			}
 			
 			if(particle[0] && duration > 0.0)
-				AttachParticle(victim[i], particle, duration);
+				CreateParticle(victim[i], particle, duration);
 		}
 	}
 	return Plugin_Continue;
@@ -2864,7 +2901,7 @@ void Rage_MatrixAttack(int client, ConfigData cfg, const char[] ability)
 	
 	char particle[48];
 	if(cfg.GetString("particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
-		AttachParticle(client, particle, duration);
+		CreateParticle(client, particle, duration);
 	
 	float gameTime = GetGameTime();
 	MatrixFor[client] = gameTime + duration;
@@ -3104,7 +3141,7 @@ void Rage_TeleportToTarget(int client, int target, ConfigData cfg)
 
 		char particle[48];
 		if(cfg.GetString("particle", particle, sizeof(particle)))
-			AttachParticle(client, particle, stun);
+			CreateParticle(client, particle, stun);
 
 		DataPack pack;
 		CreateDataTimer(stun, Timer_RestoreCollision, pack, TIMER_FLAG_NO_MAPCHANGE);
@@ -3142,6 +3179,19 @@ Action Timer_RemoveOverlay(Handle timer, int client)
 		AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
 	}
 	return Plugin_Continue;
+}
+
+// The body exists by now, and players haven't seen it yet
+void Hook_MakeStatue(int victim, int attacker, int inflictor, float damage, int damagetype)
+{
+	if(StatueLook[victim] == Statue_None)
+		return;
+	
+	int ragdoll = GetEntPropEnt(victim, Prop_Send, "m_hRagdoll");
+	if(ragdoll != -1 && !IsPlayerAlive(victim))
+		SetEntProp(ragdoll, Prop_Send, StatueLook[victim] == Statue_Ice ? "m_bIceRagdoll" : "m_bGoldRagdoll", true);
+	
+	StatueLook[victim] = Statue_None;
 }
 
 Action Timer_DissolveRagdoll(Handle timer, any userid)
@@ -3327,7 +3377,7 @@ bool IsInvuln(int client)
 		!GetEntProp(client, Prop_Data, "m_takedamage"));
 }
 
-int AttachParticle(int entity, const char[] name, float lifetime)
+int CreateParticle(int entity, const char[] name, float lifetime)
 {
 	int particle = CreateEntityByName("info_particle_system");
 	if(particle != -1)

@@ -96,6 +96,77 @@
 		
 		"plugin_name"	"ff2r_spell_abilities"
 	}
+	
+	"rage_beam"	// The boss fires a beam where it looks, which goes through players but not through walls
+	{
+		"slot"			"0"			// Ability slot
+		"delay"			"1.5"		// Time before it starts
+		"duration"		"5.0"		// How long it lasts
+		"interval"		"0.1"		// Time between hits
+		"damage"		"50.0"		// Damage of every hit, close to the boss
+		"far damage"	"25.0"		// Damage of every hit at the end of the beam. If left blank, the same
+		"buildings"		"50.0"		// Damage to buildings, close to the boss
+		"far buildings"	""			// Damage to buildings at the end of the beam. If left blank, the same
+		"distance"		"3000.0"	// How far it reaches
+		"radius"		"25.0"		// Half of how wide it is
+		"height"		"0.0"		// How far above the eyes it starts. Below 0 for lower
+		"color"			"255 ; 60 ; 60 ; 200"	// Red, green, blue and alpha
+		"particle"		""			// Particle effect while it charges
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	"sound_beam_charge"
+	{
+		"weapons/cow_mangler_over_charge.wav"	""
+	}
+	
+	"sound_beam_start"
+	{
+		"weapons/cow_mangler_over_charge_shot.wav"	""
+	}
+	
+	"sound_beam_end"
+	{
+		"weapons/cow_mangler_reload_final.wav"	""
+	}
+	
+	"special_black_hole"	// The boss's rockets leave a black hole that pulls enemies in
+	{
+		"duration"		"3.0"		// How long it stays
+		"radius"		"200.0"		// How far it reaches
+		"damage"		"20.0"		// Damage every 0.1 seconds
+		"pull"			"200.0"		// Pulling speed. Below 0 to push away
+		"limit"			"10"		// The most black holes at the same time
+		"particle"		"eb_tp_vortex01"	// Particle effect
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	"special_water"	// Activates slots again and again while the boss is in water
+	{
+		"interval"		"1.0"		// Time between them
+		"depth"			"1"			// How deep the boss has to be (1=Feet, 2=Half, 3=Under water)
+		"damage"		"0.0"		// Damage the boss takes every time
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	"special_sense"	// Activates slots when an enemy nearby does something dangerous. That enemy becomes the target
+	{
+		"decloak"		"800.0"		// How near a Spy who becomes visible has to be. 0 to leave it out, also below
+		"sentry"		"800.0"		// How near an Engineer who builds a sentry gun has to be
+		"uber"			"800.0"		// How near a player who becomes invulnerable has to be
+		"banner"		"800.0"		// How near a Soldier who uses a banner or a charging Demoman has to be
+		"aim"			"2000.0"	// How near a Sniper who aims at the boss through a scope has to be
+		"cooldown"		"10.0"		// Time before the same player counts again
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -117,10 +188,12 @@
 
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/parts.sp"
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
 // What to do when one of our projectiles hits or ends
+bool IsRocket[MAXENTITIES + 1];
 bool IsShot[MAXENTITIES + 1];
 float ShotStun[MAXENTITIES + 1];
 float ShotBlast[MAXENTITIES + 1];
@@ -144,6 +217,22 @@ float FlightAt[MAXTF2PLAYERS];	// When it was last checked
 float FlightTextAt[MAXTF2PLAYERS];
 Handle SyncFlight;
 
+char BeamAbility[MAXTF2PLAYERS][64];
+float BeamAt[MAXTF2PLAYERS];	// Next hit, 0.0 when there is no beam
+float BeamUntil[MAXTF2PLAYERS];
+bool BeamStarted[MAXTF2PLAYERS];
+int BeamSprite;
+
+bool HasBlackHole[MAXTF2PLAYERS];
+int BlackHoles[MAXTF2PLAYERS];
+
+bool HasWater[MAXTF2PLAYERS];
+float WaterAt[MAXTF2PLAYERS];
+
+bool HasSense[MAXTF2PLAYERS];
+float SenseAt[MAXTF2PLAYERS];
+float SensedUntil[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Boss, then the enemy
+
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Spell Abilities",
@@ -157,6 +246,7 @@ public void OnPluginStart()
 {
 	SyncFlight = CreateHudSynchronizer();
 	AddNormalSoundHook(OnNormalSound);
+	HookEvent("player_builtobject", OnBuild);
 	
 	TF2Tools_PluginStart();
 	
@@ -205,6 +295,7 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnMapStart()
 {
+	BeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt");
 	PrecacheSound("weapons/rocket_shoot.wav");
 	PrecacheSound("weapons/flame_thrower_dg_loop.wav");
 	PrecacheSound("weapons/flame_thrower_end.wav");
@@ -236,6 +327,12 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 		FlightAt[client] = 0.0;
 	}
 	
+	HasBlackHole[client] = cfg.GetAbility("special_black_hole").IsMyPlugin();
+	HasWater[client] = cfg.GetAbility("special_water").IsMyPlugin();
+	WaterAt[client] = 0.0;
+	HasSense[client] = cfg.GetAbility("special_sense").IsMyPlugin();
+	SenseAt[client] = 0.0;
+	
 	if(setup)
 		LifeUses[client] = 0;
 }
@@ -258,6 +355,15 @@ void ForgetBoss(int client)
 	FootstepLevel[client] = 0;
 	HasFlight[client] = false;
 	Flying[client] = false;
+	BeamAt[client] = 0.0;
+	HasBlackHole[client] = false;
+	BlackHoles[client] = 0;
+	HasWater[client] = false;
+	HasSense[client] = false;
+	for(int target; target < sizeof(SensedUntil[]); target++)
+	{
+		SensedUntil[client][target] = 0.0;
+	}
 }
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
@@ -278,6 +384,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_Life(client, ability, cfg);
 	}
+	else if(!StrContains(ability, "rage_beam", false))
+	{
+		Rage_Beam(client, ability, cfg);
+	}
 	else if(!StrContains(ability, "rage_feign", false))
 	{
 		if(!FeignUntil[client])
@@ -295,6 +405,15 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(HasFlight[client])
 		Fly(client, buttons);
+	
+	if(BeamAt[client] && GetGameTime() >= BeamAt[client])
+		Beam(client);
+	
+	if(HasWater[client])
+		CheckWater(client);
+	
+	if(HasSense[client])
+		CheckAim(client);
 }
 
 // Starts a series of shots
@@ -460,36 +579,27 @@ void GetSpellClassname(const char[] spell, char[] classname, int length)
 	strcopy(classname, length, spell);
 }
 
-// A particle that is removed together with the entity it follows
-void FollowParticle(int parent, const char[] effect)
-{
-	int entity = CreateEntityByName("info_particle_system");
-	if(entity == -1)
-		return;
-	
-	float pos[3];
-	GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
-	TeleportEntity(entity, pos);
-	
-	DispatchKeyValue(entity, "effect_name", effect);
-	DispatchSpawn(entity);
-	
-	SetVariantString("!activator");
-	AcceptEntityInput(entity, "SetParent", parent);
-	
-	ActivateEntity(entity);
-	AcceptEntityInput(entity, "Start");
-}
-
 public void OnEntityCreated(int entity, const char[] classname)
 {
 	if(entity > 0 && entity <= MAXENTITIES)
+	{
 		IsShot[entity] = false;
+		IsRocket[entity] = StrEqual(classname, "tf_projectile_rocket");
+	}
 }
 
 public void OnEntityDestroyed(int entity)
 {
-	if(entity <= MaxClients || entity > MAXENTITIES || !IsShot[entity])
+	if(entity <= MaxClients || entity > MAXENTITIES)
+		return;
+	
+	if(IsRocket[entity])
+	{
+		IsRocket[entity] = false;
+		BlackHole(entity);
+	}
+	
+	if(!IsShot[entity])
 		return;
 	
 	IsShot[entity] = false;
@@ -819,4 +929,326 @@ void StopFlying(int client)
 			cfg.GetString("sound", sound, sizeof(sound), sound);
 	}
 	StopSound(client, SNDCHAN_STATIC, sound);
+}
+
+void Rage_Beam(int client, const char[] ability, ConfigData cfg)
+{
+	float delay = cfg.GetFloat("delay", 1.5);
+	strcopy(BeamAbility[client], sizeof(BeamAbility[]), ability);
+	BeamStarted[client] = false;
+	BeamAt[client] = GetGameTime() + delay;
+	BeamUntil[client] = BeamAt[client] + cfg.GetFloat("duration", 5.0);
+	
+	if(delay <= 0.0)
+		return;
+	
+	FF2R_EmitBossSoundToAll("sound_beam_charge", client, _, client, SNDCHAN_STATIC, SNDLEVEL_TRAFFIC);
+	
+	char effect[64];
+	if(cfg.GetString("particle", effect, sizeof(effect)))
+		AttachParticle(client, effect, delay, 60.0);
+}
+
+void Beam(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss && IsPlayerAlive(client))
+		cfg = boss.GetAbility(BeamAbility[client]);
+	
+	float time = GetGameTime();
+	if(!cfg || time >= BeamUntil[client])
+	{
+		BeamAt[client] = 0.0;
+		if(cfg)
+			FF2R_EmitBossSoundToAll("sound_beam_end", client, _, client, SNDCHAN_STATIC, SNDLEVEL_TRAFFIC);
+		
+		return;
+	}
+	
+	if(!BeamStarted[client])
+	{
+		BeamStarted[client] = true;
+		FF2R_EmitBossSoundToAll("sound_beam_start", client, _, client, SNDCHAN_STATIC, SNDLEVEL_TRAFFIC);
+	}
+	
+	float interval = cfg.GetFloat("interval", 0.1);
+	if(interval < 0.05)
+		interval = 0.05;
+	
+	BeamAt[client] = time + interval;
+	
+	float pos[3], ang[3], end[3];
+	GetClientEyePosition(client, pos);
+	GetClientEyeAngles(client, ang);
+	pos[2] += cfg.GetFloat("height");
+	
+	float distance = cfg.GetFloat("distance", 3000.0);
+	float radius = cfg.GetFloat("radius", 25.0);
+	GetAngleVectors(ang, ang, NULL_VECTOR, NULL_VECTOR);
+	end = ang;
+	ScaleVector(end, distance);
+	AddVectors(pos, end, end);
+	
+	Handle trace = TR_TraceRayFilterEx(pos, end, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRay_NoPlayers);
+	if(TR_DidHit(trace))
+		TR_GetEndPosition(end, trace);
+	delete trace;
+	
+	float length = GetVectorDistance(pos, end);
+	float near = cfg.GetFloat("damage", 50.0);
+	float far = cfg.GetFloat("far damage", near);
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) == team)
+			continue;
+		
+		float part = BeamHits(target, pos, ang, length, radius);
+		if(part >= 0.0)
+			SDKHooks_TakeDamage(target, client, client, near + (far - near) * part / distance, DMG_ENERGYBEAM|DMG_PREVENT_PHYSICS_FORCE);
+	}
+	
+	near = cfg.GetFloat("buildings", 50.0);
+	far = cfg.GetFloat("far buildings", near);
+	if(near > 0.0 || far > 0.0)
+	{
+		int entity = -1;
+		while((entity = FindEntityByClassname(entity, "obj_*")) != -1)
+		{
+			if(GetEntProp(entity, Prop_Send, "m_iTeamNum") == team)
+				continue;
+			
+			float part = BeamHits(entity, pos, ang, length, radius);
+			if(part >= 0.0)
+				SDKHooks_TakeDamage(entity, client, client, near + (far - near) * part / distance, DMG_ENERGYBEAM);
+		}
+	}
+	
+	int color[4] = { 255, 60, 60, 200 };
+	GetColor(cfg, color);
+	
+	pos[2] -= 10.0;	// Not in the boss's own view
+	float width = radius * 2.0;
+	if(width > 100.0)
+		width = 100.0;
+	else if(width < 2.0)
+		width = 2.0;
+	
+	TE_SetupBeamPoints(pos, end, BeamSprite, 0, 0, 0, interval + 0.05, width, width, 0, 0.0, color, 3);
+	TE_SendToAll();
+	color = { 255, 255, 255, 255 };
+	TE_SetupBeamPoints(pos, end, BeamSprite, 0, 0, 0, interval + 0.05, width * 0.4, width * 0.4, 0, 0.0, color, 3);
+	TE_SendToAll();
+}
+
+// How far along the beam something is hit, -1.0 if it isn't
+float BeamHits(int entity, const float start[3], const float dir[3], float length, float radius)
+{
+	float pos[3], mins[3], maxs[3], vec[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	GetEntPropVector(entity, Prop_Send, "m_vecMins", mins);
+	GetEntPropVector(entity, Prop_Send, "m_vecMaxs", maxs);
+	
+	// The point of the beam that is nearest to the middle
+	for(int i; i < 3; i++)
+	{
+		vec[i] = pos[i] + (mins[i] + maxs[i]) / 2.0 - start[i];
+	}
+	
+	float part = GetVectorDotProduct(vec, dir);
+	if(part < 0.0)
+		part = 0.0;
+	else if(part > length)
+		part = length;
+	
+	for(int i; i < 3; i++)
+	{
+		float point = start[i] + dir[i] * part - pos[i];
+		if(point < mins[i] - radius || point > maxs[i] + radius)
+			return -1.0;
+	}
+	return part;
+}
+
+void BlackHole(int rocket)
+{
+	int client = GetEntPropEnt(rocket, Prop_Send, "m_hOwnerEntity");
+	if(client < 1 || client > MaxClients || !IsClientInGame(client) || !HasBlackHole[client] || !IsPlayerAlive(client))
+		return;
+	
+	AbilityData cfg = FF2R_GetBossData(client).GetAbility("special_black_hole");
+	if(!cfg || BlackHoles[client] >= cfg.GetInt("limit", 10))
+		return;
+	
+	float pos[3];
+	GetEntPropVector(rocket, Prop_Data, "m_vecAbsOrigin", pos);
+	float duration = cfg.GetFloat("duration", 3.0);
+	
+	char effect[64];
+	cfg.GetString("particle", effect, sizeof(effect), "eb_tp_vortex01");
+	if(effect[0])
+	{
+		int entity = CreateEntityByName("info_particle_system");
+		if(entity != -1)
+		{
+			TeleportEntity(entity, pos);
+			DispatchKeyValue(entity, "effect_name", effect);
+			DispatchSpawn(entity);
+			ActivateEntity(entity);
+			AcceptEntityInput(entity, "Start");
+			
+			FormatEx(effect, sizeof(effect), "OnUser1 !self:Kill::%.1f:1", duration);
+			SetVariantString(effect);
+			AcceptEntityInput(entity, "AddOutput");
+			AcceptEntityInput(entity, "FireUser1");
+		}
+	}
+	
+	BlackHoles[client]++;
+	
+	DataPack pack;
+	CreateDataTimer(0.1, Timer_BlackHole, pack, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteFloat(GetGameTime() + duration);
+	pack.WriteFloat(pos[0]);
+	pack.WriteFloat(pos[1]);
+	pack.WriteFloat(pos[2]);
+}
+
+Action Timer_BlackHole(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !HasBlackHole[client])
+		return Plugin_Stop;
+	
+	AbilityData cfg = FF2R_GetBossData(client).GetAbility("special_black_hole");
+	if(!cfg || !IsPlayerAlive(client) || GetGameTime() >= pack.ReadFloat())
+	{
+		BlackHoles[client]--;
+		return Plugin_Stop;
+	}
+	
+	float pos1[3], pos2[3];
+	pos1[0] = pack.ReadFloat();
+	pos1[1] = pack.ReadFloat();
+	pos1[2] = pack.ReadFloat();
+	
+	float radius = cfg.GetFloat("radius", 200.0);
+	float damage = cfg.GetFloat("damage", 20.0);
+	float pull = cfg.GetFloat("pull", 200.0);
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) == team)
+			continue;
+		
+		GetClientAbsOrigin(target, pos2);
+		if(GetVectorDistance(pos1, pos2) > radius)
+			continue;
+		
+		float vec[3], vel[3];
+		SubtractVectors(pos1, pos2, vec);
+		NormalizeVector(vec, vec);
+		ScaleVector(vec, pull);
+		GetEntPropVector(target, Prop_Data, "m_vecVelocity", vel);
+		AddVectors(vel, vec, vel);
+		TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vel);
+		
+		if(damage > 0.0)
+			SDKHooks_TakeDamage(target, client, client, damage, DMG_SHOCK|DMG_PREVENT_PHYSICS_FORCE);
+	}
+	return Plugin_Continue;
+}
+
+void CheckWater(int client)
+{
+	float time = GetGameTime();
+	if(time < WaterAt[client] || !IsPlayerAlive(client) || !GetEntProp(client, Prop_Send, "m_nWaterLevel"))
+		return;
+	
+	AbilityData cfg = FF2R_GetBossData(client).GetAbility("special_water");
+	if(!cfg || GetEntProp(client, Prop_Send, "m_nWaterLevel") < cfg.GetInt("depth", 1))
+		return;
+	
+	WaterAt[client] = time + cfg.GetFloat("interval", 1.0);
+	DoSlots(client, cfg, "low", "high");
+	
+	float damage = cfg.GetFloat("damage");
+	if(damage > 0.0)
+		SDKHooks_TakeDamage(client, 0, 0, damage, DMG_DROWN|DMG_PREVENT_PHYSICS_FORCE);
+}
+
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	switch(condition)
+	{
+		case TFCond_Ubercharged:
+		{
+			Sense(client, "uber");
+		}
+		case TFCond_Charging:
+		{
+			Sense(client, "banner");
+		}
+		case TFCond_Buffed, TFCond_DefenseBuffed, TFCond_RegenBuffed:
+		{
+			if(TF2_GetPlayerClass(client) == TFClass_Soldier && GetEntProp(client, Prop_Send, "m_bRageDraining"))
+				Sense(client, "banner");
+		}
+	}
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+	if(condition == TFCond_Cloaked && IsPlayerAlive(client))
+		Sense(client, "decloak");
+}
+
+void OnBuild(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if(client && event.GetInt("object") == view_as<int>(TFObject_Sentry))
+		Sense(client, "sentry");
+}
+
+// Warns every boss that is near enough
+void Sense(int target, const char[] what, int only = 0)
+{
+	int team = GetClientTeam(target);
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!HasSense[client] || (only && client != only) || GetGameTime() < SensedUntil[client][target] || !IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) == team)
+			continue;
+		
+		AbilityData cfg = FF2R_GetBossData(client).GetAbility("special_sense");
+		if(!cfg)
+			continue;
+		
+		float pos1[3], pos2[3];
+		GetClientAbsOrigin(client, pos1);
+		GetClientAbsOrigin(target, pos2);
+		if(GetVectorDistance(pos1, pos2) > cfg.GetFloat(what))
+			continue;
+		
+		SensedUntil[client][target] = GetGameTime() + cfg.GetFloat("cooldown", 10.0);
+		SetTarget(client, target);
+		DoSlots(client, cfg, "low", "high");
+	}
+}
+
+void CheckAim(int client)
+{
+	if(GetGameTime() < SenseAt[client] || !IsPlayerAlive(client))
+		return;
+	
+	SenseAt[client] = GetGameTime() + 0.2;
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && TF2_IsPlayerInCondition(target, TFCond_Zoomed) && GetClientAimTarget(target, true) == client)
+			Sense(target, "aim", client);
+	}
 }
