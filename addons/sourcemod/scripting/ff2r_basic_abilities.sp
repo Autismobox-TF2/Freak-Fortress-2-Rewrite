@@ -952,6 +952,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	if(HasConditions[client])
 		HoldConditions(client, buttons);
 	
+	if(TouchUntil[client])
+		CheckTouch(client);
+	
 	if(HasFlap[client] && (buttons & IN_JUMP))
 		Flap(client);
 	
@@ -2070,23 +2073,8 @@ void Rage_Touch(int client, const char[] ability, ConfigData cfg)
 	EndTouch(client);
 	strcopy(TouchAbility[client], sizeof(TouchAbility[]), ability);
 	TouchUntil[client] = GetGameTime() + cfg.GetFloat("duration", 10.0);
-	SDKHook(client, SDKHook_Touch, OnBossTouch);
 	if(cfg.GetBool("through", true))
 		SetEntProp(client, Prop_Send, "m_CollisionGroup", 2);	// COLLISION_GROUP_DEBRIS_TRIGGER
-	
-	DataPack pack;
-	CreateDataTimer(cfg.GetFloat("duration", 10.0) + 0.1, Timer_EndTouch, pack, TIMER_FLAG_NO_MAPCHANGE);
-	pack.WriteCell(GetClientUserId(client));
-}
-
-Action Timer_EndTouch(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	if(client && TouchUntil[client] < GetGameTime())	// Not if it was used again
-		EndTouch(client);
-	
-	return Plugin_Continue;
 }
 
 void EndTouch(int client)
@@ -2094,16 +2082,19 @@ void EndTouch(int client)
 	if(TouchUntil[client])
 	{
 		TouchUntil[client] = 0.0;
-		SDKUnhook(client, SDKHook_Touch, OnBossTouch);
 		SetEntProp(client, Prop_Send, "m_CollisionGroup", 5);	// COLLISION_GROUP_PLAYER
 	}
 }
 
-Action OnBossTouch(int client, int target)
+// Players who can walk through each other don't touch for the game, so this compares their boxes
+void CheckTouch(int client)
 {
 	float time = GetGameTime();
-	if(target < 1 || target > MaxClients || time > TouchUntil[client] || time < TouchedAt[target] || !IsPlayerAlive(target) || GetClientTeam(target) == GetClientTeam(client))
-		return Plugin_Continue;
+	if(time > TouchUntil[client])
+	{
+		EndTouch(client);
+		return;
+	}
 	
 	BossData boss = FF2R_GetBossData(client);
 	AbilityData cfg;
@@ -2111,30 +2102,56 @@ Action OnBossTouch(int client, int target)
 		cfg = boss.GetAbility(TouchAbility[client]);
 	
 	if(!cfg)
-		return Plugin_Continue;
-	
-	float pos[3];
-	GetClientAbsOrigin(client, pos);
-	if(cfg.GetBool("front", true))
 	{
-		float ang[3], vec[3];
-		GetClientEyeAngles(client, ang);
-		ang[0] = 0.0;
-		GetAngleVectors(ang, ang, NULL_VECTOR, NULL_VECTOR);
-		GetClientAbsOrigin(target, vec);
-		SubtractVectors(vec, pos, vec);
-		if(GetVectorDotProduct(vec, ang) <= 0.0)
-			return Plugin_Continue;
+		EndTouch(client);
+		return;
 	}
 	
-	TouchedAt[target] = time + cfg.GetFloat("interval", 0.5);
+	float pos[3], mins1[3], maxs1[3];
+	GetClientAbsOrigin(client, pos);
+	GetClientMins(client, mins1);
+	GetClientMaxs(client, maxs1);
 	
-	float push = cfg.GetFloat("push");
-	if(push > 0.0)
-		PushAway(target, pos, push);
-	
-	SDKHooks_TakeDamage(target, client, client, cfg.GetFloat("damage", 500.0), cfg.GetInt("type", DMG_CRUSH) | DMG_PREVENT_PHYSICS_FORCE);
-	return Plugin_Continue;
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target == client || time < TouchedAt[target] || !IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) == team)
+			continue;
+		
+		float vec[3], mins2[3], maxs2[3];
+		GetClientAbsOrigin(target, vec);
+		GetClientMins(target, mins2);
+		GetClientMaxs(target, maxs2);
+		SubtractVectors(vec, pos, vec);
+		
+		bool apart;
+		for(int i; i < 3; i++)
+		{
+			if(vec[i] + mins2[i] > maxs1[i] + 4.0 || vec[i] + maxs2[i] < mins1[i] - 4.0)
+				apart = true;
+		}
+		
+		if(apart)
+			continue;
+		
+		if(cfg.GetBool("front", true))
+		{
+			float ang[3];
+			GetClientEyeAngles(client, ang);
+			ang[0] = 0.0;
+			GetAngleVectors(ang, ang, NULL_VECTOR, NULL_VECTOR);
+			if(GetVectorDotProduct(vec, ang) < 0.0)
+				continue;
+		}
+		
+		TouchedAt[target] = time + cfg.GetFloat("interval", 0.5);
+		
+		float push = cfg.GetFloat("push");
+		if(push > 0.0)
+			PushAway(target, pos, push);
+		
+		SDKHooks_TakeDamage(target, client, client, cfg.GetFloat("damage", 500.0), cfg.GetInt("type", DMG_CRUSH) | DMG_PREVENT_PHYSICS_FORCE);
+	}
 }
 
 // If a boss lets its enemies come back, starts the wait for a player who died
