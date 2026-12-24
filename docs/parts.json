@@ -257,7 +257,7 @@
 			"name": "rage_condition",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "action",
-			"description": "Gives conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond. 22 sets players on fire and 25 makes them bleed, with the boss as attacker",
+			"description": "Gives conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond. 22 sets players on fire and 25 makes them bleed, with the boss as attacker. A duration of 0 removes the condition",
 			"settings": [
 				{
 					"name": "slot",
@@ -2666,7 +2666,7 @@
 			"name": "special_hit",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "passive",
-			"description": "Activates slots when the boss hurts an enemy, who becomes the target",
+			"description": "Activates slots when the boss hurts an enemy, who becomes the target. Use up to four with other names, such as \"special_hit_freeze\"",
 			"settings": [
 				{
 					"name": "low",
@@ -2704,6 +2704,18 @@
 					"name": "condition",
 					"example": "",
 					"description": "If filled, hits only count while the boss has this condition",
+					"type": "text"
+				},
+				{
+					"name": "target condition",
+					"example": "",
+					"description": "If filled, only enemies with this condition count",
+					"type": "text"
+				},
+				{
+					"name": "target without",
+					"example": "",
+					"description": "If filled, only enemies without this condition count",
 					"type": "text"
 				}
 			]
@@ -3112,6 +3124,544 @@
 					"name": "maximum",
 					"example": "0.0",
 					"description": "Highest speed it can reach, 0 for no limit",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_projectiles",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Shoots projectiles",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "classname",
+					"example": "tf_projectile_rocket",
+					"description": "Kind of projectile, such as \"tf_projectile_energy_ball\", \"tf_projectile_pipe\" or \"tf_projectile_spellfireball\"",
+					"type": "text"
+				},
+				{
+					"name": "count",
+					"example": "1",
+					"description": "Amount",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.0",
+					"description": "Time between them, 0 for all at once",
+					"type": "number"
+				},
+				{
+					"name": "from",
+					"example": "eyes",
+					"description": "\"eyes\" shoots where the boss looks, \"sky\" lets them fall down, \"ground\" throws them up",
+					"type": "text"
+				},
+				{
+					"name": "radius",
+					"example": "450.0",
+					"description": "With \"sky\" and \"ground\", how far around the boss",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "800.0",
+					"description": "With \"sky\", how far above the boss",
+					"type": "number"
+				},
+				{
+					"name": "spread",
+					"example": "0.0",
+					"description": "With \"eyes\", how many degrees they can be off",
+					"type": "number"
+				},
+				{
+					"name": "speed",
+					"example": "1100.0",
+					"description": "Speed",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "60.0",
+					"description": "Damage, spells have their own",
+					"type": "number"
+				},
+				{
+					"name": "fuse",
+					"example": "2.0",
+					"description": "Time before pipes explode",
+					"type": "number"
+				},
+				{
+					"name": "crit",
+					"example": "false",
+					"description": "If they are critical hits",
+					"type": "boolean"
+				},
+				{
+					"name": "freeze",
+					"example": "false",
+					"description": "If the boss stands still meanwhile",
+					"type": "boolean"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Another model",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect that follows them",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "special_projectile_effect",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "A particle effect follows the boss's projectiles",
+			"settings": [
+				{
+					"name": "particle",
+					"example": "superrare_burning1",
+					"description": "Particle effect",
+					"type": "text"
+				},
+				{
+					"name": "count",
+					"example": "1",
+					"description": "Amount, for thin effects",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_black_hole",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "The boss's rockets leave a black hole that pulls enemies in",
+			"settings": [
+				{
+					"name": "classname",
+					"example": "tf_projectile_rocket",
+					"description": "Kind of projectile",
+					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "4.0",
+					"description": "How long it stays",
+					"type": "number"
+				},
+				{
+					"name": "radius",
+					"example": "300.0",
+					"description": "How far it reaches",
+					"type": "number"
+				},
+				{
+					"name": "force",
+					"example": "200.0",
+					"description": "How hard it pulls",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "5.0",
+					"description": "Damage every 0.1 seconds",
+					"type": "number"
+				},
+				{
+					"name": "limit",
+					"example": "5",
+					"description": "Most at a time",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_beam",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "A beam from the boss's eyes that goes through enemies",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "delay",
+					"example": "1.0",
+					"description": "Time before it starts",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "How long it lasts, 0 for one hit",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.1",
+					"description": "Time between hits",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "20.0",
+					"description": "Damage of a hit",
+					"type": "number"
+				},
+				{
+					"name": "buildings",
+					"example": "20.0",
+					"description": "Damage of a hit to buildings",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "2000.0",
+					"description": "Max distance",
+					"type": "number"
+				},
+				{
+					"name": "width",
+					"example": "20.0",
+					"description": "Width",
+					"type": "number"
+				},
+				{
+					"name": "freeze",
+					"example": "true",
+					"description": "If the boss stands still",
+					"type": "boolean"
+				},
+				{
+					"name": "turn",
+					"example": "true",
+					"description": "If the beam follows where the boss looks. If not, it goes where they looked when they used it",
+					"type": "boolean"
+				},
+				{
+					"name": "uber",
+					"example": "false",
+					"description": "If the boss can't be hurt meanwhile",
+					"type": "boolean"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 125 ; 80 ; 255",
+					"description": "Red ; Green ; Blue ; Alpha",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_disguise",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Disguises the boss as an enemy",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration, 0 until it is lost",
+					"type": "number"
+				},
+				{
+					"name": "class",
+					"example": "random",
+					"description": "Class name, \"random\" for that of a random enemy",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_disarm",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Takes weapons away",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "slots",
+					"example": "0 ; 1",
+					"description": "Weapon slots to empty. 0 is primary, 1 is secondary, 2 is melee",
+					"type": "text"
+				},
+				{
+					"name": "random",
+					"example": "0",
+					"description": "How many of those slots, picked at random. 0 for all",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "Time before they get them back, 0 for never",
+					"type": "number"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "500.0",
+					"description": "Max distance of enemies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_charm",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Players walk to the boss and can't look away or attack",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "5.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "walk",
+					"example": "true",
+					"description": "If they walk to the boss, or only look",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "Max distance of enemies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_skin",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Changes the skin of the model",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "skin",
+					"example": "1",
+					"description": "Number of the skin, \"random\" for one of the first \"count\"",
+					"type": "number"
+				},
+				{
+					"name": "count",
+					"example": "2",
+					"description": "With \"random\", how many the model has",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "Duration, 0 until it changes again",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_gravity",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Changes how fast players fall",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "0.5",
+					"description": "Gravity of the boss, 1.0 is normal",
+					"type": "number"
+				},
+				{
+					"name": "target",
+					"example": "",
+					"description": "Gravity of the target",
+					"type": "number"
+				},
+				{
+					"name": "enemies",
+					"example": "",
+					"description": "Gravity of enemies",
+					"type": "number"
+				},
+				{
+					"name": "allies",
+					"example": "",
+					"description": "Gravity of allies",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_gravity",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "How fast the boss falls when nothing else changes it",
+			"settings": [
+				{
+					"name": "gravity",
+					"example": "0.5",
+					"description": "Gravity, 1.0 is normal",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_ragdoll",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Changes the bodies of players the boss kills",
+			"settings": [
+				{
+					"name": "type",
+					"example": "ice",
+					"description": "\"ice\", \"gold\", \"ash\", \"fire\", \"electro\", \"gibs\", \"cloak\" or \"none\"",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "special_footsteps",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "The ground shakes when the boss walks",
+			"settings": [
+				{
+					"name": "distance",
+					"example": "500.0",
+					"description": "How far others feel it",
+					"type": "number"
+				},
+				{
+					"name": "strength",
+					"example": "15.0",
+					"description": "How much, next to the boss",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_steady",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Hits hurt the boss but don't push",
+			"settings": [
+				{
+					"name": "sentries",
+					"example": "true",
+					"description": "Hits by sentries",
+					"type": "boolean"
+				},
+				{
+					"name": "players",
+					"example": "false",
+					"description": "Hits by players",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_revive_boss",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Brings back dead bosses of the same team",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "amount",
+					"example": "1",
+					"description": "How many",
+					"type": "number"
+				},
+				{
+					"name": "health",
+					"example": "0.2",
+					"description": "Part of their full health",
 					"type": "number"
 				}
 			]
@@ -4278,6 +4828,18 @@
 						}
 					],
 					"type": "choice"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss sees it",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If enemies see it",
+					"type": "boolean"
 				},
 				{
 					"name": "blind",

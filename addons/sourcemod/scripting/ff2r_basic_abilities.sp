@@ -997,7 +997,7 @@
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"8.0"		// Duration
-		"boss"			""			// Gravity of the boss, 1.0 is normal
+		"boss"			"0.5"		// Gravity of the boss, 1.0 is normal
 		"target"		""			// Gravity of the target
 		"enemies"		""			// Gravity of enemies
 		"allies"		""			// Gravity of allies
