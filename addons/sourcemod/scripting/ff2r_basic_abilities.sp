@@ -89,8 +89,9 @@
 	}
 	
 	
-	"rage_condition"	// Gives conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond
-	{					// 22 sets players on fire and 25 makes them bleed, with the boss as attacker
+	"rage_condition"	// Gives conditions, see https://wiki.teamfortress.com/wiki/Cheats#addcond.
+	// 22 sets players on fire and 25 makes them bleed, with the boss as attacker
+	{
 		"slot"			"0"				// Ability slot
 		"boss"			"33 ; 5.0"		// Conditions and durations for the boss
 		"target"		"50 ; 2.0"		// Conditions and durations for the target

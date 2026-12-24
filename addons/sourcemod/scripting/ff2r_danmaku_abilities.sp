@@ -1,5 +1,5 @@
 /*
-	"rage_danmaku_condition"
+	"rage_danmaku_condition"	// Gives conditions and more damage, and nearby players react with a voice line
 	{
 		"slot"		"0"		// Ability slot
 		"damage"	"1.5"	// Damage multiplier
@@ -20,7 +20,7 @@
 	}
 
 
-	"rage_danmaku_teleport"
+	"rage_danmaku_teleport"	// Gives teleports to where the boss is looking
 	{
 		"slot"			"0"		// Ability slot
 		"charges"		"2"		// Teleports charges on ability
@@ -43,7 +43,7 @@
 	}
 
 
-	"rage_danmaku_resupply"
+	"rage_danmaku_resupply"	// Gives new weapons, and can raise the difficulty
 	{
 		"slot"			"0"			// Ability slot
 		"difficulty"	"0"			// Difficulty increase
@@ -60,7 +60,7 @@
 	}
 
 
-	"special_danmaku_soul"
+	"special_danmaku_soul"	// Changes class and weapons during the round, for projectile bosses
 	{
 		"projectiles"	"true"		// If to remove all owned projectiles on swap
 		"killmelee"		"sawblade"	// Kill feed for melee
@@ -141,7 +141,7 @@
 	}
 
 
-	"special_danmaku_changes"
+	"special_danmaku_changes"	// Changes the attributes of weapons that players carry
 	{
 		// If a weapon is found, it will override the specific attribute (over FF2 weapon changes)
 		// If "strip" is on, it will remove ALL attributes including FF2 weapon changes
@@ -159,7 +159,7 @@
 	}
 
 
-	"special_danmaku_waves"
+	"special_danmaku_waves"	// Players have to survive a number of timed waves
 	{
 		"time"				"(15*w)+60"	// Time between waves, w being current wave ("Wave 1/5" = 0)
 		"maxwaves"			"5"			// Max number of waves, if over, boss loses
@@ -184,7 +184,7 @@
 	}
 
 
-	"special_danmaku_killtrack"
+	"special_danmaku_killtrack"	// Keeps count of the boss's kills between rounds
 	{
 		"plugin_name"	"ff2r_danmaku_abilities"
 	}

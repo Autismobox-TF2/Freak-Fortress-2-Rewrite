@@ -1,5 +1,5 @@
 /*
-	"special_menu_manager"
+	"special_menu_manager"	// Gives a menu of spells, with its own kinds of mana
 	{
 		"slot"		"0"			// Ability slot to count for refresh rage flag
 		"tickrate"	"0.1"		// Menu tick rate
