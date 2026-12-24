@@ -1037,16 +1037,16 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_power", false))
 	{
 		float power = GetPower(client);
-		float use = cfg.GetFloat("use");
-		if(use > 0.0)
-		{
-			PowerUsed[client] += GetPowerShare(client) * use;
-			PowerAt[client] = 0.0;
-		}
-		
 		int level = GetLevel(cfg, power);
 		if(level >= 0)
 		{
+			float use = cfg.GetFloat("use");
+			if(use > 0.0)
+			{
+				PowerUsed[client] += GetPowerShare(client) * use;
+				PowerAt[client] = 0.0;
+			}
+			
 			int slot = cfg.GetInt("low", 20) + level;
 			FF2R_DoBossSlot(client, slot, slot);
 		}
@@ -3074,11 +3074,13 @@ void RunPower(int client)
 	int level = GetLevel(cfg, power);
 	if(level != PowerLevel[client])
 	{
+		// Going up activates every level on the way, going down only the one it ends at
+		int last = PowerLevel[client];
 		PowerLevel[client] = level;
 		if(level >= 0)
 		{
-			int slot = cfg.GetInt("low", 10) + level;
-			FF2R_DoBossSlot(client, slot, slot);
+			int slot = cfg.GetInt("low", 10);
+			FF2R_DoBossSlot(client, slot + (level > last ? last + 1 : level), slot + level);
 		}
 	}
 	

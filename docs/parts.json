@@ -1072,6 +1072,18 @@
 					"type": "number"
 				},
 				{
+					"name": "max health",
+					"example": "0.0",
+					"description": "Extra damage, as a part of the max health of whoever is hurt (1.0=All of it)",
+					"options": [
+						{
+							"value": 0,
+							"text": "All of it"
+						}
+					],
+					"type": "choice"
+				},
+				{
 					"name": "distance",
 					"example": "500.0",
 					"description": "Max distance of enemies",
@@ -2860,7 +2872,7 @@
 				{
 					"name": "speed",
 					"example": "50.0",
-					"description": "Falling speed",
+					"description": "Falling speed, 0.0 to turn it off",
 					"type": "number"
 				},
 				{
