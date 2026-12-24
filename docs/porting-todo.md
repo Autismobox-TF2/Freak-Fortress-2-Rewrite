@@ -17,8 +17,12 @@ Abilities are split into small parts that any boss can combine, as described in 
 - [ ] Let `rage_ability_management` set the aim distance and width for its "Aimed" flag. They are fixed at 10000 and 20
 - [ ] When a port needs a one-off ability, add its missing parts here with the boss's name
 - [ ] Medics reviving players from markers (`revive_markers`)
-- [ ] A pull or jump at the enemy the boss looks at (`saxton_lunge`)
-- [ ] A weapon that is taken away again after a while (`rage_timed_new_weapon`)
+- [x] Lunges and slams (`saxton_lunge`, `saxton_slam`): `rage_lunge` and `rage_slam`, with `rage_touch` and `rage_strike` for the damage
+- [x] A weapon that is taken away again after a while (`rage_timed_new_weapon`): `lifetime` of `rage_new_weapon`
+- [ ] Holding on to walls and climbing them (`dynamic_parkour`)
+- [ ] A disease that spreads by touch (`plague_passive`)
+- [ ] Resistance to one kind of damage (`rage_vaccinator`, `special_resistance`)
+- [ ] Building tools for bosses who are not Engineers (`rage_buildable`)
 - [ ] A disguise as an enemy (`special_mimicer`)
 - [ ] A limit on living minions for `rage_cloneattack`
 
