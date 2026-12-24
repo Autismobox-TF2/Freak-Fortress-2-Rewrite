@@ -319,6 +319,82 @@
 			]
 		},
 		{
+			"name": "special_speed",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Movement speed of the boss by health, in place of \"maxspeed\". \"rage_speed\" goes before it",
+			"settings": [
+				{
+					"name": "full health",
+					"example": "340.0",
+					"description": "Speed with full health",
+					"type": "number"
+				},
+				{
+					"name": "no health",
+					"example": "410.0",
+					"description": "Speed when almost dead, everything between is gradual",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_damage",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Hurts players, with the boss as attacker",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "target",
+					"example": "",
+					"description": "Damage to the target",
+					"type": "number"
+				},
+				{
+					"name": "enemies",
+					"example": "25.0",
+					"description": "Damage to enemies",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "500.0",
+					"description": "Max distance of enemies",
+					"type": "number"
+				},
+				{
+					"name": "type",
+					"example": "0",
+					"description": "Damage types added together",
+					"options": [
+						{
+							"value": 8,
+							"text": "Fire"
+						},
+						{
+							"value": 64,
+							"text": "Explosion"
+						},
+						{
+							"value": 256,
+							"text": "Electric"
+						},
+						{
+							"value": 1048576,
+							"text": "Critical hit"
+						}
+					],
+					"type": "flags"
+				}
+			]
+		},
+		{
 			"name": "rage_model",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "action",

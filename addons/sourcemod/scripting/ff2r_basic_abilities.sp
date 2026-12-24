@@ -117,6 +117,31 @@
 	}
 	
 	
+	"special_speed"	// Movement speed of the boss by health, in place of "maxspeed". "rage_speed" goes before it
+	{
+		"full health"	"340.0"		// Speed with full health
+		"no health"		"410.0"		// Speed when almost dead, everything between is gradual
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_damage"	// Hurts players, with the boss as attacker
+	{
+		"slot"			"0"			// Ability slot
+		"target"		""			// Damage to the target
+		"enemies"		"25.0"		// Damage to enemies
+		"distance"		"500.0"		// Max distance of enemies
+		"type"			"0"			// Damage types added together
+		// 8: Fire
+		// 64: Explosion
+		// 256: Electric
+		// 1048576: Critical hit
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
 	"rage_model"	// Changes the model
 	{
 		"slot"			"0"			// Ability slot
@@ -283,6 +308,8 @@ float HudTextAt[MAXTF2PLAYERS];
 int SpeedBy[MAXTF2PLAYERS];
 float SpeedValue[MAXTF2PLAYERS];
 float SpeedUntil[MAXTF2PLAYERS];
+bool HasSpecialSpeed[MAXTF2PLAYERS];
+bool SpeedHooked[MAXTF2PLAYERS];
 int ModelBy[MAXTF2PLAYERS];
 Handle ModelTimer[MAXTF2PLAYERS];
 char ModelOld[MAXTF2PLAYERS][PLATFORM_MAX_PATH];
@@ -400,6 +427,10 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	HasHudText[client] = cfg.GetAbility("special_hud_text").IsMyPlugin();
 	HudTextAt[client] = 0.0;
 	
+	HasSpecialSpeed[client] = cfg.GetAbility("special_speed").IsMyPlugin();
+	if(HasSpecialSpeed[client])
+		HookSpeed(client);
+	
 	HasGlide[client] = cfg.GetAbility("special_glide").IsMyPlugin();
 	GlideSince[client] = 0.0;
 	GlideReadyAt[client] = 0.0;
@@ -420,6 +451,7 @@ public void FF2R_OnBossRemoved(int client)
 	TargetOf[client] = 0;
 	HasHudText[client] = false;
 	HasGlide[client] = false;
+	HasSpecialSpeed[client] = false;
 	ReleaseHold(client);
 	
 	if(GetSpecialScale(client) != 1.0)
@@ -494,6 +526,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_speed", false))
 	{
 		Rage_Speed(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_damage", false))
+	{
+		Rage_Damage(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_model", false))
 	{
@@ -963,9 +999,7 @@ void Rage_Speed(int client, ConfigData cfg)
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
-			if(!SpeedBy[target])
-				SDKHook(target, SDKHook_PreThinkPost, SpeedThink);
-			
+			HookSpeed(target);
 			SpeedBy[target] = client;
 			SpeedValue[target] = speed;
 			SpeedUntil[target] = until;
@@ -973,17 +1007,51 @@ void Rage_Speed(int client, ConfigData cfg)
 	}
 }
 
+void HookSpeed(int client)
+{
+	if(!SpeedHooked[client])
+	{
+		SpeedHooked[client] = true;
+		SDKHook(client, SDKHook_PreThinkPost, SpeedThink);
+	}
+}
+
 // The game sets the speed again on many occasions, so keep changing it
 void SpeedThink(int client)
 {
-	if(SpeedUntil[client] < GetGameTime())
-	{
+	if(SpeedBy[client] && SpeedUntil[client] < GetGameTime())
 		UndoSpeed(client);
-	}
-	else if(!TF2_IsPlayerInCondition(client, TFCond_Dazed) && GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") > 5.0)
+	
+	if(!SpeedBy[client] && !HasSpecialSpeed[client])
 	{
-		SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", SpeedValue[client]);
+		SpeedHooked[client] = false;
+		SDKUnhook(client, SDKHook_PreThinkPost, SpeedThink);
+		return;
 	}
+	
+	if(TF2_IsPlayerInCondition(client, TFCond_Dazed) || GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") <= 5.0)
+		return;
+	
+	float speed = SpeedValue[client];
+	if(!SpeedBy[client])
+	{
+		BossData boss = FF2R_GetBossData(client);
+		AbilityData cfg;
+		if(boss)
+			cfg = boss.GetAbility("special_speed");
+		
+		if(!cfg)
+			return;
+		
+		float health = float(GetClientHealth(client)) / float(boss.MaxHealth);
+		if(health > 1.0)
+			health = 1.0;
+		
+		float slowest = cfg.GetFloat("full health", 340.0);
+		speed = slowest + (cfg.GetFloat("no health", 410.0) - slowest) * (1.0 - health);
+	}
+	
+	SetEntPropFloat(client, Prop_Send, "m_flMaxspeed", speed);
 }
 
 void UndoSpeed(int client)
@@ -991,9 +1059,27 @@ void UndoSpeed(int client)
 	if(SpeedBy[client])
 	{
 		SpeedBy[client] = 0;
-		SDKUnhook(client, SDKHook_PreThinkPost, SpeedThink);
 		if(SDKSetSpeed)
 			SDKCall(SDKSetSpeed, client);
+	}
+}
+
+void Rage_Damage(int client, ConfigData cfg)
+{
+	int type = cfg.GetInt("type");
+	
+	int players[MAXTF2PLAYERS];
+	for(int group = Group_Target; group <= Group_Enemies; group++)
+	{
+		float damage = cfg.GetFloat(GroupNames[group]);
+		if(damage <= 0.0)
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			SDKHooks_TakeDamage(players[i], client, client, damage, type | DMG_PREVENT_PHYSICS_FORCE);
+		}
 	}
 }
 
@@ -1213,6 +1299,8 @@ void UndoChanges(int client)
 void ForgetChanges(int client)
 {
 	SpeedBy[client] = 0;
+	SpeedHooked[client] = false;
+	HasSpecialSpeed[client] = false;
 	ModelBy[client] = 0;
 	ScaleBy[client] = 0;
 	OutlineBy[client] = 0;
