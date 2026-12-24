@@ -445,6 +445,118 @@
 			]
 		},
 		{
+			"name": "rage_outline",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Shows players through walls, to everyone",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to outline the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to outline the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to outline enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to outline allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_particle",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Shows a particle effect on players",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "particle",
+					"example": "ghost_appearation",
+					"description": "Particle effect",
+					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "3.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "40.0",
+					"description": "How far above the feet",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to show it on the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to show it on the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to show it on enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to show it on allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "special_glide",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "passive",

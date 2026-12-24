@@ -155,6 +155,36 @@
 	}
 	
 	
+	"rage_outline"	// Shows players through walls, to everyone
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"8.0"		// Duration
+		"boss"			"false"		// If to outline the boss
+		"target"		"false"		// If to outline the target
+		"enemies"		"true"		// If to outline enemies
+		"allies"		"false"		// If to outline allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_particle"	// Shows a particle effect on players
+	{
+		"slot"			"0"			// Ability slot
+		"particle"		"ghost_appearation"	// Particle effect
+		"duration"		"3.0"		// Duration
+		"height"		"40.0"		// How far above the feet
+		"boss"			"true"		// If to show it on the boss
+		"target"		"false"		// If to show it on the target
+		"enemies"		"false"		// If to show it on enemies
+		"allies"		"false"		// If to show it on allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
 	"special_glide"	// Jump in midair to fall slowly
 	{
 		"speed"			"50.0"		// Falling speed
@@ -259,6 +289,8 @@ char ModelOld[MAXTF2PLAYERS][PLATFORM_MAX_PATH];
 bool ModelOldAnims[MAXTF2PLAYERS];
 int ScaleBy[MAXTF2PLAYERS];
 Handle ScaleTimer[MAXTF2PLAYERS];
+int OutlineBy[MAXTF2PLAYERS];
+Handle OutlineTimer[MAXTF2PLAYERS];
 
 bool HasGlide[MAXTF2PLAYERS];
 bool GlideJumpHeld[MAXTF2PLAYERS];
@@ -404,6 +436,9 @@ public void FF2R_OnBossRemoved(int client)
 		if(ModelBy[target] == client || target == client)
 			UndoModel(target);
 		
+		if(OutlineBy[target] == client || target == client)
+			UndoOutline(target);
+		
 		if(ScaleBy[target] == client || target == client)
 			UndoScale(target, target == client);
 	}
@@ -467,6 +502,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_scale", false))
 	{
 		Rage_Scale(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_outline", false))
+	{
+		Rage_Outline(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_particle", false))
+	{
+		Rage_Particle(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_delay", false))
 	{
@@ -1069,8 +1112,98 @@ float GetSpecialScale(int client)
 	return 1.0;
 }
 
+void Rage_Outline(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 8.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], group == Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			OutlineBy[target] = client;
+			delete OutlineTimer[target];
+			OutlineTimer[target] = CreateTimer(duration, Timer_UndoOutline, target);
+			SetEntProp(target, Prop_Send, "m_bGlowEnabled", true);
+		}
+	}
+}
+
+Action Timer_UndoOutline(Handle timer, int client)
+{
+	OutlineTimer[client] = null;
+	UndoOutline(client);
+	return Plugin_Continue;
+}
+
+void UndoOutline(int client)
+{
+	if(OutlineBy[client])
+	{
+		OutlineBy[client] = 0;
+		delete OutlineTimer[client];
+		SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
+	}
+}
+
+void Rage_Particle(int client, ConfigData cfg)
+{
+	char effect[64];
+	if(!cfg.GetString("particle", effect, sizeof(effect)))
+		return;
+	
+	float duration = cfg.GetFloat("duration", 3.0);
+	float height = cfg.GetFloat("height", 40.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], group == Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			AttachParticle(players[i], effect, duration, height);
+		}
+	}
+}
+
+void AttachParticle(int client, const char[] effect, float duration, float height)
+{
+	int entity = CreateEntityByName("info_particle_system");
+	if(entity == -1)
+		return;
+	
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	pos[2] += height;
+	TeleportEntity(entity, pos);
+	
+	DispatchKeyValue(entity, "effect_name", effect);
+	DispatchSpawn(entity);
+	
+	SetVariantString("!activator");
+	AcceptEntityInput(entity, "SetParent", client);
+	
+	ActivateEntity(entity);
+	AcceptEntityInput(entity, "Start");
+	
+	char buffer[64];
+	FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", duration);
+	SetVariantString(buffer);
+	AcceptEntityInput(entity, "AddOutput");
+	AcceptEntityInput(entity, "FireUser1");
+}
+
 void UndoChanges(int client)
 {
+	UndoOutline(client);
 	UndoSpeed(client);
 	UndoModel(client);
 	UndoScale(client);
@@ -1082,8 +1215,10 @@ void ForgetChanges(int client)
 	SpeedBy[client] = 0;
 	ModelBy[client] = 0;
 	ScaleBy[client] = 0;
+	OutlineBy[client] = 0;
 	delete ModelTimer[client];
 	delete ScaleTimer[client];
+	delete OutlineTimer[client];
 }
 
 void Glide(int client, int buttons)
