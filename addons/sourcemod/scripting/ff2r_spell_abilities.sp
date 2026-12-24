@@ -1,0 +1,652 @@
+/*
+	Spells, flight and other magic.
+	The slots work like those in ff2r_basic_abilities, so these parts can be combined with the ones there.
+	
+	"rage_spell"	// Casts one of the Halloween spells where the boss looks
+	{
+		"slot"			"0"			// Ability slot
+		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), or the classname of a projectile
+		"speed"			"1100.0"	// Speed
+		"crit"			"0.05"		// Chance of a critical hit (0.0 to 1.0)
+		"count"			"1"			// Number of spells
+		"interval"		"0.2"		// Time between them
+		"spread"		"0.0"		// How many degrees they can be off
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	"rage_feign"	// The next hit looks like it kills the boss, who turns invisible instead
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"5.0"		// How long the boss is invisible
+		"damage"		"0.1"		// Damage taken by that hit and while invisible, multiplied
+		"delay"			"1.5"		// Time after it before the boss can attack
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	"special_flight"	// The boss flies up while a button is held, as long as there is fuel
+	{
+		"button"		"1"			// Button (1=Jump, 11=M2, 13=Reload, 25=M3)
+		"lift"			"1000.0"	// Upward speed added every second. Normal gravity takes away 800
+		"duration"		"3.0"		// How long a full tank lasts
+		"refill"		"10.0"		// How long it takes to fill an empty tank
+		"delay"			"3.0"		// Time after flying before it fills up again
+		"start"			"1.0"		// How full the tank is at the start (0.0 to 1.0)
+		"text"			"Fuel: %d%% (JUMP)"	// Shown to the boss. Can use "text_en", etc.
+		"y"				"0.8"		// Vertical position of the text
+		"sound"			"weapons/flame_thrower_dg_loop.wav"	// Sound while flying
+		"end sound"		"weapons/flame_thrower_end.wav"		// Sound after flying
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	"special_water"	// Activates slots again and again while the boss is in water
+	{
+		"interval"		"1.0"		// Time between them
+		"depth"			"1"			// How deep the boss has to be (1=Feet, 2=Half, 3=Under water)
+		"damage"		"0.0"		// Damage the boss takes every time
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	"special_sense"	// Activates slots when an enemy nearby does something dangerous. That enemy becomes the target
+	{
+		"decloak"		"800.0"		// How near a Spy who becomes visible has to be. 0 to leave it out, also below
+		"sentry"		"800.0"		// How near an Engineer who builds a sentry gun has to be
+		"uber"			"800.0"		// How near a player who becomes invulnerable has to be
+		"banner"		"800.0"		// How near a Soldier who uses a banner or a charging Demoman has to be
+		"aim"			"2000.0"	// How near a Sniper who aims at the boss through a scope has to be
+		"cooldown"		"10.0"		// Time before the same player counts again
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+*/
+
+#include <sourcemod>
+#include <sdkhooks>
+#include <sdktools>
+#include <tf2_stocks>
+#include <cfgmap>
+#undef REQUIRE_EXTENSIONS
+#undef REQUIRE_PLUGIN
+#include <ff2r>
+
+#pragma semicolon 1
+#pragma newdecls required
+
+#define PLUGIN_VERSION	"Custom"
+
+#define MAXTF2PLAYERS	MAXPLAYERS+1
+
+#include "freak_fortress_2/subplugin.sp"
+#include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/parts.sp"
+
+int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
+
+bool FeignReady[MAXTF2PLAYERS];
+char FeignAbility[MAXTF2PLAYERS][64];
+float FeignUntil[MAXTF2PLAYERS];	// 0.0 when the boss isn't playing dead
+float FeignDamage[MAXTF2PLAYERS];
+
+bool HasFlight[MAXTF2PLAYERS];
+bool Flying[MAXTF2PLAYERS];
+float Fuel[MAXTF2PLAYERS];
+float FuelAt[MAXTF2PLAYERS];	// When it can fill up again
+float FlightAt[MAXTF2PLAYERS];	// When it was last checked
+float FlightTextAt[MAXTF2PLAYERS];
+Handle SyncFlight;
+
+bool HasWater[MAXTF2PLAYERS];
+float WaterAt[MAXTF2PLAYERS];
+
+bool HasSense[MAXTF2PLAYERS];
+float SenseAt[MAXTF2PLAYERS];
+float SensedUntil[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Boss, then the enemy
+
+public Plugin myinfo =
+{
+	name		=	"Freak Fortress 2: Rewrite - Spell Abilities",
+	author		=	"Autismobox",
+	description	=	"Spells, flight and other magic",
+	version		=	PLUGIN_VERSION,
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+}
+
+public void OnPluginStart()
+{
+	SyncFlight = CreateHudSynchronizer();
+	HookEvent("player_builtobject", OnBuild);
+	
+	TF2Tools_PluginStart();
+	
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+			OnClientPutInServer(client);
+	}
+	
+	Subplugin_PluginStart();
+}
+
+void FF2R_PluginLoaded()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+		{
+			BossData cfg = FF2R_GetBossData(client);
+			if(cfg)
+				FF2R_OnBossCreated(client, cfg, false);
+		}
+	}
+}
+
+public void OnPluginEnd()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client) && FF2R_GetBossData(client))
+			FF2R_OnBossRemoved(client);
+	}
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
+}
+
+public void OnMapStart()
+{
+	PrecacheSound("weapons/flame_thrower_dg_loop.wav");
+	PrecacheSound("weapons/flame_thrower_end.wav");
+	PrecacheSound("player/spy_uncloak_feigndeath.wav");
+}
+
+public void OnClientPutInServer(int client)
+{
+	SDKHook(client, SDKHook_OnTakeDamageAlive, PlayerTakeDamage);
+}
+
+public void OnClientDisconnect(int client)
+{
+	ForgetBoss(client);
+}
+
+public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
+{
+	AbilityData ability = cfg.GetAbility("special_flight");
+	HasFlight[client] = ability.IsMyPlugin();
+	if(HasFlight[client])
+	{
+		Fuel[client] = ability.GetFloat("start", 1.0);
+		FuelAt[client] = 0.0;
+		FlightAt[client] = 0.0;
+	}
+	
+	HasWater[client] = cfg.GetAbility("special_water").IsMyPlugin();
+	WaterAt[client] = 0.0;
+	HasSense[client] = cfg.GetAbility("special_sense").IsMyPlugin();
+	SenseAt[client] = 0.0;
+}
+
+public void FF2R_OnBossRemoved(int client)
+{
+	StopFlying(client);
+	if(FeignUntil[client])
+		EndFeign(client);
+	
+	ForgetBoss(client);
+}
+
+void ForgetBoss(int client)
+{
+	BossLife[client]++;
+	FeignReady[client] = false;
+	FeignUntil[client] = 0.0;
+	HasFlight[client] = false;
+	Flying[client] = false;
+	HasWater[client] = false;
+	HasSense[client] = false;
+	for(int target; target < sizeof(SensedUntil[]); target++)
+	{
+		SensedUntil[client][target] = 0.0;
+	}
+}
+
+public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
+{
+	if(!StrContains(ability, "rage_spell", false))
+	{
+		Rage_Spell(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_feign", false))
+	{
+		if(!FeignUntil[client])
+		{
+			strcopy(FeignAbility[client], sizeof(FeignAbility[]), ability);
+			FeignReady[client] = true;
+		}
+	}
+}
+
+public void OnPlayerRunCmdPost(int client, int buttons)
+{
+	if(FeignUntil[client] && (GetGameTime() >= FeignUntil[client] || !IsPlayerAlive(client)))
+		EndFeign(client);
+	
+	if(HasFlight[client])
+		Fly(client, buttons);
+	
+	if(HasWater[client])
+		CheckWater(client);
+	
+	if(HasSense[client])
+		CheckAim(client);
+}
+
+void Rage_Spell(int client, const char[] ability, ConfigData cfg)
+{
+	int count = cfg.GetInt("count", 1);
+	float interval = cfg.GetFloat("interval", 0.2);
+	if(count > 1 && interval > 0.0)
+	{
+		DataPack pack;
+		CreateDataTimer(interval, Timer_Spell, pack, TIMER_REPEAT|TIMER_FLAG_NO_MAPCHANGE);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(BossLife[client]);
+		pack.WriteString(ability);
+		pack.WriteCell(count - 1);
+		count = 1;
+	}
+	
+	for(int i; i < count; i++)
+	{
+		CastSpell(client, cfg);
+	}
+}
+
+Action Timer_Spell(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	DataPackPos pos = pack.Position;
+	int left = pack.ReadCell();
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg || left < 1)
+		return Plugin_Stop;
+	
+	CastSpell(client, cfg);
+	if(left < 2)
+		return Plugin_Stop;
+	
+	pack.Position = pos;
+	pack.WriteCell(left - 1);
+	return Plugin_Continue;
+}
+
+void CastSpell(int client, ConfigData cfg)
+{
+	char spell[64], classname[64];
+	cfg.GetString("spell", spell, sizeof(spell), "fireball");
+	GetSpellClassname(spell, classname, sizeof(classname));
+	
+	int entity = CreateEntityByName(classname);
+	if(entity == -1)
+	{
+		LogError("[Boss] There is no spell called '%s'", spell);
+		return;
+	}
+	
+	float pos[3], ang[3], vel[3];
+	float spread = cfg.GetFloat("spread");
+	GetClientEyePosition(client, pos);
+	GetClientEyeAngles(client, ang);
+	ang[0] += GetRandomFloat(-spread, spread);
+	ang[1] += GetRandomFloat(-spread, spread);
+	
+	GetAngleVectors(ang, vel, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(vel, cfg.GetFloat("speed", 1100.0));
+	
+	int team = GetClientTeam(client);
+	SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
+	SetEntProp(entity, Prop_Send, "m_iTeamNum", team);
+	SetEntProp(entity, Prop_Send, "m_nSkin", team - 2);
+	if(HasEntProp(entity, Prop_Send, "m_bCritical"))
+		SetEntProp(entity, Prop_Send, "m_bCritical", GetURandomFloat() < cfg.GetFloat("crit", 0.05));
+	
+	TeleportEntity(entity, pos, ang);
+	DispatchSpawn(entity);
+	TeleportEntity(entity, NULL_VECTOR, NULL_VECTOR, vel);
+}
+
+void GetSpellClassname(const char[] spell, char[] classname, int length)
+{
+	static const char Spells[][][] =
+	{
+		{ "fireball", "tf_projectile_spellfireball" },
+		{ "bats", "tf_projectile_spellbats" },
+		{ "orb", "tf_projectile_lightningorb" },
+		{ "meteor", "tf_projectile_spellmeteorshower" },
+		{ "monoculus", "tf_projectile_spellspawnboss" },
+		{ "skeletons", "tf_projectile_spellspawnhorde" },
+		{ "pumpkins", "tf_projectile_spellmirv" },
+		{ "teleport", "tf_projectile_spelltransposeteleport" }
+	};
+	
+	for(int i; i < sizeof(Spells); i++)
+	{
+		if(StrEqual(spell, Spells[i][0], false))
+		{
+			strcopy(classname, length, Spells[i][1]);
+			return;
+		}
+	}
+	
+	strcopy(classname, length, spell);
+}
+
+Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	if(FeignReady[victim] && damage > 0.0)
+	{
+		FeignReady[victim] = false;
+		StartFeign(victim);
+	}
+	
+	if(!FeignUntil[victim])
+		return Plugin_Continue;
+	
+	damage *= FeignDamage[victim];
+	return Plugin_Changed;
+}
+
+void StartFeign(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(FeignAbility[client]);
+	
+	if(!cfg)
+		return;
+	
+	float duration = cfg.GetFloat("duration", 5.0);
+	FeignUntil[client] = GetGameTime() + duration;
+	FeignDamage[client] = cfg.GetFloat("damage", 0.1);
+	
+	int entity = CreateEntityByName("tf_ragdoll");
+	if(entity != -1)
+	{
+		float pos[3], vel[3];
+		GetClientAbsOrigin(client, pos);
+		GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+		TeleportEntity(entity, pos);
+		SetEntPropVector(entity, Prop_Send, "m_vecRagdollOrigin", pos);
+		SetEntPropVector(entity, Prop_Send, "m_vecRagdollVelocity", vel);
+		if(HasEntProp(entity, Prop_Send, "m_iPlayerIndex"))
+			SetEntProp(entity, Prop_Send, "m_iPlayerIndex", client);
+		else
+			SetEntPropEnt(entity, Prop_Send, "m_hPlayer", client);
+		
+		SetEntProp(entity, Prop_Send, "m_iTeam", GetClientTeam(client));
+		SetEntProp(entity, Prop_Send, "m_iClass", view_as<int>(TF2_GetPlayerClass(client)));
+		SetEntProp(entity, Prop_Send, "m_nForceBone", 1);
+		DispatchSpawn(entity);
+		
+		SetVariantString("OnUser1 !self:Kill::15:1");
+		AcceptEntityInput(entity, "AddOutput");
+		AcceptEntityInput(entity, "FireUser1");
+	}
+	
+	TF2Tools_RemoveCondition(client, TFCond_OnFire);
+	TF2Tools_RemoveCondition(client, TFCond_Bleeding);
+	TF2Tools_RemoveCondition(client, TFCond_MarkedForDeath);
+	TF2Tools_AddCondition(client, TFCond_StealthedUserBuffFade, duration);
+	DelayAttacks(client, duration + cfg.GetFloat("delay", 1.5));
+}
+
+void EndFeign(int client)
+{
+	FeignUntil[client] = 0.0;
+	if(IsClientInGame(client) && IsPlayerAlive(client))
+	{
+		TF2Tools_RemoveCondition(client, TFCond_StealthedUserBuffFade);
+		EmitSoundToAll("player/spy_uncloak_feigndeath.wav", client, _, SNDLEVEL_TRAFFIC);
+	}
+}
+
+void DelayAttacks(int client, float duration)
+{
+	float time = GetGameTime() + duration;
+	for(int slot; slot <= TFWeaponSlot_Melee; slot++)
+	{
+		int weapon = GetPlayerWeaponSlot(client, slot);
+		if(weapon != -1)
+		{
+			SetEntPropFloat(weapon, Prop_Send, "m_flNextPrimaryAttack", time);
+			SetEntPropFloat(weapon, Prop_Send, "m_flNextSecondaryAttack", time);
+		}
+	}
+}
+
+void Fly(int client, int buttons)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss && IsPlayerAlive(client))
+		cfg = boss.GetAbility("special_flight");
+	
+	if(!cfg)
+	{
+		StopFlying(client);
+		return;
+	}
+	
+	float time = GetGameTime();
+	float passed = FlightAt[client] ? time - FlightAt[client] : 0.0;
+	FlightAt[client] = time;
+	if(passed > 0.1)
+		passed = 0.1;
+	
+	if((buttons & (1 << cfg.GetInt("button", 1))) && Fuel[client] > 0.0 && GetEntityMoveType(client) == MOVETYPE_WALK && !TF2_IsPlayerInCondition(client, TFCond_Dazed))
+	{
+		float duration = cfg.GetFloat("duration", 3.0);
+		Fuel[client] -= duration > 0.0 ? passed / duration : 1.0;
+		if(Fuel[client] < 0.0)
+			Fuel[client] = 0.0;
+		
+		FuelAt[client] = time + cfg.GetFloat("delay", 3.0);
+		
+		float vel[3];
+		GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+		vel[2] += cfg.GetFloat("lift", 1000.0) * passed;
+		if((GetEntityFlags(client) & FL_ONGROUND) && vel[2] < 300.0)
+			vel[2] = 300.0;	// Less doesn't get a player off the ground
+		
+		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+		
+		if(!Flying[client])
+		{
+			Flying[client] = true;
+			PlayFlightSound(client, cfg, "sound", "weapons/flame_thrower_dg_loop.wav");
+		}
+	}
+	else
+	{
+		if(Flying[client])
+		{
+			StopFlying(client);
+			PlayFlightSound(client, cfg, "end sound", "weapons/flame_thrower_end.wav");
+		}
+		
+		if(Fuel[client] < 1.0 && time >= FuelAt[client])
+		{
+			float refill = cfg.GetFloat("refill", 10.0);
+			Fuel[client] += refill > 0.0 ? passed / refill : 1.0;
+			if(Fuel[client] > 1.0)
+				Fuel[client] = 1.0;
+		}
+	}
+	
+	if(time < FlightTextAt[client] || (buttons & IN_SCORE) || !FF2R_GetClientHud(client))
+		return;
+	
+	FlightTextAt[client] = time + 0.1;
+	
+	char lang[8], key[16], text[64], number[8];
+	GetLanguageInfo(GetClientLanguage(client), lang, sizeof(lang));
+	FormatEx(key, sizeof(key), "text_%s", lang);
+	if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString("text", text, sizeof(text)) && !cfg.GetString("text_en", text, sizeof(text)))
+		return;
+	
+	IntToString(RoundToFloor(Fuel[client] * 100.0), number, sizeof(number));
+	ReplaceStringEx(text, sizeof(text), "%d", number);
+	ReplaceString(text, sizeof(text), "%%", "%");
+	
+	int low = RoundToFloor(Fuel[client] * 255.0);
+	SetHudTextParams(-1.0, cfg.GetFloat("y", 0.8), 0.25, 255, low, low, 255, _, _, 0.01, 0.1);
+	ShowSyncHudText(client, SyncFlight, "%s", text);
+}
+
+void PlayFlightSound(int client, ConfigData cfg, const char[] key, const char[] usual)
+{
+	char sound[PLATFORM_MAX_PATH];
+	cfg.GetString(key, sound, sizeof(sound), usual);
+	if(sound[0])
+	{
+		PrecacheSound(sound);
+		EmitSoundToAll(sound, client, SNDCHAN_STATIC, SNDLEVEL_TRAFFIC);
+	}
+}
+
+void StopFlying(int client)
+{
+	if(!Flying[client])
+		return;
+	
+	Flying[client] = false;
+	
+	char sound[PLATFORM_MAX_PATH] = "weapons/flame_thrower_dg_loop.wav";
+	BossData boss = FF2R_GetBossData(client);
+	if(boss)
+	{
+		AbilityData cfg = boss.GetAbility("special_flight");
+		if(cfg)
+			cfg.GetString("sound", sound, sizeof(sound), sound);
+	}
+	StopSound(client, SNDCHAN_STATIC, sound);
+}
+
+void CheckWater(int client)
+{
+	float time = GetGameTime();
+	if(time < WaterAt[client] || !IsPlayerAlive(client) || !GetEntProp(client, Prop_Send, "m_nWaterLevel"))
+		return;
+	
+	AbilityData cfg = FF2R_GetBossData(client).GetAbility("special_water");
+	if(!cfg || GetEntProp(client, Prop_Send, "m_nWaterLevel") < cfg.GetInt("depth", 1))
+		return;
+	
+	WaterAt[client] = time + cfg.GetFloat("interval", 1.0);
+	DoSlots(client, cfg, "low", "high");
+	
+	float damage = cfg.GetFloat("damage");
+	if(damage > 0.0)
+		SDKHooks_TakeDamage(client, 0, 0, damage, DMG_DROWN|DMG_PREVENT_PHYSICS_FORCE);
+}
+
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	switch(condition)
+	{
+		case TFCond_Ubercharged:
+		{
+			Sense(client, "uber");
+		}
+		case TFCond_Charging:
+		{
+			Sense(client, "banner");
+		}
+		case TFCond_Buffed, TFCond_DefenseBuffed, TFCond_RegenBuffed:
+		{
+			if(TF2_GetPlayerClass(client) == TFClass_Soldier && GetEntProp(client, Prop_Send, "m_bRageDraining"))
+				Sense(client, "banner");
+		}
+	}
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond condition)
+{
+	if(condition == TFCond_Cloaked && IsPlayerAlive(client))
+		Sense(client, "decloak");
+}
+
+void OnBuild(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if(client && event.GetInt("object") == view_as<int>(TFObject_Sentry))
+		Sense(client, "sentry");
+}
+
+// Warns every boss that is near enough
+void Sense(int target, const char[] what, int only = 0)
+{
+	int team = GetClientTeam(target);
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!HasSense[client] || (only && client != only) || GetGameTime() < SensedUntil[client][target] || !IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) == team)
+			continue;
+		
+		AbilityData cfg = FF2R_GetBossData(client).GetAbility("special_sense");
+		if(!cfg)
+			continue;
+		
+		float pos1[3], pos2[3];
+		GetClientAbsOrigin(client, pos1);
+		GetClientAbsOrigin(target, pos2);
+		if(GetVectorDistance(pos1, pos2) > cfg.GetFloat(what))
+			continue;
+		
+		SensedUntil[client][target] = GetGameTime() + cfg.GetFloat("cooldown", 10.0);
+		SetTarget(client, target);
+		DoSlots(client, cfg, "low", "high");
+	}
+}
+
+void CheckAim(int client)
+{
+	if(GetGameTime() < SenseAt[client] || !IsPlayerAlive(client))
+		return;
+	
+	SenseAt[client] = GetGameTime() + 0.2;
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && TF2_IsPlayerInCondition(target, TFCond_Zoomed) && GetClientAimTarget(target, true) == client)
+			Sense(target, "aim", client);
+	}
+}

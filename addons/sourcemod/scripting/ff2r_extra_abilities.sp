@@ -230,15 +230,6 @@
 	}
 	
 	
-	"rage_disguise"	// The boss disguises as a random enemy
-	{
-		"slot"			"0"			// Ability slot
-		"delay"			"2.0"		// Time it takes
-		
-		"plugin_name"	"ff2r_extra_abilities"
-	}
-	
-	
 	"special_action_sounds"	// The boss makes the sounds below when jumping, attacking and killing
 	{
 		"start"			"true"		// If it works from the start. If false, only with "rage_action_sounds"
@@ -910,10 +901,6 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_reverse", false))
 	{
 		Rage_Reverse(client, cfg);
-	}
-	else if(!StrContains(ability, "rage_disguise", false))
-	{
-		Rage_Disguise(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_haywire", false))
 	{
@@ -2684,44 +2671,6 @@ void Rage_Reverse(int client, ConfigData cfg)
 		{
 			ReversedUntil[players[i]] = until;
 		}
-	}
-}
-
-void Rage_Disguise(int client, ConfigData cfg)
-{
-	float delay = cfg.GetFloat("delay", 2.0);
-	if(delay > 0.0)
-	{
-		TF2Tools_AddCondition(client, TFCond_Disguising, delay, client);
-		DataPack pack;
-		CreateDataTimer(delay, Timer_Disguise, pack, TIMER_FLAG_NO_MAPCHANGE);
-		pack.WriteCell(GetClientUserId(client));
-		pack.WriteCell(BossLife[client]);
-	}
-	else
-	{
-		Disguise(client);
-	}
-}
-
-Action Timer_Disguise(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	if(client && pack.ReadCell() == BossLife[client] && IsPlayerAlive(client))
-		Disguise(client);
-	
-	return Plugin_Continue;
-}
-
-void Disguise(int client)
-{
-	int players[MAXTF2PLAYERS];
-	int count = GetGroup(client, Group_Enemies, null, players);
-	if(count)
-	{
-		int target = players[GetRandomInt(0, count - 1)];
-		TF2_DisguisePlayer(client, view_as<TFTeam>(GetClientTeam(target)), TF2_GetPlayerClass(target), target);
 	}
 }
 

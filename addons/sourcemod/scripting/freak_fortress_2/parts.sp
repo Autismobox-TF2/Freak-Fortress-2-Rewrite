@@ -177,7 +177,7 @@ stock void KillLater(int entity)
 	AcceptEntityInput(entity, "FireUser1");
 }
 
-stock void AttachParticle(int client, const char[] effect, float duration, float height)
+stock void AttachParticle(int client, const char[] effect, float duration, float height, const char[] attachment = "")
 {
 	int entity = CreateEntityByName("info_particle_system");
 	if(entity == -1)
@@ -193,6 +193,12 @@ stock void AttachParticle(int client, const char[] effect, float duration, float
 	
 	SetVariantString("!activator");
 	AcceptEntityInput(entity, "SetParent", client);
+	
+	if(attachment[0])
+	{
+		SetVariantString(attachment);
+		AcceptEntityInput(entity, "SetParentAttachment", client);
+	}
 	
 	ActivateEntity(entity);
 	AcceptEntityInput(entity, "Start");
@@ -217,4 +223,25 @@ stock bool GetColor(ConfigData cfg, int color[4])
 		color[i] = i < count ? StringToInt(buffers[i]) : 255;
 	}
 	return true;
+}
+
+// A particle that is removed together with the entity it follows
+stock void FollowParticle(int parent, const char[] effect)
+{
+	int entity = CreateEntityByName("info_particle_system");
+	if(entity == -1)
+		return;
+	
+	float pos[3];
+	GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
+	TeleportEntity(entity, pos);
+	
+	DispatchKeyValue(entity, "effect_name", effect);
+	DispatchSpawn(entity);
+	
+	SetVariantString("!activator");
+	AcceptEntityInput(entity, "SetParent", parent);
+	
+	ActivateEntity(entity);
+	AcceptEntityInput(entity, "Start");
 }
