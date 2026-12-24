@@ -138,6 +138,11 @@
 		"class"			""								// Override class setup
 		"force switch"	"false"							// Always force weapon switch
 		"lifetime"		""								// Weapon lifetime (Won't replace weapon slot if used)
+		"boss"			"true"							// If to give it to the boss
+		"target"		"false"							// If to give it to the target
+		"enemies"		"false"							// If to give it to enemies. "rage_class" with "duration" gives them their own weapons back
+		"allies"		"false"							// If to give it to allies
+		"distance"		""								// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -151,7 +156,7 @@
 		"distance"		"0.0"								// How far away it reaches (0=No limit)
 		"boss"			"false"								// If the boss sees it
 		"enemies"		"true"								// If enemies see it
-		"target"		"false"								// If only the boss's target sees it, instead of all enemies
+		"target"		"false"								// If the target sees it, at any distance. In slot 4 that is who the boss just killed
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
 		"killed"		"false"								// If to only show it to each player the boss kills, when they die (Slot and distance aren't used). The path can be blank to only play the sound
@@ -171,6 +176,7 @@
 		"delay"			"0.1"		// Ability delay
 		"duration"		"2.25"		// Base stun duration
 		"distance"		"800.0"		// Stun radius
+		"target"		"false"		// If to only stun the target, at any distance
 		"flags"			"97"		// Stun flags
 		// 1: Slows movement
 		// 2: Bonk stun, with stars
@@ -469,6 +475,7 @@ ConVar CvarTimeScale;
 #include "freak_fortress_2/tf2attributes.sp"
 #include "freak_fortress_2/tf2items.sp"
 #include "freak_fortress_2/tf2utils.sp"
+#include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/vscript.sp"
 
 public Plugin myinfo =
@@ -1487,20 +1494,15 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 
 		bool self = cfg.GetBool("boss", false);
 		bool enemies = cfg.GetBool("enemies", true);
-		int only = -1;
-		if(cfg.GetBool("target", false))
-		{
-			enemies = true;
-			only = GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid"));
-		}
+		int only = cfg.GetBool("target", false) ? GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid")) : 0;
 		int victims;
 		int[] victim = new int[MaxClients];
 		for(int target = 1; target <= MaxClients; target++)
 		{
-			if(target == client ? self : (enemies && (only == -1 || only == target) && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team))
+			if(target == client ? self : ((target == only && IsClientInGame(target)) || (enemies && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)))
 			{
 				GetClientEyePosition(target, pos2);
-				if(distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
+				if(target != only && distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
 					continue;
 				
 				delete OverlayTimer[target];
@@ -1600,7 +1602,18 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_new_weapon", false))
 	{
-		Rage_NewWeapon(client, cfg, ability);
+		int players[MAXTF2PLAYERS];
+		for(int group; group < Group_MAX; group++)
+		{
+			if(!IsChosen(cfg, group, Group_Boss))
+				continue;
+			
+			int count = GetGroup(client, group, cfg, players);
+			for(int i; i < count; i++)
+			{
+				Rage_NewWeapon(players[i], cfg, ability);
+			}
+		}
 	}
 	else if(!StrContains(ability, "rage_cloneattack", false))
 	{
@@ -2184,11 +2197,16 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
 		
+		int only = cfg.GetBool("target", false) ? GetTarget(client) : -1;
+		
 		int victims;
 		int[] victim = new int[MaxClients - 1];
 		for(int target = 1; target <= MaxClients; target++)
 		{
 			if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target))
+				continue;
+			
+			if(only != -1 && target != only)
 				continue;
 			
 			if(!friendly)
@@ -2210,7 +2228,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 			}
 			
 			GetClientEyePosition(target, pos2);
-			if(GetVectorDistance(pos1, pos2, true) > distance)
+			if(only == -1 && GetVectorDistance(pos1, pos2, true) > distance)
 				continue;
 			
 			victim[victims++] = target;
@@ -2221,6 +2239,10 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		if(victims == 0)
 		{
 			duration = 0.0;
+		}
+		else if(only != -1)
+		{
+			// One player is all it can hit, so that isn't a solo rage
 		}
 		else if(victims == 1)
 		{
@@ -2257,7 +2279,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 				TF2Tools_StunPlayer(victim[i], duration * GetPlayerStunMulti(victim[i]), slowdown, flags, sound ? client : 0);
 				
 				if(particle[0])
-					AttachParticle(victim[i], particle, duration);
+					AttachParticle(victim[i], particle, duration, 75.0);
 			}
 		}
 	}
@@ -2390,7 +2412,7 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 			}
 			
 			if(particle[0] && duration > 0.0)
-				AttachParticle(victim[i], particle, duration);
+				AttachParticle(victim[i], particle, duration, 75.0);
 		}
 	}
 	return Plugin_Continue;
@@ -2997,7 +3019,7 @@ void Rage_MatrixAttack(int client, ConfigData cfg, const char[] ability)
 	
 	char particle[48];
 	if(cfg.GetString("particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
-		AttachParticle(client, particle, duration);
+		AttachParticle(client, particle, duration, 75.0);
 	
 	float gameTime = GetGameTime();
 	MatrixFor[client] = gameTime + duration;
@@ -3237,7 +3259,7 @@ void Rage_TeleportToTarget(int client, int target, ConfigData cfg)
 
 		char particle[48];
 		if(cfg.GetString("particle", particle, sizeof(particle)))
-			AttachParticle(client, particle, stun);
+			AttachParticle(client, particle, stun, 75.0);
 
 		DataPack pack;
 		CreateDataTimer(stun, Timer_RestoreCollision, pack, TIMER_FLAG_NO_MAPCHANGE);
@@ -3458,35 +3480,6 @@ bool IsInvuln(int client)
 		TF2_IsPlayerInCondition(client, TFCond_Bonked) ||
 		TF2_IsPlayerInCondition(client, TFCond_HalloweenGhostMode) ||
 		!GetEntProp(client, Prop_Data, "m_takedamage"));
-}
-
-int AttachParticle(int entity, const char[] name, float lifetime)
-{
-	int particle = CreateEntityByName("info_particle_system");
-	if(particle != -1)
-	{
-		float position[3];
-		GetEntPropVector(entity, Prop_Send, "m_vecOrigin", position);
-		position[2] += 75.0;
-		TeleportEntity(particle, position);
-		
-		DispatchKeyValue(particle, "effect_name", name);
-		DispatchSpawn(particle);
-		
-		SetVariantString("!activator");
-		AcceptEntityInput(particle, "SetParent", entity);
-		SetEntPropEnt(particle, Prop_Send, "m_hOwnerEntity", entity);
-		
-		ActivateEntity(particle);
-		AcceptEntityInput(particle, "start");
-		
-		char buffer[64];
-		FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", lifetime);
-		SetVariantString(buffer);
-		AcceptEntityInput(particle, "AddOutput");
-		AcceptEntityInput(particle, "FireUser1");
-	}
-	return particle;
 }
 
 void ConstrainDistance(const float[] startPoint, float[] endPoint, float distance, float maxDistance)

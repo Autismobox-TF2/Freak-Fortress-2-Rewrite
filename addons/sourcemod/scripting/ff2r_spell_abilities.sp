@@ -5,7 +5,7 @@
 	"rage_spell"	// Casts one of the Halloween spells where the boss looks
 	{
 		"slot"			"0"			// Ability slot
-		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), or the classname of a projectile. More than one is a random one each time, such as "fireball ; bats"
+		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), "random", or the classname of a projectile. More than one is a random one each time, such as "fireball ; bats"
 		"speed"			"1100.0"	// Speed
 		"crit"			"0.05"		// Chance of a critical hit (0.0 to 1.0)
 		"count"			"1"			// Number of spells
@@ -65,6 +65,109 @@
 		
 		"plugin_name"	"ff2r_spell_abilities"
 	}
+	
+	
+	"rage_time_stop"	// Time stands still for enemies, projectiles and buildings. Use "rage_overlay" for a look
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"4.0"		// Duration
+		"distance"		"0.0"		// How near they have to be (0=Everywhere)
+		"enemies"		"true"		// If to stop enemies
+		"allies"		"false"		// If to stop allies
+		"projectiles"	"true"		// If to stop projectiles, also those that are fired in the meantime
+		"buildings"		"true"		// If to stop buildings
+		"conditions"	""			// Players with any of these conditions aren't stopped
+		"damage"		"later"		// What happens to damage on stopped players: "later" (all of it at the end), "none" or "normal"
+		"max damage"	"0.0"		// Most damage a player can get at the end (0=No limit)
+		"turn"			"false"		// If projectiles fly to where the boss looks at the end, and are on the boss's side
+		"low"			"10"		// Lowest slot to activate at the end. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate at the end. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	"sound_time_stop"
+	{
+		"misc/halloween/strongman_bell_01.wav"	""
+	}
+	
+	"sound_time_start"
+	{
+		"misc/halloween/clock_tick.wav"	""
+	}
+	
+	
+	"rage_place"	// Remembers places, and brings the boss back to them. All of them start where the boss spawned
+	{
+		"slot"			"0"			// Ability slot
+		"action"		"go"		// What to do: "mark" the place where the boss stands, "go" to it, or pick the "next" one
+		"places"		"1"			// Number of places the boss can pick from, up to 10
+		"keep speed"	"false"		// If the boss keeps moving after "go"
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	
+	"rage_drown"	// Enemies can't breathe, as if they are under water
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"15.0"		// Duration
+		"boss"			"false"		// If to affect the boss
+		"target"		"false"		// If to affect the target
+		"enemies"		"true"		// If to affect enemies
+		"allies"		"false"		// If to affect allies
+		"distance"		"1000.0"	// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	
+	"rage_gaze"	// Activates slots for every enemy who looks at the boss, with that enemy as the target
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"15.0"		// Duration
+		"angle"			"45.0"		// How far from the boss they can look, in degrees
+		"distance"		"0.0"		// How near they have to be (0=No limit)
+		"reverse"		"false"		// If it's about the enemies who the boss looks at instead
+		"cooldown"		"6.0"		// Time before the same enemy counts again
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	
+	"rage_friendly_fire"	// Everyone can hurt their own teammates for a while
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"10.0"		// Duration
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	
+	"rage_totem"	// Puts a Dispenser where the boss looks, which gives conditions to everyone near it until it is destroyed
+	{
+		"slot"			"0"			// Ability slot
+		"health"		"450"		// Health of the Dispenser
+		"duration"		"0.0"		// Time until it goes away (0=Never)
+		"distance"		"1000.0"	// How far away the boss can put it
+		"interval"		"0.5"		// Time between giving conditions
+		"enemies"		"30 ; 0.6"	// Condition ; Duration for enemies
+		"enemy distance"	"800.0"	// How near enemies have to be
+		"allies"		"16 ; 1.0"	// Condition ; Duration for the boss and allies
+		"ally distance"	"1200.0"	// How near they have to be
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
+	
+	
+	"special_arms"	// Other arms in the boss's own view
+	{
+		"model"			"models/weapons/c_models/c_scout_arms.mdl"	// Model of the arms
+		
+		"plugin_name"	"ff2r_spell_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -109,6 +212,45 @@ bool HasSense[MAXTF2PLAYERS];
 float SenseAt[MAXTF2PLAYERS];
 float SensedUntil[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Boss, then the enemy
 
+int StopBy;	// Boss who stopped the time, 0 when it goes on
+int StopLife;
+float StopUntil;
+char StopAbility[64];
+bool Stopped[MAXTF2PLAYERS];
+MoveType StoppedMove[MAXTF2PLAYERS];
+float StoppedVel[MAXTF2PLAYERS][3];
+float StoredDamage[MAXTF2PLAYERS];
+int StoredBy[MAXTF2PLAYERS];
+int StoredType[MAXTF2PLAYERS];
+ArrayList StoppedThings;	// Reference, move type, velocity
+
+#define MAXPLACES	10
+float Places[MAXTF2PLAYERS][MAXPLACES][3];
+int Place[MAXTF2PLAYERS];
+bool HasPlaces[MAXTF2PLAYERS];
+
+float DrownUntil[MAXTF2PLAYERS];
+
+float GazeUntil[MAXTF2PLAYERS];
+float GazeAt[MAXTF2PLAYERS];
+char GazeAbility[MAXTF2PLAYERS][64];
+float GazedUntil[MAXTF2PLAYERS][MAXTF2PLAYERS];	// Boss, then the enemy
+
+ConVar CvarFriendlyFire;
+Handle FriendlyTimer;
+
+static const char Spells[][][] =
+{
+	{ "fireball", "tf_projectile_spellfireball" },
+	{ "bats", "tf_projectile_spellbats" },
+	{ "orb", "tf_projectile_lightningorb" },
+	{ "meteor", "tf_projectile_spellmeteorshower" },
+	{ "monoculus", "tf_projectile_spellspawnboss" },
+	{ "skeletons", "tf_projectile_spellspawnhorde" },
+	{ "pumpkins", "tf_projectile_spellmirv" },
+	{ "teleport", "tf_projectile_spelltransposeteleport" }
+};
+
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Spell Abilities",
@@ -121,6 +263,10 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	SyncFlight = CreateHudSynchronizer();
+	StoppedThings = new ArrayList(5);
+	CvarFriendlyFire = FindConVar("mp_friendlyfire");
+	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_round_start", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("player_builtobject", OnBuild);
 	
 	TF2Tools_PluginStart();
@@ -149,6 +295,8 @@ void FF2R_PluginLoaded()
 
 public void OnPluginEnd()
 {
+	StartTime();
+	EndFriendlyFire();
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client) && FF2R_GetBossData(client))
@@ -170,6 +318,8 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnMapStart()
 {
+	StopBy = 0;
+	StoppedThings.Clear();
 	PrecacheSound("weapons/flame_thrower_dg_loop.wav");
 	PrecacheSound("weapons/flame_thrower_end.wav");
 	PrecacheSound("player/spy_uncloak_feigndeath.wav");
@@ -178,10 +328,18 @@ public void OnMapStart()
 public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamageAlive, PlayerTakeDamage);
+	SDKHook(client, SDKHook_PreThink, PlayerPreThink);
+	SDKHook(client, SDKHook_WeaponEquip, PlayerEquipWeapon);
 }
 
 public void OnClientDisconnect(int client)
 {
+	if(StopBy == client)
+		StartTime();
+	
+	Stopped[client] = false;
+	StoredDamage[client] = 0.0;
+	DrownUntil[client] = 0.0;
 	ForgetBoss(client);
 }
 
@@ -196,6 +354,17 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 		FlightAt[client] = 0.0;
 	}
 	
+	if(!setup || !HasPlaces[client])
+	{
+		// Every place starts where the boss is
+		HasPlaces[client] = true;
+		Place[client] = 0;
+		for(int i; i < MAXPLACES; i++)
+		{
+			GetClientAbsOrigin(client, Places[client][i]);
+		}
+	}
+	
 	HasWater[client] = cfg.GetAbility("special_water").IsMyPlugin();
 	WaterAt[client] = 0.0;
 	HasSense[client] = cfg.GetAbility("special_sense").IsMyPlugin();
@@ -207,6 +376,9 @@ public void FF2R_OnBossRemoved(int client)
 	StopFlying(client);
 	if(FeignUntil[client])
 		EndFeign(client);
+	
+	if(StopBy == client)
+		StartTime();
 	
 	ForgetBoss(client);
 }
@@ -220,8 +392,11 @@ void ForgetBoss(int client)
 	Flying[client] = false;
 	HasWater[client] = false;
 	HasSense[client] = false;
+	HasPlaces[client] = false;
+	GazeUntil[client] = 0.0;
 	for(int target; target < sizeof(SensedUntil[]); target++)
 	{
+		GazedUntil[client][target] = 0.0;
 		SensedUntil[client][target] = 0.0;
 	}
 }
@@ -240,6 +415,49 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 			FeignReady[client] = true;
 		}
 	}
+	else if(!StrContains(ability, "rage_time_stop", false))
+	{
+		StopTime(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_place", false))
+	{
+		Rage_Place(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_drown", false))
+	{
+		float until = GetGameTime() + cfg.GetFloat("duration", 15.0);
+		int players[MAXTF2PLAYERS];
+		for(int group; group < Group_MAX; group++)
+		{
+			if(!IsChosen(cfg, group, Group_Enemies))
+				continue;
+			
+			int count = GetGroup(client, group, cfg, players);
+			for(int i; i < count; i++)
+			{
+				if(DrownUntil[players[i]] < until)
+					DrownUntil[players[i]] = until;
+			}
+		}
+	}
+	else if(!StrContains(ability, "rage_friendly_fire", false))
+	{
+		if(FriendlyTimer || !CvarFriendlyFire.BoolValue)	// Leave it alone when it is always on
+		{
+			delete FriendlyTimer;
+			SetFriendlyFire(true);
+			FriendlyTimer = CreateTimer(cfg.GetFloat("duration", 10.0), Timer_FriendlyFire);
+		}
+	}
+	else if(!StrContains(ability, "rage_totem", false))
+	{
+		Rage_Totem(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_gaze", false))
+	{
+		strcopy(GazeAbility[client], sizeof(GazeAbility[]), ability);
+		GazeUntil[client] = GetGameTime() + cfg.GetFloat("duration", 15.0);
+	}
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)
@@ -255,6 +473,333 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(HasSense[client])
 		CheckAim(client);
+	
+	if(GazeUntil[client])
+		CheckGaze(client);
+}
+
+public void OnGameFrame()
+{
+	if(!StopBy)
+		return;
+	
+	if(GetGameTime() >= StopUntil || StopLife != BossLife[StopBy] || !IsClientInGame(StopBy) || !IsPlayerAlive(StopBy))
+	{
+		StartTime();
+		return;
+	}
+	
+	AbilityData cfg = GetStopConfig();
+	if(cfg && cfg.GetBool("projectiles", true))
+		StopThings("tf_projectile_*", cfg);
+}
+
+AbilityData GetStopConfig()
+{
+	BossData boss = FF2R_GetBossData(StopBy);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(StopAbility);
+	
+	return cfg;
+}
+
+void StopTime(int client, const char[] ability, ConfigData cfg)
+{
+	if(StopBy)
+		StartTime();
+	
+	StopBy = client;
+	StopLife = BossLife[client];
+	StopUntil = GetGameTime() + cfg.GetFloat("duration", 4.0);
+	strcopy(StopAbility, sizeof(StopAbility), ability);
+	
+	char buffer[128], buffers[32][8];
+	int conditions;
+	if(cfg.GetString("conditions", buffer, sizeof(buffer)))
+		conditions = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	
+	float distance = cfg.GetFloat("distance");
+	int players[MAXTF2PLAYERS];
+	for(int group = Group_Enemies; group <= Group_Allies; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, distance > 0.0 ? cfg : null, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			bool skip = target == client;
+			for(int a; a < conditions && !skip; a++)
+			{
+				skip = TF2_IsPlayerInCondition(target, view_as<TFCond>(StringToInt(buffers[a])));
+			}
+			
+			if(skip)
+				continue;
+			
+			Stopped[target] = true;
+			StoredDamage[target] = 0.0;
+			StoppedMove[target] = GetEntityMoveType(target);
+			GetEntPropVector(target, Prop_Data, "m_vecVelocity", StoppedVel[target]);
+			TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, {0.0, 0.0, 0.0});
+			SetEntityMoveType(target, MOVETYPE_NONE);
+			SetEntityFlags(target, GetEntityFlags(target) | FL_FROZEN);
+		}
+	}
+	
+	if(cfg.GetBool("buildings", true))
+		StopThings("obj_*", cfg);
+	
+	FF2R_EmitBossSoundToAll("sound_time_stop", client);
+}
+
+// Stops everything of a kind that isn't stopped yet
+void StopThings(const char[] classname, ConfigData cfg)
+{
+	float distance = cfg.GetFloat("distance");
+	float pos1[3], pos2[3];
+	GetClientAbsOrigin(StopBy, pos1);
+	
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, classname)) != -1)
+	{
+		int ref = EntIndexToEntRef(entity);
+		if(StoppedThings.FindValue(ref) != -1)
+			continue;
+		
+		if(distance > 0.0)
+		{
+			GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos2);
+			if(GetVectorDistance(pos1, pos2) > distance)
+				continue;
+		}
+		
+		any data[5];
+		data[0] = ref;
+		if(classname[0] == 'o')
+		{
+			if(GetEntProp(entity, Prop_Send, "m_bDisabled"))
+				continue;	// Something else turned it off
+			
+			data[1] = -1;
+			SetEntProp(entity, Prop_Send, "m_bDisabled", true);
+		}
+		else
+		{
+			float vel[3];
+			GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
+			data[1] = GetEntityMoveType(entity);
+			data[2] = vel[0];
+			data[3] = vel[1];
+			data[4] = vel[2];
+			if(data[1] == MOVETYPE_VPHYSICS)
+				AcceptEntityInput(entity, "DisableMotion");
+			else
+				SetEntityMoveType(entity, MOVETYPE_NONE);
+		}
+		StoppedThings.PushArray(data);
+	}
+}
+
+void StartTime()
+{
+	if(!StopBy)
+		return;
+	
+	int client = StopBy;
+	AbilityData cfg = GetStopConfig();
+	StopBy = 0;
+	
+	bool turn = cfg && cfg.GetBool("turn", false) && IsClientInGame(client) && IsPlayerAlive(client);
+	float limit = cfg ? cfg.GetFloat("max damage") : 0.0;
+	
+	float goal[3];
+	if(turn)
+	{
+		float ang[3];
+		GetClientEyePosition(client, goal);
+		GetClientEyeAngles(client, ang);
+		TR_TraceRayFilter(goal, ang, MASK_SHOT, RayType_Infinite, TraceRay_NotSelf, client);
+		TR_GetEndPosition(goal);
+	}
+	
+	any data[5];
+	int length = StoppedThings.Length;
+	for(int i; i < length; i++)
+	{
+		StoppedThings.GetArray(i, data);
+		int entity = EntRefToEntIndex(data[0]);
+		if(entity == INVALID_ENT_REFERENCE)
+			continue;
+		
+		if(data[1] == -1)
+		{
+			SetEntProp(entity, Prop_Send, "m_bDisabled", false);
+			continue;
+		}
+		
+		float vel[3];
+		vel[0] = data[2];
+		vel[1] = data[3];
+		vel[2] = data[4];
+		if(data[1] == MOVETYPE_VPHYSICS)
+			AcceptEntityInput(entity, "EnableMotion");
+		else
+			SetEntityMoveType(entity, data[1]);
+		
+		if(turn)
+		{
+			float pos[3], ang[3];
+			float speed = GetVectorLength(vel);
+			GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+			SubtractVectors(goal, pos, vel);
+			NormalizeVector(vel, vel);
+			GetVectorAngles(vel, ang);
+			ScaleVector(vel, speed);
+			
+			int team = GetClientTeam(client);
+			SetEntProp(entity, Prop_Send, "m_iTeamNum", team);
+			SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
+			if(HasEntProp(entity, Prop_Send, "m_hThrower"))
+				SetEntPropEnt(entity, Prop_Send, "m_hThrower", client);
+			
+			TeleportEntity(entity, NULL_VECTOR, ang, vel);
+		}
+		else
+		{
+			TeleportEntity(entity, NULL_VECTOR, NULL_VECTOR, vel);
+		}
+	}
+	StoppedThings.Clear();
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!Stopped[target])
+			continue;
+		
+		Stopped[target] = false;
+		if(!IsClientInGame(target))
+			continue;
+		
+		SetEntityFlags(target, GetEntityFlags(target) & ~FL_FROZEN);
+		if(!IsPlayerAlive(target))
+			continue;
+		
+		if(GetEntityMoveType(target) == MOVETYPE_NONE)
+			SetEntityMoveType(target, StoppedMove[target] == MOVETYPE_NONE ? MOVETYPE_WALK : StoppedMove[target]);
+		
+		TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, StoppedVel[target]);
+		
+		float damage = StoredDamage[target];
+		StoredDamage[target] = 0.0;
+		if(damage > 0.0)
+		{
+			if(limit > 0.0 && damage > limit)
+				damage = limit;
+			
+			int attacker = GetClientOfUserId(StoredBy[target]);
+			SDKHooks_TakeDamage(target, attacker, attacker, damage, StoredType[target] | DMG_PREVENT_PHYSICS_FORCE);
+		}
+	}
+	
+	if(IsClientInGame(client))
+	{
+		FF2R_EmitBossSoundToAll("sound_time_start", client);
+		if(cfg && IsPlayerAlive(client))
+			DoSlots(client, cfg, "low", "high");
+	}
+}
+
+bool TraceRay_NotSelf(int entity, int mask, int client)
+{
+	return entity != client;
+}
+
+void Rage_Place(int client, const char[] ability, ConfigData cfg)
+{
+	char action[16];
+	cfg.GetString("action", action, sizeof(action), "go");
+	if(StrEqual(action, "mark", false))
+	{
+		GetClientAbsOrigin(client, Places[client][Place[client]]);
+	}
+	else if(StrEqual(action, "next", false))
+	{
+		int places = cfg.GetInt("places", 1);
+		if(places > MAXPLACES)
+			places = MAXPLACES;
+		
+		Place[client] = Place[client] + 1 < places ? Place[client] + 1 : 0;
+	}
+	else if(StrEqual(action, "go", false))
+	{
+		float vel[3];
+		if(cfg.GetBool("keep speed", false))
+			GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+		
+		TeleportEntity(client, Places[client][Place[client]], NULL_VECTOR, vel);
+	}
+	else
+	{
+		LogError("[Boss] '%s' has no action called '%s'", ability, action);
+	}
+}
+
+void PlayerPreThink(int client)
+{
+	if(!DrownUntil[client])
+		return;
+	
+	if(GetGameTime() >= DrownUntil[client] || !IsPlayerAlive(client))
+	{
+		DrownUntil[client] = 0.0;
+		return;
+	}
+	
+	SetEntProp(client, Prop_Send, "m_nWaterLevel", 3);
+}
+
+void CheckGaze(int client)
+{
+	float time = GetGameTime();
+	if(time < GazeAt[client])
+		return;
+	
+	GazeAt[client] = time + 0.1;
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss && IsPlayerAlive(client) && time < GazeUntil[client])
+		cfg = boss.GetAbility(GazeAbility[client]);
+	
+	if(!cfg)
+	{
+		GazeUntil[client] = 0.0;
+		return;
+	}
+	
+	float distance = cfg.GetFloat("distance");
+	float angle = cfg.GetFloat("angle", 45.0);
+	bool reverse = cfg.GetBool("reverse", false);
+	int team = GetClientTeam(client);
+	float pos1[3], pos2[3];
+	GetClientAbsOrigin(client, pos1);
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(GazedUntil[client][target] > time || !IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) == team)
+			continue;
+		
+		GetClientAbsOrigin(target, pos2);
+		if((distance > 0.0 && GetVectorDistance(pos1, pos2) > distance) || !(reverse ? LooksAt(client, target, angle) : LooksAt(target, client, angle)))
+			continue;
+		
+		GazedUntil[client][target] = time + cfg.GetFloat("cooldown", 6.0);
+		SetTarget(client, target);
+		DoSlots(client, cfg, "low", "high");
+	}
 }
 
 void Rage_Spell(int client, const char[] ability, ConfigData cfg)
@@ -322,6 +867,9 @@ void CastSpell(int client, ConfigData cfg)
 	strcopy(spell, sizeof(spell), spells[kind]);
 	GetSpellClassname(spell, classname, sizeof(classname));
 	
+	if(StrEqual(spell, "random", false))
+		strcopy(classname, sizeof(classname), Spells[GetURandomInt() % sizeof(Spells)][1]);
+	
 	int entity = CreateEntityByName(classname);
 	if(entity == -1)
 	{
@@ -353,17 +901,6 @@ void CastSpell(int client, ConfigData cfg)
 
 void GetSpellClassname(const char[] spell, char[] classname, int length)
 {
-	static const char Spells[][][] =
-	{
-		{ "fireball", "tf_projectile_spellfireball" },
-		{ "bats", "tf_projectile_spellbats" },
-		{ "orb", "tf_projectile_lightningorb" },
-		{ "meteor", "tf_projectile_spellmeteorshower" },
-		{ "monoculus", "tf_projectile_spellspawnboss" },
-		{ "skeletons", "tf_projectile_spellspawnhorde" },
-		{ "pumpkins", "tf_projectile_spellmirv" },
-		{ "teleport", "tf_projectile_spelltransposeteleport" }
-	};
 	
 	for(int i; i < sizeof(Spells); i++)
 	{
@@ -383,6 +920,25 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	{
 		FeignReady[victim] = false;
 		StartFeign(victim);
+	}
+	
+	if(Stopped[victim] && StopBy && damage > 0.0)
+	{
+		char type[8] = "later";
+		AbilityData cfg = GetStopConfig();
+		if(cfg)
+			cfg.GetString("damage", type, sizeof(type), "later");
+		
+		if(!StrEqual(type, "normal", false))
+		{
+			if(StrEqual(type, "later", false))
+			{
+				StoredDamage[victim] += damage;
+				StoredBy[victim] = attacker > 0 && attacker <= MaxClients ? GetClientUserId(attacker) : 0;
+				StoredType[victim] = damagetype & ~DMG_CRIT;
+			}
+			return Plugin_Handled;
+		}
 	}
 	
 	if(!FeignUntil[victim])
@@ -657,4 +1213,170 @@ void CheckAim(int client)
 		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && TF2_IsPlayerInCondition(target, TFCond_Zoomed) && GetClientAimTarget(target, true) == client)
 			Sense(target, "aim", client);
 	}
+}
+
+void SetFriendlyFire(bool enable)
+{
+	// Without a line in chat
+	int flags = CvarFriendlyFire.Flags;
+	CvarFriendlyFire.Flags = flags & ~FCVAR_NOTIFY;
+	CvarFriendlyFire.BoolValue = enable;
+	CvarFriendlyFire.Flags = flags;
+}
+
+Action Timer_FriendlyFire(Handle timer)
+{
+	FriendlyTimer = null;
+	SetFriendlyFire(false);
+	return Plugin_Continue;
+}
+
+void EndFriendlyFire()
+{
+	if(FriendlyTimer)
+	{
+		delete FriendlyTimer;
+		SetFriendlyFire(false);
+	}
+}
+
+void OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
+{
+	EndFriendlyFire();
+}
+
+void Rage_Totem(int client, const char[] ability, ConfigData cfg)
+{
+	float pos[3], ang[3], end[3];
+	GetClientEyePosition(client, pos);
+	GetClientEyeAngles(client, ang);
+	GetAngleVectors(ang, end, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(end, cfg.GetFloat("distance", 1000.0));
+	AddVectors(pos, end, end);
+	
+	Handle trace = TR_TraceRayFilterEx(pos, end, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	TR_GetEndPosition(end, trace);
+	if(TR_DidHit(trace))
+	{
+		// Off a wall, so it isn't inside of it
+		float normal[3];
+		TR_GetPlaneNormal(trace, normal);
+		if(normal[2] < 0.7)
+		{
+			ScaleVector(normal, 40.0);
+			AddVectors(end, normal, end);
+		}
+	}
+	delete trace;
+	
+	pos = end;
+	pos[2] -= 4000.0;
+	trace = TR_TraceRayFilterEx(end, pos, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	TR_GetEndPosition(pos, trace);
+	delete trace;
+	
+	int entity = CreateEntityByName("obj_dispenser");
+	if(entity == -1)
+		return;
+	
+	int team = GetClientTeam(client);
+	ang[0] = 0.0;
+	ang[2] = 0.0;
+	DispatchKeyValueVector(entity, "origin", pos);
+	DispatchKeyValueVector(entity, "angles", ang);
+	SetEntProp(entity, Prop_Send, "m_bBuilding", true);
+	DispatchSpawn(entity);
+	SetVariantInt(team);
+	AcceptEntityInput(entity, "SetTeam");
+	SetEntProp(entity, Prop_Send, "m_nSkin", team - 2);
+	ActivateEntity(entity);
+	SetEntPropEnt(entity, Prop_Send, "m_hBuilder", client);
+	SetVariantInt(cfg.GetInt("health", 450));
+	AcceptEntityInput(entity, "SetHealth");
+	
+	float duration = cfg.GetFloat("duration");
+	if(duration > 0.0)
+	{
+		char buffer[64];
+		FormatEx(buffer, sizeof(buffer), "OnUser1 !self:RemoveHealth:9999:%.1f:1", duration);
+		SetVariantString(buffer);
+		AcceptEntityInput(entity, "AddOutput");
+		AcceptEntityInput(entity, "FireUser1");
+	}
+	
+	float interval = cfg.GetFloat("interval", 0.5);
+	DataPack pack;
+	CreateDataTimer(interval > 0.1 ? interval : 0.1, Timer_Totem, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+	pack.WriteCell(EntIndexToEntRef(entity));
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteString(ability);
+}
+
+Action Timer_Totem(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int entity = EntRefToEntIndex(pack.ReadCell());
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(entity == INVALID_ENT_REFERENCE || !client || pack.ReadCell() != BossLife[client])
+		return Plugin_Stop;
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg)
+		return Plugin_Stop;
+	
+	int team = GetClientTeam(client);
+	float pos1[3], pos2[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos1);
+	for(int side; side < 2; side++)
+	{
+		char list[128], buffers[32][8];
+		if(!cfg.GetString(side ? "allies" : "enemies", list, sizeof(list)))
+			continue;
+		
+		int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+		float distance = cfg.GetFloat(side ? "ally distance" : "enemy distance", 800.0);
+		for(int target = 1; target <= MaxClients; target++)
+		{
+			if(!IsClientInGame(target) || !IsPlayerAlive(target) || (GetClientTeam(target) == team) != view_as<bool>(side))
+				continue;
+			
+			GetClientAbsOrigin(target, pos2);
+			if(GetVectorDistance(pos1, pos2) > distance)
+				continue;
+			
+			for(int i; i + 1 < count; i += 2)
+			{
+				TF2Tools_AddCondition(target, view_as<TFCond>(StringToInt(buffers[i])), StringToFloat(buffers[i + 1]), client);
+			}
+		}
+	}
+	return Plugin_Continue;
+}
+
+Action PlayerEquipWeapon(int client, int weapon)
+{
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return Plugin_Continue;
+	
+	AbilityData cfg = boss.GetAbility("special_arms");
+	if(!cfg.IsMyPlugin())
+		return Plugin_Continue;
+	
+	char model[PLATFORM_MAX_PATH];
+	if(!cfg.GetString("model", model, sizeof(model)) || !FileExists(model, true))
+		return Plugin_Continue;
+	
+	int index = PrecacheModel(model);
+	SetEntityModel(weapon, model);
+	SetEntProp(weapon, Prop_Send, "m_nCustomViewmodelModelIndex", index);
+	SetEntProp(weapon, Prop_Send, "m_iViewModelIndex", index);
+	return Plugin_Continue;
 }

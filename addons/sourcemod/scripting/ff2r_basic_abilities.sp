@@ -26,6 +26,60 @@
 	}
 	
 	
+	"rage_target_near"	// Picks the enemy who is nearest as the boss's target
+	{
+		"slot"			"0"			// Ability slot
+		"distance"		"800.0"		// Max distance. If left blank, there is no limit
+		"random"		"false"		// If to pick a random one in that distance instead
+		"count"			"1"			// Number of enemies. The slots are activated for each, one after the other
+		"low"			"10"		// Lowest slot to activate when a target was found. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate when a target was found. If left blank, "low" is used
+		"miss_low"		""			// Same for when no target was found
+		"miss_high"		""
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"rage_shuffle"	// Players trade places with each other
+	{
+		"slot"			"0"			// Ability slot
+		"keep speed"	"true"		// If they go on with the speed of the one whose place they get
+		"particle"		""			// Particle effect on each of them
+		"boss"			"false"		// If the boss takes part
+		"enemies"		"true"		// If enemies take part
+		"allies"		"false"		// If allies take part
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"rage_meters"	// Sets the meters of players to a random amount, such as cloak and ÜberCharge
+	{
+		"slot"			"0"			// Ability slot
+		"uber"			"0.0 ; 100.0"	// Least and most ÜberCharge of a Medic, in percent. If left blank, it stays as it is. Same for the others
+		"cloak"			"0.0 ; 100.0"	// Cloak of a Spy
+		"charge"		"0.0 ; 100.0"	// Shield charge of a Demoman
+		"hype"			"0.0 ; 100.0"	// Boost and hype of a Scout
+		"rage"			"0.0 ; 100.0"	// Banner of a Soldier and Mmmph of a Pyro
+		"boss"			"false"		// If to affect the boss
+		"target"		"false"		// If to affect the target
+		"enemies"		"true"		// If to affect enemies
+		"allies"		"false"		// If to affect allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"rage_steal_conditions"	// The boss takes conditions from the target, such as Mannpower powerups
+	{
+		"slot"			"0"			// Ability slot
+		"conditions"	"90 ; 91 ; 92 ; 93 ; 94 ; 95 ; 96 ; 97 ; 103 ; 109 ; 110 ; 111"	// Conditions to take. The boss gets those that the target has
+		"extra"			"65"		// Conditions that go along, but aren't worth anything on their own
+		"duration"		"20.0"		// How long the boss has them
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
 	"rage_target_swap"	// The boss and the target trade places
 	{
 		"slot"			"0"		// Ability slot
@@ -131,7 +185,7 @@
 	}
 	
 	
-	"special_start"	// Activates slots when the round starts, or when the boss joins later
+	"special_start"	// Activates slots when the round starts, or when the boss joins later. Use more than one with other names, such as "special_start_late"
 	{
 		"delay"			"0.0"		// Time to wait after the start
 		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
@@ -313,6 +367,9 @@
 		"max health"	"0.0"		// Extra damage, as a part of the max health of whoever is hurt (1.0=All of it)
 		"distance"		"500.0"		// Max distance of enemies
 		"share"			"1.0"		// Part of those enemies that is hurt, picked at random. 0.5 for half of them, but always at least one
+		"angle"			"0.0"		// If above 0, only enemies the boss sees and who are this many degrees from where the boss looks
+		"combo"			"0.0"		// Added to the multiplier of the damage each time this hits anyone
+		"combo time"	"2.0"		// How long that lasts. Every hit adds this much time
 		"falloff"		"0.0"		// Part of the damage that is lost at the max distance, less when closer
 		"minimum"		"0.0"		// Least damage after "falloff"
 		"type"			"0"			// Damage types added together
@@ -320,6 +377,7 @@
 		// 64: Explosion
 		// 256: Electric
 		// 1048576: Critical hit
+		"heal"			"0.0"		// Part of the damage that the boss gets as health
 		"repeat"		"0"			// How many more times to do it, to everyone who is in range by then
 		"interval"		"0.5"		// Time between those
 		
@@ -389,6 +447,7 @@
 		"medic"			"17"		// Same for a Medic
 		"sniper"		"18"		// Same for a Sniper
 		"spy"			"19"		// Same for a Spy
+		"cooldown"		"0.0"		// Time before it works again
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -516,10 +575,16 @@
 	}
 	
 	
-	"rage_class"	// Changes the class of the boss, until something else changes it. Health stays the same
+	"rage_class"	// Changes the class of players. Health stays the same
 	{
 		"slot"			"0"			// Ability slot
 		"class"			"heavy"		// Class name
+		"duration"		"0.0"		// Time until they get their class back, and their weapons if they aren't bosses (0=Never)
+		"boss"			"true"		// If to change the boss
+		"target"		"false"		// If to change the target
+		"enemies"		"false"		// If to change enemies
+		"allies"		"false"		// If to change allies
+		"distance"		""			// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -680,14 +745,14 @@
 		"enemies"		"false"		// If to heal enemies
 		"allies"		"false"		// If to heal allies
 		"distance"		""			// Max distance of enemies and allies
-		"repeat"		"0"			// How many more times to heal, to everyone who is in range by then
+		"repeat"		"0"			// How many more times to heal, to everyone who is in range by then. -1 only ends the healing and damage that still repeat
 		"interval"		"1.0"		// Time between those
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
 	
 	
-	"rage_shield"	// The boss takes less damage, or none, until the time is up or the shield breaks
+	"rage_shield"	// The boss or allies take less damage, or none, until the time is up or the shield breaks
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration (0=Until it breaks or the round ends)
@@ -696,6 +761,13 @@
 		"backstab"		"false"		// If it works on backstabs
 		"angle"			"180.0"		// How far to each side it reaches (60=Only the front, 180=All around)
 		"health"		"0.0"		// Damage it blocks before it breaks (0=Doesn't break)
+		"heal"			"0.0"		// Part of the blocked damage that they get back as health
+		"reflect"		"0.0"		// Part of the damage that attackers get themselves
+		"chance"		"1.0"		// Chance for a hit to be blocked, from 0.0 to 1.0
+		"boss"			"true"		// If the boss gets it
+		"target"		"false"		// If the target gets it
+		"allies"		"false"		// If allies get it
+		"distance"		""			// Max distance of allies
 		"low"			""			// Lowest slot to activate when it ends. If left blank, "high" is used
 		"high"			""			// Highest slot to activate when it ends. If left blank, "low" is used
 		
@@ -719,6 +791,7 @@
 		"primary"		""			// Ammo for the primary weapon. If left blank, it stays the same
 		"secondary"		""			// Ammo for the secondary weapon. If left blank, it stays the same
 		"metal"			"200"		// Metal for building. If left blank, it stays the same
+		"add"			"false"		// If to add these amounts to what players have, instead of setting them
 		"boss"			"true"		// If to change the boss
 		"target"		"false"		// If to change the target
 		"enemies"		"false"		// If to change enemies
@@ -765,6 +838,7 @@
 	{
 		"slot"			"4"			// Ability slot
 		"amount"		"10.0"		// Rage to add. Below 0 to take away
+		"block"			"0.0"		// How long the boss can't get more rage after it
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -773,6 +847,7 @@
 	"special_players_left"	// Activates slots once when only a few enemies are left
 	{
 		"players"		"3"			// How many enemies are left
+		"repeat"		"false"		// If it happens again every time another one dies after that
 		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
 		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
 		
@@ -869,6 +944,26 @@
 	}
 	
 	
+	"rage_text"	// Shows a text
+	{
+		"slot"			"0"			// Ability slot
+		"text"			"HELLO"		// Text, can use "text_en", etc. {boss} is the name of the player who is the boss, {target} that of the target
+		"type"			"hud"		// Where it is: "hud", "center", "hint" or "chat". Chat can have colors such as {olive}
+		"duration"		"5.0"		// How long a "hud" text stays
+		"x"				"-1.0"		// Horizontal position of a "hud" text (-1.0=Center)
+		"y"				"0.3"		// Vertical position of it
+		"color"			"255 ; 255 ; 255 ; 255"	// Red ; Green ; Blue ; Alpha of it
+		"boss"			"true"		// If the boss sees it
+		"target"		"false"		// If the target sees it
+		"enemies"		"true"		// If enemies see it
+		"allies"		"true"		// If allies see it
+		"dead"			"true"		// If dead players and spectators see it
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
 	"special_hud_text"	// Always shows a text to the boss
 	{
 		"text"			"HELLO"	// Text, can use "text_en", etc.
@@ -904,9 +999,9 @@
 	"special_revive_markers"	// Enemies leave a marker when they die, which a Medic can heal to bring them back
 	{
 		"duration"		"30.0"		// How long a marker stays, 0 to keep it
-		"limit"			"0"			// How often a player can leave one, 0 for no limit
 		"enemies"		"true"		// If enemies leave one
 		"allies"		"false"		// If the boss's minions leave one
+		"limit"			"0"			// How often the same player leaves one in a round (0=Always)
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -942,6 +1037,7 @@
 		"enemies"		"false"		// If to pull enemies
 		"allies"		"false"		// If to pull allies
 		"distance"		""			// Max distance of enemies and allies
+		"angle"			"0.0"		// If above 0, only those the boss sees and who are this many degrees from where the boss looks
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -1130,7 +1226,7 @@
 		"slot"			"0"			// Ability slot
 		"delay"			"0.0"		// Time it takes
 		"duration"		"10.0"		// Duration, 0 until it is lost
-		"class"			"random"	// Class name, "random" for that of a random enemy
+		"class"			"random"	// Class name, "random" for that of a random enemy, "target" to look like the target
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -1233,7 +1329,7 @@
 	"rage_prop"	// Puts a prop where players are. With "rage_hold" and "hide", it looks as if they turned into it
 	{
 		"slot"			"0"											// Ability slot
-		"model"			"models/props_gameplay/resupply_locker.mdl"	// Model
+		"model"			"models/props_gameplay/resupply_locker.mdl"	// Model. With "player", it is an image of the player, in the same pose
 		"duration"		"5.0"										// Duration
 		"scale"			"1.0"										// Size
 		"skin"			"0"											// Number of the skin
@@ -1241,6 +1337,7 @@
 		"animation air"	""											// Animation when the player is in midair. If left blank, "animation" is used
 		"height"		"0.0"										// How far above their feet
 		"color"			"255 ; 255 ; 255 ; 255"						// Red ; Green ; Blue ; Alpha
+		"particle"		""											// Particle effect at the prop
 		"follow"		"false"										// If the prop moves along
 		"hide"			"false"										// If the players can't be seen meanwhile
 		"boss"			"false"										// If to affect the boss
@@ -1385,6 +1482,7 @@
 #include <sdkhooks>
 #include <sdktools>
 #include <tf2_stocks>
+#include <morecolors>
 #include <cfgmap>
 #undef REQUIRE_PLUGIN
 #include <tf2attributes>
@@ -1413,6 +1511,7 @@ StringMap AttributeBefore;
 Handle SDKGiveNamedItem;
 Handle SDKSetSpeed;
 Handle SyncHud;
+Handle SyncText;
 Handle SyncDelay;
 Handle SyncButtons;
 Handle SyncButtonsRed;
@@ -1467,15 +1566,28 @@ float FlapAt[MAXTF2PLAYERS];
 
 int DizzyBy[MAXTF2PLAYERS];
 int DizzyLife[MAXTF2PLAYERS];	// Counts up, so an old timer stops when a new one starts
+int MarkersLeft[MAXTF2PLAYERS];	// Revive markers this round
 int LivesUsed[MAXTF2PLAYERS];
-int MarkersUsed[MAXTF2PLAYERS];
 int LivesDelays[MAXTF2PLAYERS];	// How often "rage_lives" was used
 
 char TouchAbility[MAXTF2PLAYERS][64];
+float RageBlockedUntil[MAXTF2PLAYERS];	// Until then, the boss can't have more rage than this
+float RageBlockedAt[MAXTF2PLAYERS];
+
+float Combo[MAXTF2PLAYERS];
+float ComboUntil[MAXTF2PLAYERS];
+
+TFClassType ClassOld[MAXTF2PLAYERS];	// Class to go back to, unknown when it didn't change
+int ClassBy[MAXTF2PLAYERS];
+Handle ClassTimer[MAXTF2PLAYERS];
+
+int ShieldBy[MAXTF2PLAYERS];	// Boss who gave the shield
 float ShieldUntil[MAXTF2PLAYERS];	// 0.0 when this boss has no shield
 float ShieldHealth[MAXTF2PLAYERS];
 float ShieldSoundAt[MAXTF2PLAYERS];
 char ShieldAbility[MAXTF2PLAYERS][64];
+int RepeatStop[MAXTF2PLAYERS];	// Goes up when the repeated parts of a boss have to end
+bool Reflecting;	// While a shield gives damage back
 
 float TouchUntil[MAXTF2PLAYERS];	// 0.0 when it doesn't hurt to touch this boss
 float TouchedAt[MAXTF2PLAYERS];
@@ -1680,6 +1792,7 @@ public void OnPluginStart()
 	delete gamedata;
 	
 	SyncHud = CreateHudSynchronizer();
+	SyncText = CreateHudSynchronizer();
 	SyncDelay = CreateHudSynchronizer();
 	SyncButtons = CreateHudSynchronizer();
 	SyncButtonsRed = CreateHudSynchronizer();
@@ -1822,8 +1935,8 @@ public void OnClientDisconnect(int client)
 	ShieldUntil[client] = 0.0;
 	MoveState[client] = Move_None;
 	AttackUntil[client] = 0.0;
-	MarkersUsed[client] = 0;
 	LivesUsed[client] = 0;
+	MarkersLeft[client] = 0;
 	ScrambleUntil[client] = 0.0;
 	NoclipUntil[client] = 0.0;
 	SwitchedBy[client] = 0;
@@ -1981,6 +2094,9 @@ public void FF2R_OnBossRemoved(int client)
 		if(ModelBy[target] == client || target == client)
 			UndoModel(target);
 		
+		if(target != client && ClassBy[target] == client)
+			UndoClass(target);
+		
 		if(OutlineBy[target] == client || target == client)
 			UndoOutline(target);
 		
@@ -2015,8 +2131,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		}
 		
 		int target = GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid"));	// Also one that just died
-		if(target && IsClientInGame(target))
+		if(target && IsClientInGame(target) && cfg.GetFloat("readyat") <= GetGameTime())
 		{
+			cfg.SetFloat("readyat", GetGameTime() + cfg.GetFloat("cooldown"));
+
 			char name[16];
 			TF2Tools_GetClassName(TF2_GetPlayerClass(target), name, sizeof(name));
 			DoSlots(client, cfg, name, name);
@@ -2025,6 +2143,22 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_target_aim", false))
 	{
 		Rage_TargetAim(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_shuffle", false))
+	{
+		Rage_Shuffle(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_meters", false))
+	{
+		Rage_Meters(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_steal_conditions", false))
+	{
+		Rage_StealConditions(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_target_near", false))
+	{
+		Rage_TargetNear(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_target_swap", false))
 	{
@@ -2087,14 +2221,18 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_Damage(client, ability, cfg);
 	}
+	else if(!StrContains(ability, "rage_text", false))
+	{
+		Rage_Text(client, cfg);
+	}
 	else if(!StrContains(ability, "rage_music", false))
 	{
 		Rage_Music(client, ability, cfg);
 	}
 	else if(!StrContains(ability, "rage_heal", false))
 	{
-		StartRepeat(client, ability, cfg);
-		DoHeal(client, cfg);
+		if(StartRepeat(client, ability, cfg))
+			DoHeal(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_shield", false))
 	{
@@ -2117,7 +2255,15 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		BossData boss = FF2R_GetBossData(client);
 		float rage = boss.GetFloat("charge0") + cfg.GetFloat("amount", 10.0);
 		float maximum = boss.RageMax;
-		boss.SetFloat("charge0", rage < 0.0 ? 0.0 : rage > maximum ? maximum : rage);
+		rage = rage < 0.0 ? 0.0 : rage > maximum ? maximum : rage;
+		boss.SetFloat("charge0", rage);
+		
+		float block = cfg.GetFloat("block");
+		if(block > 0.0)
+		{
+			RageBlockedUntil[client] = GetGameTime() + block;
+			RageBlockedAt[client] = rage;
+		}
 	}
 	else if(!StrContains(ability, "rage_strike", false))
 	{
@@ -2176,8 +2322,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		}
 		else
 		{
-			TF2_SetPlayerClass(client, class, _, false);
-			FF2R_UpdateBossAttributes(client);
+			Rage_Class(client, class, cfg);
 		}
 	}
 	else if(!StrContains(ability, "rage_scale", false))
@@ -2353,6 +2498,17 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	if(ShieldUntil[client] && GetGameTime() > ShieldUntil[client])
 		FinishShield(client);
 	
+	if(RageBlockedUntil[client])
+	{
+		BossData boss = FF2R_GetBossData(client);
+		if(!boss || GetGameTime() > RageBlockedUntil[client])
+			RageBlockedUntil[client] = 0.0;
+		else if(boss.GetFloat("charge0") > RageBlockedAt[client])
+			boss.SetFloat("charge0", RageBlockedAt[client]);
+		else
+			RageBlockedAt[client] = boss.GetFloat("charge0");	// Spells can still use it
+	}
+	
 	if(HasFlap[client] && (buttons & IN_JUMP))
 		Flap(client);
 	
@@ -2400,6 +2556,76 @@ bool AttackAlone(int client, int &buttons)
 	GetEntityClassname(weapon, classname, sizeof(classname));
 	buttons |= (AttackAlternate[client] && AttackSecond[client] && StrEqual(classname, "tf_weapon_fists")) ? IN_ATTACK2 : IN_ATTACK;
 	return true;
+}
+
+void Rage_Text(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], group != Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			ShowText(client, players[i], cfg);
+		}
+	}
+	
+	if(!cfg.GetBool("dead", true))
+		return;
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target != client && IsClientInGame(target) && !IsPlayerAlive(target))
+			ShowText(client, target, cfg);
+	}
+}
+
+void ShowText(int client, int target, ConfigData cfg)
+{
+	if(IsFakeClient(target))
+		return;
+	
+	char lang[8], key[16], text[256], type[8], name[64];
+	GetLanguageInfo(GetClientLanguage(target), lang, sizeof(lang));
+	FormatEx(key, sizeof(key), "text_%s", lang);
+	if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString("text", text, sizeof(text)) && !cfg.GetString("text_en", text, sizeof(text)))
+		return;
+	
+	GetClientName(client, name, sizeof(name));
+	ReplaceString(text, sizeof(text), "{boss}", name, false);
+	int other = GetTarget(client);
+	if(other)
+	{
+		GetClientName(other, name, sizeof(name));
+		ReplaceString(text, sizeof(text), "{target}", name, false);
+	}
+	
+	cfg.GetString("type", type, sizeof(type), "hud");
+	if(StrEqual(type, "chat", false))
+	{
+		CPrintToChat(target, "%s", text);
+		return;
+	}
+	
+	ReplaceString(text, sizeof(text), "\\n", "\n");
+	if(StrEqual(type, "center", false))
+	{
+		PrintCenterText(target, "%s", text);
+	}
+	else if(StrEqual(type, "hint", false))
+	{
+		PrintHintText(target, "%s", text);
+	}
+	else
+	{
+		int color[4] = {255, 255, 255, 255};
+		GetColor(cfg, color);
+		SetHudTextParams(cfg.GetFloat("x", -1.0), cfg.GetFloat("y", 0.3), cfg.GetFloat("duration", 5.0), color[0], color[1], color[2], color[3], _, _, 0.1, 0.5);
+		ShowSyncHudText(target, SyncText, "%s", text);
+	}
 }
 
 void DrawHudText(int client)
@@ -2456,8 +2682,8 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		MarkersUsed[client] = 0;
 		LivesUsed[client] = 0;
+		MarkersLeft[client] = 0;
 		PlayersLeftDone[client] = false;
 	}
 }
@@ -2491,7 +2717,7 @@ public void FF2R_OnAliveChanged2(const int[] alive, const int[] total, int teams
 		
 		if(count > 0 && count <= cfg.GetInt("players", 3))
 		{
-			PlayersLeftDone[client] = true;
+			PlayersLeftDone[client] = !cfg.GetBool("repeat", false);
 			DoSlots(client, cfg, "low", "high");
 		}
 	}
@@ -2506,6 +2732,195 @@ public Action FF2R_OnMusicStart(int client, FF2RMusicInfo info)
 	
 	info = Music;
 	return Plugin_Changed;
+}
+
+void Rage_TargetNear(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	int count = GetGroup(client, Group_Enemies, cfg, players);
+	if(!count)
+	{
+		DoSlots(client, cfg, "miss_low", "miss_high");
+		return;
+	}
+	
+	bool random = cfg.GetBool("random", false);
+	float pos1[3], pos2[3];
+	GetClientAbsOrigin(client, pos1);
+	
+	for(int left = cfg.GetInt("count", 1); left > 0 && count > 0; left--)
+	{
+		int best;
+		if(random)
+		{
+			best = GetURandomInt() % count;
+		}
+		else
+		{
+			float nearest;
+			for(int i; i < count; i++)
+			{
+				GetClientAbsOrigin(players[i], pos2);
+				float distance = GetVectorDistance(pos1, pos2);
+				if(!i || distance < nearest)
+				{
+					best = i;
+					nearest = distance;
+				}
+			}
+		}
+		
+		int target = players[best];
+		players[best] = players[--count];
+		if(!IsPlayerAlive(target))	// What the slots did to another one can kill too
+			continue;
+		
+		SetTarget(client, target);
+		DoSlots(client, cfg, "low", "high");
+	}
+}
+
+void Rage_Shuffle(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS], all[MAXTF2PLAYERS], total;
+	for(int group; group < Group_MAX; group++)
+	{
+		if(group == Group_Target || !IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			all[total++] = players[i];
+		}
+	}
+	
+	if(total < 2)
+		return;
+	
+	SortIntegers(all, total, Sort_Random);
+	bool keep = cfg.GetBool("keep speed", true);
+	
+	char effect[64];
+	cfg.GetString("particle", effect, sizeof(effect));
+	
+	// Everyone goes to the place of the next one
+	float first[3], firstAng[3], firstVel[3];
+	GetPlace(all[0], first, firstAng, firstVel);
+	for(int i; i < total; i++)
+	{
+		float pos[3], ang[3], vel[3];
+		if(i == total - 1)
+		{
+			pos = first;
+			ang = firstAng;
+			vel = firstVel;
+		}
+		else
+		{
+			GetPlace(all[i + 1], pos, ang, vel);
+		}
+		
+		MoveDucked(all[i], pos);
+		TeleportEntity(all[i], NULL_VECTOR, ang, keep ? vel : {0.0, 0.0, 0.0});
+		if(effect[0])
+			AttachParticle(all[i], effect, 1.0, 75.0);
+	}
+}
+
+void GetPlace(int client, float pos[3], float ang[3], float vel[3])
+{
+	GetClientAbsOrigin(client, pos);
+	GetClientEyeAngles(client, ang);
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+}
+
+void Rage_Meters(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			float amount;
+			switch(TF2_GetPlayerClass(players[i]))
+			{
+				case TFClass_Spy:
+				{
+					if(GetRandomAmount(cfg, "cloak", amount))
+						SetEntPropFloat(players[i], Prop_Send, "m_flCloakMeter", amount);
+				}
+				case TFClass_Medic:
+				{
+					int weapon = GetPlayerWeaponSlot(players[i], TFWeaponSlot_Secondary);
+					if(weapon != -1 && HasEntProp(weapon, Prop_Send, "m_flChargeLevel") && GetRandomAmount(cfg, "uber", amount))
+						SetEntPropFloat(weapon, Prop_Send, "m_flChargeLevel", amount / 100.0);
+				}
+				case TFClass_DemoMan:
+				{
+					if(GetRandomAmount(cfg, "charge", amount))
+						SetEntPropFloat(players[i], Prop_Send, "m_flChargeMeter", amount);
+				}
+				case TFClass_Scout:
+				{
+					if(GetRandomAmount(cfg, "hype", amount))
+						SetEntPropFloat(players[i], Prop_Send, "m_flHypeMeter", amount);
+				}
+				case TFClass_Soldier, TFClass_Pyro:
+				{
+					if(GetRandomAmount(cfg, "rage", amount))
+						SetEntPropFloat(players[i], Prop_Send, "m_flRageMeter", amount);
+				}
+			}
+		}
+	}
+}
+
+// Reads "least ; most", false when it is blank
+bool GetRandomAmount(ConfigData cfg, const char[] key, float &amount)
+{
+	char buffer[32], parts[2][16];
+	if(!cfg.GetString(key, buffer, sizeof(buffer)))
+		return false;
+	
+	float least = StringToFloat(buffer);
+	float most = ExplodeString(buffer, ";", parts, sizeof(parts), sizeof(parts[])) == 2 ? StringToFloat(parts[1]) : least;
+	amount = GetRandomFloat(least, most);
+	return true;
+}
+
+void Rage_StealConditions(int client, ConfigData cfg)
+{
+	int target = GetTarget(client);
+	if(!target || !IsPlayerAlive(target))
+		return;
+	
+	char buffer[256], parts[32][8];
+	cfg.GetString("conditions", buffer, sizeof(buffer), "90 ; 91 ; 92 ; 93 ; 94 ; 95 ; 96 ; 97 ; 103 ; 109 ; 110 ; 111");
+	float duration = cfg.GetFloat("duration", 20.0);
+	
+	bool found;
+	for(int pass; pass < 2; pass++)
+	{
+		int count = ExplodeString(buffer, ";", parts, sizeof(parts), sizeof(parts[]));
+		for(int i; i < count; i++)
+		{
+			TFCond condition = view_as<TFCond>(StringToInt(parts[i]));
+			if(TF2_IsPlayerInCondition(target, condition))
+			{
+				TF2_RemoveCondition(target, condition);
+				TF2_AddCondition(client, condition, duration, client);
+				found = true;
+			}
+		}
+		
+		if(!found || !cfg.GetString("extra", buffer, sizeof(buffer), "65"))
+			break;
+	}
 }
 
 void Rage_TargetAim(int client, ConfigData cfg)
@@ -3289,30 +3704,38 @@ void Rage_Chain(int client, ConfigData cfg)
 
 void Rage_Damage(int client, const char[] ability, ConfigData cfg)
 {
-	StartRepeat(client, ability, cfg);
-	DoDamage(client, cfg);
+	if(StartRepeat(client, ability, cfg))
+		DoDamage(client, cfg);
 }
 
 // Does the same part again a few times, for parts with "repeat" and "interval"
-void StartRepeat(int client, const char[] ability, ConfigData cfg)
+bool StartRepeat(int client, const char[] ability, ConfigData cfg)
 {
 	int count = cfg.GetInt("repeat");
+	if(count < 0)
+	{
+		RepeatStop[client]++;
+		return false;
+	}
+	
 	if(count > 0)
 	{
 		DataPack pack;
 		CreateDataTimer(cfg.GetFloat("interval", 0.5), Timer_Repeat, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(BossLife[client]);
+		pack.WriteCell(RepeatStop[client]);
 		pack.WriteString(ability);
 		pack.WriteCell(count);
 	}
+	return true;
 }
 
 Action Timer_Repeat(Handle timer, DataPack pack)
 {
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
-	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+	if(!client || pack.ReadCell() != BossLife[client] || pack.ReadCell() != RepeatStop[client] || !IsPlayerAlive(client))
 		return Plugin_Stop;
 	
 	char ability[64];
@@ -3347,6 +3770,15 @@ void DoDamage(int client, ConfigData cfg)
 	float minimum = cfg.GetFloat("minimum");
 	float distance = cfg.GetFloat("distance", NO_LIMIT);
 	
+	// Hits in a row do more and more damage
+	float combo = cfg.GetFloat("combo");
+	if(ComboUntil[client] < GetGameTime())
+		Combo[client] = 0.0;
+	
+	float multiply = combo > 0.0 ? 1.0 + Combo[client] : 1.0;
+	bool hit;
+	float heal = cfg.GetFloat("heal"), healed;
+	
 	float pos1[3], pos2[3];
 	GetClientAbsOrigin(client, pos1);
 	
@@ -3374,8 +3806,26 @@ void DoDamage(int client, ConfigData cfg)
 			}
 			
 			if(amount > 0.0)
-				SDKHooks_TakeDamage(players[i], client, client, amount, type | DMG_PREVENT_PHYSICS_FORCE);
+			{
+				hit = true;
+				healed += amount * multiply * heal;
+				SDKHooks_TakeDamage(players[i], client, client, amount * multiply, type | DMG_PREVENT_PHYSICS_FORCE);
+			}
 		}
+	}
+	
+	if(healed >= 1.0 && IsPlayerAlive(client))
+	{
+		int health = GetClientHealth(client) + RoundToFloor(healed);
+		BossData boss = FF2R_GetBossData(client);
+		int maximum = boss ? boss.MaxHealth * boss.Lives : health;
+		SetEntityHealth(client, health > maximum ? maximum : health);
+	}
+	
+	if(hit && combo > 0.0)
+	{
+		Combo[client] += combo;
+		ComboUntil[client] = (ComboUntil[client] > GetGameTime() ? ComboUntil[client] : GetGameTime()) + cfg.GetFloat("combo time", 2.0);
 	}
 }
 
@@ -3447,14 +3897,26 @@ void EndMusic(int client)
 
 void Rage_Shield(int client, const char[] ability, ConfigData cfg)
 {
-	EndShield(client);
-	SDKHook(client, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
-	
-	strcopy(ShieldAbility[client], sizeof(ShieldAbility[]), ability);
-	ShieldHealth[client] = cfg.GetFloat("health");
-	
 	float duration = cfg.GetFloat("duration", 10.0);
-	ShieldUntil[client] = GetGameTime() + (duration > 0.0 ? duration : 99999.0);
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			EndShield(target);
+			SDKHook(target, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+			
+			ShieldBy[target] = client;
+			strcopy(ShieldAbility[target], sizeof(ShieldAbility[]), ability);
+			ShieldHealth[target] = cfg.GetFloat("health");
+			ShieldUntil[target] = GetGameTime() + (duration > 0.0 ? duration : 99999.0);
+		}
+	}
 }
 
 Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
@@ -3550,7 +4012,7 @@ void FinishShield(int client)
 	EndShield(client);
 	
 	BossData boss = FF2R_GetBossData(client);
-	if(!boss)
+	if(!boss || ShieldBy[client] != client)
 		return;
 	
 	AbilityData cfg = boss.GetAbility(ShieldAbility[client]);
@@ -3563,7 +4025,7 @@ Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	if(damage <= 0.0 || attacker < 1 || attacker > MaxClients || attacker == victim)
 		return Plugin_Continue;
 	
-	BossData boss = FF2R_GetBossData(victim);
+	BossData boss = FF2R_GetBossData(ShieldBy[victim]);
 	AbilityData cfg;
 	if(boss)
 		cfg = boss.GetAbility(ShieldAbility[victim]);
@@ -3575,7 +4037,29 @@ Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	if(angle < 180.0 && !IsInFront(victim, attacker, inflictor, angle))
 		return Plugin_Continue;
 	
+	float chance = cfg.GetFloat("chance", 1.0);
+	if(chance < 1.0 && GetURandomFloat() >= chance)
+		return Plugin_Continue;
+	
+	float reflect = cfg.GetFloat("reflect");
+	if(reflect > 0.0 && !Reflecting && IsPlayerAlive(attacker))
+	{
+		// Two players with this don't keep throwing it back
+		Reflecting = true;
+		SDKHooks_TakeDamage(attacker, victim, victim, damage * reflect, damagetype | DMG_PREVENT_PHYSICS_FORCE);
+		Reflecting = false;
+	}
+	
 	float through = cfg.GetFloat("damage");
+	float heal = cfg.GetFloat("heal");
+	if(heal > 0.0)
+	{
+		int health = GetClientHealth(victim) + RoundToCeil(damage * (1.0 - through) * heal);
+		BossData own = FF2R_GetBossData(victim);
+		int maximum = own ? own.MaxHealth * own.Lives : GetEntProp(victim, Prop_Data, "m_iMaxHealth");
+		SetEntityHealth(victim, health > maximum ? maximum : health);
+	}
+	
 	if(ShieldHealth[victim] > 0.0)
 	{
 		ShieldHealth[victim] -= damage * (1.0 - through);
@@ -3645,6 +4129,7 @@ void Rage_Ammo(int client, ConfigData cfg)
 {
 	static const char Types[][] = { "primary", "secondary", "metal" };
 	
+	bool add = cfg.GetBool("add", false);
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
@@ -3657,8 +4142,13 @@ void Rage_Ammo(int client, ConfigData cfg)
 			for(int type; type < sizeof(Types); type++)
 			{
 				int amount = cfg.GetInt(Types[type], -1);
-				if(amount >= 0)
-					SetEntProp(players[i], Prop_Data, "m_iAmmo", amount, _, type + 1);
+				if(amount < 0)
+					continue;
+				
+				if(add)
+					amount += GetEntProp(players[i], Prop_Data, "m_iAmmo", _, type + 1);
+				
+				SetEntProp(players[i], Prop_Data, "m_iAmmo", amount, _, type + 1);
 			}
 		}
 	}
@@ -4446,18 +4936,30 @@ void OnArenaStart(Event event, const char[] name, bool dontBroadcast)
 
 void StartSlots(int client, BossData boss)
 {
-	AbilityData cfg = boss.GetAbility("special_start");
-	if(!cfg.IsMyPlugin())
-		return;
-	
-	StartedLife[client] = BossLife[client];
-	
-	// Never at once, the other plugins may not know this boss yet
-	float delay = cfg.GetFloat("delay");
-	DataPack pack;
-	CreateDataTimer(delay > 0.1 ? delay : 0.1, Timer_StartSlots, pack, TIMER_FLAG_NO_MAPCHANGE);
-	pack.WriteCell(GetClientUserId(client));
-	pack.WriteCell(BossLife[client]);
+	StringMapSnapshot snap = boss.Snapshot();
+	int length = snap.Length;
+	for(int i; i < length; i++)
+	{
+		char key[64];
+		snap.GetKey(i, key, sizeof(key));
+		if(StrContains(key, "special_start", false))
+			continue;
+		
+		AbilityData cfg = boss.GetAbility(key);
+		if(!cfg.IsMyPlugin())
+			continue;
+		
+		StartedLife[client] = BossLife[client];
+		
+		// Never at once, the other plugins may not know this boss yet
+		float delay = cfg.GetFloat("delay");
+		DataPack pack;
+		CreateDataTimer(delay > 0.1 ? delay : 0.1, Timer_StartSlots, pack, TIMER_FLAG_NO_MAPCHANGE);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(BossLife[client]);
+		pack.WriteString(key);
+	}
+	delete snap;
 }
 
 Action Timer_StartSlots(Handle timer, DataPack pack)
@@ -4467,10 +4969,13 @@ Action Timer_StartSlots(Handle timer, DataPack pack)
 	if(!client || !IsPlayerAlive(client) || pack.ReadCell() != BossLife[client])
 		return Plugin_Continue;
 	
+	char key[64];
+	pack.ReadString(key, sizeof(key));
+	
 	BossData boss = FF2R_GetBossData(client);
 	if(boss)
 	{
-		AbilityData cfg = boss.GetAbility("special_start");
+		AbilityData cfg = boss.GetAbility(key);
 		if(cfg)
 			DoSlots(client, cfg, "low", "high");
 	}
@@ -5034,6 +5539,71 @@ Action Timer_Respawn(Handle timer, DataPack pack)
 	
 	FF2R_EmitBossSoundToAll("sound_respawn", by, _, client, _, SNDLEVEL_TRAFFIC);
 	return Plugin_Continue;
+}
+
+void Rage_Class(int client, TFClassType class, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration");
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			delete ClassTimer[target];
+			if(duration > 0.0)
+			{
+				if(ClassOld[target] == TFClass_Unknown)
+					ClassOld[target] = TF2_GetPlayerClass(target);
+				
+				ClassBy[target] = client;
+				ClassTimer[target] = CreateTimer(duration, Timer_UndoClass, target);
+			}
+			else
+			{
+				ClassOld[target] = TFClass_Unknown;
+			}
+			
+			TF2_SetPlayerClass(target, class, _, false);
+			if(FF2R_GetBossData(target))
+				FF2R_UpdateBossAttributes(target);
+			else if(SDKSetSpeed)
+				SDKCall(SDKSetSpeed, target);
+		}
+	}
+}
+
+Action Timer_UndoClass(Handle timer, int client)
+{
+	ClassTimer[client] = null;
+	UndoClass(client);
+	return Plugin_Continue;
+}
+
+void UndoClass(int client)
+{
+	delete ClassTimer[client];
+	if(ClassOld[client] == TFClass_Unknown)
+		return;
+	
+	TF2_SetPlayerClass(client, ClassOld[client], _, false);
+	ClassOld[client] = TFClass_Unknown;
+	if(FF2R_GetBossData(client))
+	{
+		FF2R_UpdateBossAttributes(client);
+	}
+	else if(IsPlayerAlive(client))
+	{
+		int health = GetClientHealth(client);
+		TF2Tools_RegeneratePlayer(client);
+		
+		int maximum = GetEntProp(client, Prop_Data, "m_iMaxHealth");
+		SetEntityHealth(client, health > maximum ? maximum : health);
+	}
 }
 
 void Rage_Model(int client, const char[] ability, ConfigData cfg)
@@ -5784,6 +6354,7 @@ void UndoChanges(int client)
 	UndoScale(client);
 	UndoGravity(client);
 	UndoDizzy(client);
+	UndoClass(client);
 }
 
 // For players who are leaving
@@ -5805,6 +6376,11 @@ void ForgetChanges(int client)
 	delete ScaleTimer[client];
 	delete GravityTimer[client];
 	delete OutlineTimer[client];
+	delete ClassTimer[client];
+	ClassOld[client] = TFClass_Unknown;
+	ClassBy[client] = 0;
+	Combo[client] = 0.0;
+	ComboUntil[client] = 0.0;
 }
 
 void Flap(int client)
@@ -6234,14 +6810,14 @@ void DropReviveMarker(int client)
 			continue;
 		
 		int limit = cfg.GetInt("limit");
-		if(limit > 0 && MarkersUsed[client] >= limit)
-			return;
+		if(limit > 0 && MarkersLeft[client] >= limit)
+			continue;
 		
+		MarkersLeft[client]++;
 		int entity = CreateEntityByName("entity_revive_marker");
 		if(entity == -1)
 			return;
 		
-		MarkersUsed[client]++;
 		
 		float pos[3], ang[3];
 		GetClientAbsOrigin(client, pos);
@@ -7486,8 +8062,17 @@ void Disguise(int client, ConfigData cfg)
 	int target = players[GetURandomInt() % count];
 	TFClassType class;
 	char buffer[16];
-	if(cfg.GetString("class", buffer, sizeof(buffer), "random") && !StrEqual(buffer, "random", false))
+	cfg.GetString("class", buffer, sizeof(buffer), "random");
+	if(StrEqual(buffer, "target", false))
+	{
+		target = GetTarget(client);
+		if(!target)
+			return;
+	}
+	else if(!StrEqual(buffer, "random", false))
+	{
 		class = TF2_GetClass(buffer);
+	}
 	
 	if(class == TFClass_Unknown)
 		class = TF2_GetPlayerClass(target);
@@ -8158,8 +8743,11 @@ bool PassedBy(const float from[3], const float to[3], const float feet[3], float
 
 void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 {
-	char model[PLATFORM_MAX_PATH];
-	if(!cfg.GetString("model", model, sizeof(model)) || !PrecacheModel(model))
+	char model[PLATFORM_MAX_PATH], particle[64];
+	cfg.GetString("model", model, sizeof(model));
+	cfg.GetString("particle", particle, sizeof(particle));
+	bool image = StrEqual(model, "player", false);
+	if(!image && (!model[0] || !PrecacheModel(model)))
 	{
 		LogError("[Boss] '%s' is missing 'model', or the file can't be used: '%s'", ability, model);
 		return;
@@ -8194,12 +8782,29 @@ void Rage_Prop(int client, const char[] ability, ConfigData cfg)
 			ang[2] = 0.0;
 			pos[2] += cfg.GetFloat("height");
 			
+			int skin = cfg.GetInt("skin");
+			float scale = cfg.GetFloat("scale", 1.0);
+			if(image)
+			{
+				GetEntPropString(target, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+				if(!model[0])
+					GetClientModel(target, model, sizeof(model));
+				
+				skin = GetClientTeam(target) - 2;
+				scale *= GetEntPropFloat(target, Prop_Send, "m_flModelScale");
+			}
+			
 			DispatchKeyValue(prop, "model", model);
 			DispatchKeyValue(prop, "solid", "0");
-			DispatchKeyValueFloat(prop, "modelscale", cfg.GetFloat("scale", 1.0));
+			DispatchKeyValueFloat(prop, "modelscale", scale);
 			DispatchSpawn(prop);
 			TeleportEntity(prop, pos, ang, NULL_VECTOR);
-			SetEntProp(prop, Prop_Send, "m_nSkin", cfg.GetInt("skin"));
+			SetEntProp(prop, Prop_Send, "m_nSkin", skin);
+			if(image)
+				SetEntProp(prop, Prop_Send, "m_nSequence", GetEntProp(target, Prop_Send, "m_nSequence"));
+			
+			if(particle[0])
+				FollowParticle(prop, particle);
 			
 			char animation[64];
 			if((!(GetEntityFlags(target) & FL_ONGROUND) && cfg.GetString("animation air", animation, sizeof(animation))) || cfg.GetString("animation", animation, sizeof(animation)))
