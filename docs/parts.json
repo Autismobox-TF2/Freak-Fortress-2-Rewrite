@@ -1293,7 +1293,7 @@
 			"name": "rage_next_hit",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "action",
-			"description": "The next enemy the boss hits becomes the target and activates slots, once",
+			"description": "The next hits of the boss activate slots. Whoever is hit becomes the target",
 			"settings": [
 				{
 					"name": "slot",
@@ -1304,8 +1304,20 @@
 				{
 					"name": "duration",
 					"example": "10.0",
-					"description": "Time to hit someone",
+					"description": "Time to hit someone, 0.0 for no limit",
 					"type": "number"
+				},
+				{
+					"name": "hits",
+					"example": "1",
+					"description": "How many hits",
+					"type": "number"
+				},
+				{
+					"name": "add",
+					"example": "false",
+					"description": "If they are added to the hits that are left from before",
+					"type": "boolean"
 				},
 				{
 					"name": "melee",
@@ -1340,6 +1352,12 @@
 					"example": "10",
 					"description": "Ability slot",
 					"type": "slot"
+				},
+				{
+					"name": "closest",
+					"example": "false",
+					"description": "If the closest enemy becomes the target first",
+					"type": "boolean"
 				},
 				{
 					"name": "scout",
@@ -9177,120 +9195,6 @@
 							"type": "text"
 						}
 					]
-				}
-			]
-		},
-		{
-			"name": "rage_target_class",
-			"plugin": "ff2r_special_abilities",
-			"kind": "action",
-			"description": "Activates other slots by the class of an enemy, who becomes the target",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot",
-					"type": "slot"
-				},
-				{
-					"name": "closest",
-					"example": "true",
-					"description": "If to pick the closest enemy. Otherwise the target the boss already has",
-					"type": "boolean"
-				},
-				{
-					"name": "scout",
-					"example": "",
-					"description": "Slot to activate when it is a Scout",
-					"type": "text"
-				},
-				{
-					"name": "soldier",
-					"example": "",
-					"description": "And so on for every class",
-					"type": "text"
-				},
-				{
-					"name": "pyro",
-					"example": "",
-					"description": "",
-					"type": "text"
-				},
-				{
-					"name": "demoman",
-					"example": "",
-					"description": "",
-					"type": "text"
-				},
-				{
-					"name": "heavy",
-					"example": "",
-					"description": "",
-					"type": "text"
-				},
-				{
-					"name": "engineer",
-					"example": "",
-					"description": "",
-					"type": "text"
-				},
-				{
-					"name": "medic",
-					"example": "",
-					"description": "",
-					"type": "text"
-				},
-				{
-					"name": "sniper",
-					"example": "",
-					"description": "",
-					"type": "text"
-				},
-				{
-					"name": "spy",
-					"example": "",
-					"description": "",
-					"type": "text"
-				}
-			]
-		},
-		{
-			"name": "rage_next_hit",
-			"plugin": "ff2r_special_abilities",
-			"kind": "action",
-			"description": "The next hits of the boss activate slots. Whoever is hit becomes the target",
-			"settings": [
-				{
-					"name": "slot",
-					"example": "0",
-					"description": "Ability slot",
-					"type": "slot"
-				},
-				{
-					"name": "hits",
-					"example": "1",
-					"description": "How many hits",
-					"type": "number"
-				},
-				{
-					"name": "add",
-					"example": "true",
-					"description": "If they are added to the hits that are left",
-					"type": "boolean"
-				},
-				{
-					"name": "low",
-					"example": "10",
-					"description": "Lowest slot to activate. If left blank, \"high\" is used",
-					"default": "\"high\"",
-					"type": "slot to activate"
-				},
-				{
-					"name": "high",
-					"example": "10",
-					"description": "Highest slot to activate. If left blank, \"low\" is used",
-					"default": "\"low\"",
-					"type": "slot to activate"
 				}
 			]
 		},

@@ -362,10 +362,12 @@
 		"plugin_name"	"ff2r_basic_abilities"
 	}
 	
-	"rage_next_hit"	// The next enemy the boss hits becomes the target and activates slots, once
+	"rage_next_hit"	// The next hits of the boss activate slots. Whoever is hit becomes the target
 	{
 		"slot"			"0"			// Ability slot
-		"duration"		"10.0"		// Time to hit someone
+		"duration"		"10.0"		// Time to hit someone, 0.0 for no limit
+		"hits"			"1"			// How many hits
+		"add"			"false"		// If they are added to the hits that are left from before
 		"melee"			"true"		// If only melee hits count
 		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
 		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
@@ -376,6 +378,7 @@
 	"rage_target_class"	// Activates another slot for each class of the target
 	{
 		"slot"			"10"		// Ability slot
+		"closest"		"false"		// If the closest enemy becomes the target first
 		"scout"			"11"		// Slot to activate when the target is a Scout. Nothing happens if left blank
 		"soldier"		"12"		// Same for a Soldier
 		"pyro"			"13"		// Same for a Pyro
@@ -1379,6 +1382,7 @@ float ButtonSince[MAXTF2PLAYERS][MAX_BUTTONS];	// When the boss began to hold it
 int ButtonsHeld[MAXTF2PLAYERS];
 float ButtonTextAt[MAXTF2PLAYERS];
 
+int NextHits[MAXTF2PLAYERS];
 float NextHitUntil[MAXTF2PLAYERS];	// 0.0 when the next hit does nothing special
 char NextHitAbility[MAXTF2PLAYERS][64];
 int BlockedSlot[MAXTF2PLAYERS];
@@ -1801,6 +1805,7 @@ public void FF2R_OnBossRemoved(int client)
 	HasSpecialSpeed[client] = false;
 	ReleaseHold(client);
 	
+	NextHits[client] = 0;
 	NextHitUntil[client] = 0.0;
 	BeamAt[client] = 0.0;
 	
@@ -1845,6 +1850,15 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	if(!StrContains(ability, "rage_target_class", false))
 	{
+		if(cfg.GetBool("closest", false))
+		{
+			int closest = GetClosestEnemy(client);
+			if(!closest)
+				return;
+			
+			SetTarget(client, closest);
+		}
+		
 		int target = GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid"));	// Also one that just died
 		if(target && IsClientInGame(target))
 		{
@@ -2010,7 +2024,10 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_next_hit", false))
 	{
 		strcopy(NextHitAbility[client], sizeof(NextHitAbility[]), ability);
-		NextHitUntil[client] = GetGameTime() + cfg.GetFloat("duration", 10.0);
+		float duration = cfg.GetFloat("duration", 10.0);
+		int hits = cfg.GetInt("hits", 1);
+		NextHits[client] = (NextHitUntil[client] > GetGameTime() && cfg.GetBool("add", false)) ? NextHits[client] + hits : hits;
+		NextHitUntil[client] = duration > 0.0 ? GetGameTime() + duration : NO_LIMIT;
 	}
 	else if(!StrContains(ability, "rage_block_weapon", false))
 	{
@@ -4751,7 +4768,9 @@ void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int
 	if(!(damagetype & DMG_CLUB) && cfg.GetBool("melee", true))
 		return;
 	
-	NextHitUntil[attacker] = 0.0;
+	if(--NextHits[attacker] < 1)
+		NextHitUntil[attacker] = 0.0;
+	
 	SetTarget(attacker, victim);
 	
 	// Not during the hit, because the slots can take the weapon that is hitting
@@ -4759,6 +4778,28 @@ void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int
 	pack.WriteCell(GetClientUserId(attacker));
 	pack.WriteCell(BossLife[attacker]);
 	RequestFrame(Frame_NextHit, pack);
+}
+
+int GetClosestEnemy(int client)
+{
+	int closest;
+	float pos[3], other[3], best;
+	GetClientAbsOrigin(client, pos);
+	int team = GetClientTeam(client);
+	for(int i = 1; i <= MaxClients; i++)
+	{
+		if(!IsClientInGame(i) || !IsPlayerAlive(i) || GetClientTeam(i) == team)
+			continue;
+		
+		GetClientAbsOrigin(i, other);
+		float distance = GetVectorDistance(pos, other, true);
+		if(!closest || distance < best)
+		{
+			closest = i;
+			best = distance;
+		}
+	}
+	return closest;
 }
 
 void Frame_NextHit(DataPack pack)

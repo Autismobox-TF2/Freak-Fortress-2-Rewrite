@@ -110,36 +110,6 @@
 	}
 	
 	
-	"rage_target_class"	// Activates other slots by the class of an enemy, who becomes the target
-	{
-		"slot"			"0"			// Ability slot
-		"closest"		"true"		// If to pick the closest enemy. Otherwise the target the boss already has
-		"scout"			""			// Slot to activate when it is a Scout
-		"soldier"		""			// And so on for every class
-		"pyro"			""
-		"demoman"		""
-		"heavy"			""
-		"engineer"		""
-		"medic"			""
-		"sniper"		""
-		"spy"			""
-		
-		"plugin_name"	"ff2r_special_abilities"
-	}
-	
-	
-	"rage_next_hit"	// The next hits of the boss activate slots. Whoever is hit becomes the target
-	{
-		"slot"			"0"			// Ability slot
-		"hits"			"1"			// How many hits
-		"add"			"true"		// If they are added to the hits that are left
-		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
-		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
-		
-		"plugin_name"	"ff2r_special_abilities"
-	}
-	
-	
 	"special_stabbed"	// Activates slots when a Spy stabs the boss in the back, who becomes the target
 	{
 		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
@@ -515,8 +485,6 @@ Handle SyncText;
 bool HasStabbed[MAXTF2PLAYERS];
 bool HasClassDamage[MAXTF2PLAYERS];
 
-int NextHits[MAXTF2PLAYERS];
-char NextHitAbility[MAXTF2PLAYERS][64];
 
 int ChoiceCount[MAXTF2PLAYERS];
 char ChoiceAbility[MAXTF2PLAYERS][MAX_CHOICES][64];
@@ -851,7 +819,6 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	HasLateKill[client] = cfg.GetAbility("special_late_kill").IsMyPlugin();
 	HasStabbed[client] = cfg.GetAbility("special_stabbed").IsMyPlugin();
 	HasClassDamage[client] = cfg.GetAbility("special_class_damage").IsMyPlugin();
-	NextHits[client] = 0;
 	
 	EndRope(client);
 	HasRope[client] = cfg.GetAbility("special_rope").IsMyPlugin();
@@ -902,7 +869,6 @@ public void FF2R_OnBossRemoved(int client)
 	HasLateKill[client] = false;
 	HasStabbed[client] = false;
 	HasClassDamage[client] = false;
-	NextHits[client] = 0;
 	ChoiceCount[client] = 0;
 	PierceUntil[client] = 0.0;
 	
@@ -951,16 +917,6 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_sky_dive", false))
 	{
 		StartDive(client, ability, cfg);
-	}
-	else if(!StrContains(ability, "rage_target_class", false))
-	{
-		Rage_TargetClass(client, cfg);
-	}
-	else if(!StrContains(ability, "rage_next_hit", false))
-	{
-		int hits = cfg.GetInt("hits", 1);
-		NextHits[client] = cfg.GetBool("add", true) ? NextHits[client] + hits : hits;
-		strcopy(NextHitAbility[client], sizeof(NextHitAbility[]), ability);
 	}
 	else if(!StrContains(ability, "rage_choice", false))
 	{
@@ -1267,16 +1223,6 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 		}
 	}
 	
-	if(NextHits[attacker] > 0 && IsPlayerAlive(victim) && IsPlayerAlive(attacker))
-	{
-		AbilityData cfg = GetSettings(attacker, NextHitAbility[attacker]);
-		NextHits[attacker] = cfg ? NextHits[attacker] - 1 : 0;
-		if(cfg)
-		{
-			SetTarget(attacker, victim);
-			DoSlots(attacker, cfg, "low", "high");
-		}
-	}
 	active = false;
 }
 
@@ -1841,44 +1787,6 @@ void OutlineEnemies(int client, bool show)
 /*
 	Classes, choices and the end of the round
 */
-
-void Rage_TargetClass(int client, ConfigData cfg)
-{
-	int target;
-	if(cfg.GetBool("closest", true))
-	{
-		float pos[3], other[3], best;
-		GetClientAbsOrigin(client, pos);
-		int team = GetClientTeam(client);
-		for(int i = 1; i <= MaxClients; i++)
-		{
-			if(!IsClientInGame(i) || !IsPlayerAlive(i) || GetClientTeam(i) == team)
-				continue;
-			
-			GetClientAbsOrigin(i, other);
-			float distance = GetVectorDistance(pos, other, true);
-			if(!target || distance < best)
-			{
-				target = i;
-				best = distance;
-			}
-		}
-		
-		if(target)
-			SetTarget(client, target);
-	}
-	else
-	{
-		target = GetTarget(client);
-	}
-	
-	if(!target)
-		return;
-	
-	int slot = cfg.GetInt(ClassNames[TF2_GetPlayerClass(target)], NO_SLOT);
-	if(slot != NO_SLOT)
-		FF2R_DoBossSlot(client, slot, slot);
-}
 
 float GetClassDamage(int client, int attacker, int inflictor, int weapon)
 {
