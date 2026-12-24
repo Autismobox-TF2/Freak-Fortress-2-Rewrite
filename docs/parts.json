@@ -6495,6 +6495,379 @@
 			]
 		},
 		{
+			"name": "rage_haywire",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Sentry Guns lose control: they turn around and fire rockets",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "3.0",
+					"description": "How long it lasts",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance from the boss. If left blank, there is no limit",
+					"type": "number"
+				},
+				{
+					"name": "aim",
+					"example": "0",
+					"description": "Where they aim (0=Random directions, 1=A random enemy of the boss, 2=Anyone)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Random directions"
+						},
+						{
+							"value": 1,
+							"text": "A random enemy of the boss"
+						},
+						{
+							"value": 2,
+							"text": "Anyone"
+						}
+					],
+					"type": "flags"
+				},
+				{
+					"name": "turn interval",
+					"example": "1.0",
+					"description": "Time between turns",
+					"type": "number"
+				},
+				{
+					"name": "rocket interval",
+					"example": "0.5",
+					"description": "Time between rockets",
+					"type": "number"
+				},
+				{
+					"name": "rocket damage",
+					"example": "100.0",
+					"description": "Damage of the rockets",
+					"type": "number"
+				},
+				{
+					"name": "traitor",
+					"example": "false",
+					"description": "If the rockets count as the boss's and hurt the Engineer's team. If false, they hurt the boss and the Engineer",
+					"type": "boolean"
+				},
+				{
+					"name": "sentry particle",
+					"example": "",
+					"description": "Particle effect on the Sentry Guns",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_sentry_hijack",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "action",
+			"description": "Takes over Sentry Guns, which fight for the boss for a while",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "distance",
+					"example": "740.0",
+					"description": "Max distance from the boss. If left blank, there is no limit",
+					"type": "number"
+				},
+				{
+					"name": "delay",
+					"example": "4.0",
+					"description": "Time before they change sides. They are off and can't be hurt meanwhile",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "15.0",
+					"description": "How long the boss has them. 0 for the rest of the round",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_water_weakness",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "passive",
+			"description": "Water hurts the boss",
+			"settings": [
+				{
+					"name": "damage",
+					"example": "50.0",
+					"description": "Damage each time",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between damage",
+					"type": "number"
+				},
+				{
+					"name": "overlay",
+					"example": "",
+					"description": "Picture on the boss's screen while in water, such as \"effects/tvscreen_noise002a\"",
+					"type": "text"
+				},
+				{
+					"name": "sound interval",
+					"example": "15.0",
+					"description": "Time between sounds",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_water_weakness",
+					"example": [
+						{
+							"name": "items/powerup_pickup_reduced_damage.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "special_water_arena",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "passive",
+			"description": "The whole map is under water, and everyone swims",
+			"settings": [
+				{
+					"name": "overlay",
+					"example": "effects/water_warp",
+					"description": "Picture over everyone's screen",
+					"type": "text"
+				},
+				{
+					"name": "sound",
+					"example": "",
+					"description": "Sound loop for the boss's team, who don't hear the game's own",
+					"type": "text"
+				},
+				{
+					"name": "sound interval",
+					"example": "4.75",
+					"description": "Time between the loops",
+					"type": "number"
+				},
+				{
+					"name": "pyro secondary",
+					"example": "1.75",
+					"description": "Damage of Pyros with their secondary weapon, multiplies it. Fire doesn't work in water",
+					"type": "number"
+				},
+				{
+					"name": "pyro melee",
+					"example": "1.5",
+					"description": "Damage of Pyros with their melee weapon, multiplies it",
+					"type": "number"
+				},
+				{
+					"name": "minicrits",
+					"example": "true",
+					"description": "If the rocket launchers of Soldiers do mini-crits",
+					"type": "boolean"
+				},
+				{
+					"name": "no minicrits",
+					"example": "237 ; 441",
+					"description": "Item definition indexes of launchers that don't",
+					"type": "text"
+				},
+				{
+					"name": "replace",
+					"example": "true",
+					"description": "If flare guns, jet packs and bows, which don't work in water, become shotguns and sniper rifles",
+					"type": "boolean"
+				},
+				{
+					"name": "sandvich",
+					"example": "300",
+					"description": "Health from a Sandvich",
+					"type": "number"
+				},
+				{
+					"name": "chocolate",
+					"example": "100",
+					"description": "Health from a Dalokohs Bar, up to 50 more than the full health",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_jar",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "passive",
+			"description": "Activates slots when a jar that the boss throws hits players, who become the target one by one. Give the boss a \"tf_weapon_jar\"",
+			"settings": [
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate for every enemy it hits. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate for every enemy it hits. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "ally_low",
+					"example": "",
+					"description": "Lowest slot to activate for every ally it hits, and the boss. If left blank, \"ally_high\" is used",
+					"default": "\"ally_high\"",
+					"type": "text"
+				},
+				{
+					"name": "ally_high",
+					"example": "",
+					"description": "Highest slot to activate for every ally it hits, and the boss. If left blank, \"ally_low\" is used",
+					"default": "\"ally_low\"",
+					"type": "text"
+				},
+				{
+					"name": "radius",
+					"example": "200.0",
+					"description": "How far it splashes",
+					"type": "number"
+				},
+				{
+					"name": "usual",
+					"example": "false",
+					"description": "If enemies also get the usual effect of the jar",
+					"type": "boolean"
+				},
+				{
+					"name": "model",
+					"example": "",
+					"description": "Model of the jar in the air. If left blank, the usual one",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "special_rolling",
+			"plugin": "ff2r_extra_abilities",
+			"kind": "passive",
+			"description": "Rolls forward all the time, such as a minion that is a rock. A and D or the mouse turn it, and it hurts who it rolls over",
+			"settings": [
+				{
+					"name": "minimum speed",
+					"example": "440.0",
+					"description": "Slowest speed on the ground, half of it in midair. Everyone gets a random one",
+					"type": "number"
+				},
+				{
+					"name": "maximum speed",
+					"example": "600.0",
+					"description": "Fastest speed on the ground",
+					"type": "number"
+				},
+				{
+					"name": "turn",
+					"example": "120.0",
+					"description": "Degrees it can turn every second",
+					"type": "number"
+				},
+				{
+					"name": "damage",
+					"example": "40.0",
+					"description": "Damage to enemies",
+					"type": "number"
+				},
+				{
+					"name": "push",
+					"example": "3.0",
+					"description": "How hard it throws enemies away, multiplies its speed",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "12.0",
+					"description": "Time before it can hurt the same enemy again",
+					"type": "number"
+				},
+				{
+					"name": "reach",
+					"example": "70.0",
+					"description": "How close to the middle it hurts enemies",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "103.0",
+					"description": "How high it reaches",
+					"type": "number"
+				},
+				{
+					"name": "buildings",
+					"example": "true",
+					"description": "If it destroys buildings",
+					"type": "boolean"
+				},
+				{
+					"name": "max damage",
+					"example": "50.0",
+					"description": "The most damage it takes from one hit. 0 for no limit",
+					"type": "number"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect on enemies it hits",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_rolling_hit",
+					"example": [
+						{
+							"name": "weapons/fist_hit_world1.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_rolling_land",
+					"example": [
+						{
+							"name": "player/taunt_launcher_hit.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
 			"name": "rage_random_slot",
 			"plugin": "ff2r_gray_abilities",
 			"kind": "action",
