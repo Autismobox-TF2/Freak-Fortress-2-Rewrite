@@ -4,6 +4,8 @@ Freak Fortress 2 Rewrite (FF2R) can load boss configs and ability plugins ("subp
 
 How this was checked: by reading this repository at `f60b75d` against [Batfoxkid/FreakFortressBat](https://github.com/Batfoxkid/FreakFortressBat) `4090e7e` ("Bat"), [50DKP/FF2-Official](https://github.com/50DKP/FF2-Official) `131a2d5` ("50DKP") and [Steell/Freak-Fortress-2](https://github.com/Steell/Freak-Fortress-2) `9623ab6` ("Steell"). Nothing here has been confirmed on a live server yet.
 
+**This covers only old plugins that have not been ported.** A finished port is written for FF2R's own API, `ff2r.inc`, and needs neither this layer nor the old include files.
+
 ## Where the code is
 
 | File (under `addons/sourcemod/scripting/freak_fortress_2/core/`) | Role |
@@ -57,7 +59,7 @@ A config without `"fversion" "2"` is treated as a v1 boss. The server's `ff2_bos
 
 Plugins in `plugins/freaks` (the `ff2_plugin_subplugins` cvar) load when the first boss is created. The loader then renames the files to `.ff2`, and also accepts files that already have that extension.
 
-Old plugins must be compiled with the old include files, which this repository does not ship. Use the ones from FreakFortressBat (GPL-3.0). `freak_fortress_2_subplugin.inc` provides `OnPluginStart2` and `FF2_OnAbility2`.
+Compiling an unported plugin from source, for example to see how the original behaves, needs the old include files. This repository does not ship them. Use the ones from FreakFortressBat (GPL-3.0). An already compiled `.smx` does not need them. `freak_fortress_2_subplugin.inc` provides `OnPluginStart2` and `FF2_OnAbility2`.
 
 ### Natives that differ from Bat
 
