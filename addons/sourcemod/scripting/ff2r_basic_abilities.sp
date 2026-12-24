@@ -379,6 +379,7 @@
 	"rage_target_class"	// Activates another slot for each class of the target
 	{
 		"slot"			"10"		// Ability slot
+		"closest"		"false"		// If the closest enemy becomes the target first
 		"scout"			"11"		// Slot to activate when the target is a Scout. Nothing happens if left blank
 		"soldier"		"12"		// Same for a Soldier
 		"pyro"			"13"		// Same for a Pyro
@@ -2004,6 +2005,15 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
 	if(!StrContains(ability, "rage_target_class", false))
 	{
+		if(cfg.GetBool("closest", false))
+		{
+			int closest = GetClosestEnemy(client);
+			if(!closest)
+				return;
+			
+			SetTarget(client, closest);
+		}
+		
 		int target = GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid"));	// Also one that just died
 		if(target && IsClientInGame(target))
 		{
@@ -5230,6 +5240,28 @@ void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int
 	pack.WriteCell(GetClientUserId(attacker));
 	pack.WriteCell(BossLife[attacker]);
 	RequestFrame(Frame_NextHit, pack);
+}
+
+int GetClosestEnemy(int client)
+{
+	int closest;
+	float pos[3], other[3], best;
+	GetClientAbsOrigin(client, pos);
+	int team = GetClientTeam(client);
+	for(int i = 1; i <= MaxClients; i++)
+	{
+		if(!IsClientInGame(i) || !IsPlayerAlive(i) || GetClientTeam(i) == team)
+			continue;
+		
+		GetClientAbsOrigin(i, other);
+		float distance = GetVectorDistance(pos, other, true);
+		if(!closest || distance < best)
+		{
+			closest = i;
+			best = distance;
+		}
+	}
+	return closest;
 }
 
 void Frame_NextHit(DataPack pack)
