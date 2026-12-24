@@ -663,11 +663,12 @@ AbilityData GetRerolls(int client)
 void ShowDice(int client, ConfigData cfg, ConfigData rerolls)
 {
 	char text[256], buffer[128];
-	SetGlobalTransTarget(client);
 	GetLanguageInfo(GetClientLanguage(client), buffer, sizeof(buffer));
 	Format(buffer, sizeof(buffer), "text_%s", buffer);
 	if(!rerolls.GetString(buffer, text, sizeof(text)))
 		rerolls.GetString("text", text, sizeof(text), "{result}. Press RELOAD to roll again ({left} left)");
+	
+	ReplaceString(text, sizeof(text), "\\n", "\n");
 	
 	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
 	if(!GetListPart(cfg, "names", DiceSlot[client] - low, buffer, sizeof(buffer)))
