@@ -5,11 +5,11 @@ This repository is a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github
 ## What belongs here
 
 - Fixes to the core plugin and the bundled ability plugins
-- Features that more than one boss can use, including ones old FF2 versions had
+- Reusable ability parts and other features that bosses can share, including ones old FF2 versions had
 - Bug fixes to the compatibility layer, but not additions to it
 - Documentation of the above
 
-A new boss, or an ability only one boss uses, does not belong here.
+A new boss does not belong here. Neither does an ability that does several things for one boss: split it into parts first.
 
 ## Making a change
 
@@ -20,11 +20,24 @@ A new boss, or an ability only one boss uses, does not belong here.
 5. Compile, then test on a server.
 6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
 
+## Titles
+
+Start every issue and pull request title with one tag in brackets, for example `[Porting] Rewrite Demopan`:
+
+| Tag | Use it for |
+| --- | --- |
+| `[Fix]` | Something broken that now works |
+| `[Feature]` | New functionality or a reusable ability part |
+| `[Porting]` | Rewriting an old boss or plugin for FF2R |
+| `[Compatibility]` | The compatibility layer, or keeping up with game and SourceMod updates |
+| `[Docs]` | Documentation only |
+| `[Extras]` | Anything else, such as tools and workflows |
+
 ## Working with agents
 
 Agents are welcome, under these rules. They apply to everyone.
 
-- **Label it.** Anything an agent writes on GitHub, such as a pull request, issue or comment, starts with 🤖 and says an agent wrote it. Pull request and issue titles start with 🤖 too.
+- **Label it.** Anything an agent writes on GitHub, such as a pull request, issue or comment, starts its text with 🤖 and says an agent wrote it. Do not put the emoji in the title.
 - **A human reviews everything.** Nothing an agent wrote is merged until a person has read it and understands it. Say "Reviewed by" only when that has happened, and name the person.
 - **People talk to people.** Do not use a bot to answer someone, argue a review or hold a discussion for you. An agent may give you facts or a draft. The reply is yours to write.
 - **You are responsible** for what your agent submits.

@@ -8,6 +8,14 @@ Rules for this list:
 - Design each feature as an FF2R option or ability that any boss can use. It does not have to copy the old name or format.
 - Remove an item in the pull request that finishes it, and document the feature in the same pull request.
 
+## Reusable ability parts
+
+Abilities are split into small parts that any boss can combine, as described in the boss repository's best practices.
+
+- [ ] List the parts FF2R's bundled abilities already offer, and which of them do several jobs at once
+- [ ] Agree on shared argument names, such as `duration`, `distance` and `delay`, and on one way to describe targets
+- [ ] When a port needs a one-off ability, add its missing parts here with the boss's name
+
 ## Features to add to FF2R
 
 Old boss options with no FF2R equivalent found by the same key name. Before starting one, check whether FF2R already does it another way. The order is a guess. Re-order it once the boss list shows which ones are used.
