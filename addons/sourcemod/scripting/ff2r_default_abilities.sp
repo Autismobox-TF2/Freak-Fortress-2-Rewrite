@@ -115,7 +115,7 @@
 		"slot"			"0"								// Ability slot
 		"classname"		"tf_weapon_compound_bow"		// Weapon classname
 		"attributes"	"2 ; 3.0 ; 6 ; 0.5 ; 37 ; 0.0"	// Weapon attributes (Values can be formulas)
-		"weapon slot"	"0"								// Weapon slot (Auto detects if removed)
+		"weapon slot"	"0"								// Weapon slot (Auto detects if removed, -2=Replaces every weapon)
 		"index"			"1005"							// Weapon index
 		"level"			"101"							// Weapon level
 		"quality"		"5"								// Weapon quality
@@ -2405,6 +2405,14 @@ void Rage_NewWeapon(int client, ConfigData cfg, const char[] ability)
 	{
 		if(slot >= 0 && slot < 6)
 			TF2Tools_RemoveWeaponSlot(client, slot);
+		
+		if(slot == -2)
+		{
+			for(int i; i < 6; i++)
+			{
+				TF2Tools_RemoveWeaponSlot(client, i);
+			}
+		}
 	}
 	
 	int entity = TF2Items_CreateFromCfg(client, classname, cfg, _, Formula_EnemyPlayers);

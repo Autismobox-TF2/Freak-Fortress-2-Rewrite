@@ -639,6 +639,48 @@
 			]
 		},
 		{
+			"name": "special_immune",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Conditions that never stay on the boss",
+			"settings": [
+				{
+					"name": "conditions",
+					"example": "22 ; 25",
+					"description": "15=Stun, 22=Fire, 24=Jarate, 25=Bleeding, 27=Mad Milk",
+					"options": [
+						{
+							"value": 15,
+							"text": "Stun"
+						},
+						{
+							"value": 22,
+							"text": "Fire"
+						},
+						{
+							"value": 24,
+							"text": "Jarate"
+						},
+						{
+							"value": 25,
+							"text": "Bleeding"
+						},
+						{
+							"value": 27,
+							"text": "Mad Milk"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "outline",
+					"example": "true",
+					"description": "If players can see the boss's outline. If false, it's always off",
+					"type": "boolean"
+				}
+			]
+		},
+		{
 			"name": "special_flap",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "passive",
@@ -3037,8 +3079,14 @@
 				{
 					"name": "weapon slot",
 					"example": "0",
-					"description": "Weapon slot (Auto detects if removed)",
-					"type": "number"
+					"description": "Weapon slot (Auto detects if removed, -2=Replaces every weapon)",
+					"options": [
+						{
+							"value": -2,
+							"text": "Replaces every weapon"
+						}
+					],
+					"type": "choice"
 				},
 				{
 					"name": "index",

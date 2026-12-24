@@ -191,6 +191,15 @@
 	}
 	
 	
+	"special_immune"	// Conditions that never stay on the boss
+	{
+		"conditions"	"22 ; 25"	// 15=Stun, 22=Fire, 24=Jarate, 25=Bleeding, 27=Mad Milk
+		"outline"		"true"		// If players can see the boss's outline. If false, it's always off
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
 	"special_flap"	// Hold jump in midair to fly up, for rage
 	{
 		"upward"		"750.0"		// Upward speed of a flap
@@ -663,6 +672,8 @@ float ConditionsAt[MAXTF2PLAYERS];	// When they were last checked
 float ConditionsReadyAt[MAXTF2PLAYERS];
 bool ConditionsHeld[MAXTF2PLAYERS];	// If the button was down at the last check
 
+bool HasImmune[MAXTF2PLAYERS];
+bool HidesOutline[MAXTF2PLAYERS];
 bool HasFlap[MAXTF2PLAYERS];
 float FlapAt[MAXTF2PLAYERS];
 
@@ -863,6 +874,9 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	if(setup)
 		PlayersLeftDone[client] = false;
 	
+	HasImmune[client] = cfg.GetAbility("special_immune").IsMyPlugin();
+	HidesOutline[client] = HasImmune[client] && !cfg.GetAbility("special_immune").GetBool("outline", true);
+	
 	FindButtons(client, cfg);
 	
 	HasFlap[client] = cfg.GetAbility("special_flap").IsMyPlugin();
@@ -912,6 +926,8 @@ public void FF2R_OnBossRemoved(int client)
 	HasHudText[client] = false;
 	HasGlide[client] = false;
 	HasFlap[client] = false;
+	HasImmune[client] = false;
+	HidesOutline[client] = false;
 	HasSpecialSpeed[client] = false;
 	ReleaseHold(client);
 	
@@ -1084,6 +1100,42 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 }
 
+public void TF2_OnConditionAdded(int client, TFCond condition)
+{
+	if(!HasImmune[client])
+		return;
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return;
+	
+	char list[128], buffers[32][8];
+	boss.GetAbility("special_immune").GetString("conditions", list, sizeof(list));
+	int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < count; i++)
+	{
+		if(view_as<TFCond>(StringToInt(buffers[i])) != condition)
+			continue;
+		
+		// The game is still giving the condition now
+		DataPack pack = new DataPack();
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(condition);
+		RequestFrame(Frame_RemoveCondition, pack);
+		return;
+	}
+}
+
+void Frame_RemoveCondition(DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(client && IsPlayerAlive(client))
+		TF2_RemoveCondition(client, pack.ReadCell());
+	
+	delete pack;
+}
+
 public Action OnPlayerRunCmd(int client, int &buttons)
 {
 	if(AttackUntil[client] && AttackAlone(client, buttons))
@@ -1096,6 +1148,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	if(HasConditions[client])
 		HoldConditions(client, buttons);
+	
+	if(HidesOutline[client] && GetEntProp(client, Prop_Send, "m_bGlowEnabled"))
+		SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
 	
 	if(ButtonCount[client])
 		CheckButtons(client, buttons);
