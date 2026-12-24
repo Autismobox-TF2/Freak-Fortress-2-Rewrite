@@ -3175,6 +3175,12 @@
 					"type": "number"
 				},
 				{
+					"name": "limit",
+					"example": "0",
+					"description": "How often a player can leave one, 0 for no limit",
+					"type": "number"
+				},
+				{
 					"name": "enemies",
 					"example": "true",
 					"description": "If enemies leave one",

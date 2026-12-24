@@ -864,6 +864,7 @@
 	"special_revive_markers"	// Enemies leave a marker when they die, which a Medic can heal to bring them back
 	{
 		"duration"		"30.0"		// How long a marker stays, 0 to keep it
+		"limit"			"0"			// How often a player can leave one, 0 for no limit
 		"enemies"		"true"		// If enemies leave one
 		"allies"		"false"		// If the boss's minions leave one
 		
@@ -1419,6 +1420,7 @@ float FlapAt[MAXTF2PLAYERS];
 int DizzyBy[MAXTF2PLAYERS];
 int DizzyLife[MAXTF2PLAYERS];	// Counts up, so an old timer stops when a new one starts
 int LivesUsed[MAXTF2PLAYERS];
+int MarkersUsed[MAXTF2PLAYERS];
 int LivesDelays[MAXTF2PLAYERS];	// How often "rage_lives" was used
 
 char TouchAbility[MAXTF2PLAYERS][64];
@@ -1769,6 +1771,7 @@ public void OnClientDisconnect(int client)
 	ShieldUntil[client] = 0.0;
 	MoveState[client] = Move_None;
 	AttackUntil[client] = 0.0;
+	MarkersUsed[client] = 0;
 	LivesUsed[client] = 0;
 	ScrambleUntil[client] = 0.0;
 	NoclipUntil[client] = 0.0;
@@ -2380,6 +2383,7 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
 	for(int client = 1; client <= MaxClients; client++)
 	{
+		MarkersUsed[client] = 0;
 		LivesUsed[client] = 0;
 		PlayersLeftDone[client] = false;
 	}
@@ -5877,9 +5881,15 @@ void DropReviveMarker(int client)
 		if(!cfg.IsMyPlugin() || !(GetClientTeam(target) == team ? cfg.GetBool("allies", false) : cfg.GetBool("enemies", true)))
 			continue;
 		
+		int limit = cfg.GetInt("limit");
+		if(limit > 0 && MarkersUsed[client] >= limit)
+			return;
+		
 		int entity = CreateEntityByName("entity_revive_marker");
 		if(entity == -1)
 			return;
+		
+		MarkersUsed[client]++;
 		
 		float pos[3], ang[3];
 		GetClientAbsOrigin(client, pos);
