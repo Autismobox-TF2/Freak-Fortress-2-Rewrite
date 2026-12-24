@@ -144,6 +144,8 @@
 		"button"		"13"		// Button (11=M2, 13=Reload, 25=M3)
 		"cost"			"20.0"		// Rage used up
 		"cooldown"		"10.0"		// Time before the button can be used again
+		"charges"		"0"			// How many uses can be saved up, 0 if there is no such limit. "cooldown" is then the time between two uses
+		"recharge"		"5.0"		// With "charges": how long it takes to get one back
 		"hold"			"0.0"		// How long to hold the button. It activates when the boss lets go after that
 		"repeat"		"false"		// If it keeps activating while the button is held down, as often as "cooldown" allows
 		"look"			"0.0"		// With "hold": how far the boss has to look up when letting go, in degrees. 45 is like a Super Jump
@@ -178,6 +180,7 @@
 		"duration"		"1.0"		// Longest time it goes on
 		"up"			"45.0"		// Steepest angle upward (0-90)
 		"down"			"45.0"		// Steepest angle downward (0-90)
+		"upward"		""			// If filled, the dash is level and has this upward speed, wherever the boss looks
 		"steer"			"false"		// If the boss can change direction during the dash
 		"land"			"true"		// If it ends when the boss lands on the ground or in water
 		"conditions"	"28 ; 83"	// Conditions during the dash
@@ -1081,6 +1084,7 @@ int ButtonCount[MAXTF2PLAYERS];
 char ButtonAbility[MAXTF2PLAYERS][MAX_BUTTONS][64];
 float ButtonReadyAt[MAXTF2PLAYERS][MAX_BUTTONS];
 int ButtonUses[MAXTF2PLAYERS][MAX_BUTTONS];
+float ButtonFullAt[MAXTF2PLAYERS][MAX_BUTTONS];	// When all charges are back
 float ButtonSince[MAXTF2PLAYERS][MAX_BUTTONS];	// When the boss began to hold it, 0.0 when not holding
 int ButtonsHeld[MAXTF2PLAYERS];
 float ButtonTextAt[MAXTF2PLAYERS];
@@ -3501,6 +3505,7 @@ void FindButtons(int client, BossData cfg)
 	{
 		ButtonReadyAt[client][i] = 0.0;
 		ButtonUses[client][i] = 0;
+		ButtonFullAt[client][i] = 0.0;
 		ButtonSince[client][i] = 0.0;
 	}
 }
@@ -3553,6 +3558,13 @@ void CheckButtons(int client, int buttons)
 			boss.SetFloat("charge0", boss.GetFloat("charge0") - cfg.GetFloat("cost"));
 			ButtonReadyAt[client][i] = GetGameTime() + cfg.GetFloat("cooldown");
 			ButtonTextAt[client] = 0.0;
+			if(cfg.GetInt("charges") > 0)
+			{
+				float full = ButtonFullAt[client][i];
+				float time = GetGameTime();
+				ButtonFullAt[client][i] = (full > time ? full : time) + cfg.GetFloat("recharge", 5.0);
+			}
+			
 			if(cfg.GetBool("limited", false))
 				ButtonUses[client][i]--;
 			
@@ -3575,6 +3587,9 @@ bool ButtonReady(int client, BossData boss, ConfigData cfg, int index)
 	if(GetGameTime() < ButtonReadyAt[client][index] || boss.GetFloat("charge0") < cfg.GetFloat("cost") || MoveState[client])
 		return false;
 	
+	if(cfg.GetInt("charges") > 0 && ButtonCharges(client, cfg, index) < 1)
+		return false;
+	
 	if(ButtonUses[client][index] < 1 && cfg.GetBool("limited", false))
 		return false;
 	
@@ -3586,6 +3601,17 @@ bool ButtonReady(int client, BossData boss, ConfigData cfg, int index)
 		return cfg.GetBool("water");
 	
 	return cfg.GetBool((flags & FL_ONGROUND) ? "ground" : "air", true);
+}
+
+int ButtonCharges(int client, ConfigData cfg, int index)
+{
+	int charges = cfg.GetInt("charges");
+	float left = ButtonFullAt[client][index] - GetGameTime();
+	if(left <= 0.0)
+		return charges;
+	
+	float recharge = cfg.GetFloat("recharge", 5.0);
+	return recharge > 0.0 ? charges - RoundToCeil(left / recharge - 0.001) : charges;
 }
 
 // Two texts at the same place, one for each color. A line is empty in one of them
@@ -3618,6 +3644,10 @@ void DrawButtonTexts(int client, BossData boss)
 			if(text[0])
 				Format(text, sizeof(text), "%s (%dx)", text, ButtonUses[client][i]);
 		}
+		
+		int charges = cfg.GetInt("charges");
+		if(text[0] && charges > 0)
+			Format(text, sizeof(text), "%s [%d / %d]", text, ButtonCharges(client, cfg, i), charges);
 		
 		if(text[0])
 			any = true;
@@ -3699,6 +3729,12 @@ void EndMove(int client, bool land = false)
 void LungeAngles(int client, ConfigData cfg, float ang[3])
 {
 	GetClientEyeAngles(client, ang);
+	if(cfg.GetFloat("upward"))
+	{
+		ang[0] = 0.0;
+		return;
+	}
+	
 	float limit = cfg.GetFloat("up", 45.0);
 	if(ang[0] < -limit)
 		ang[0] = -limit;
@@ -3719,7 +3755,9 @@ void Rage_Lunge(int client, const char[] ability, ConfigData cfg)
 	float vel[3];
 	GetAngleVectors(ang, vel, NULL_VECTOR, NULL_VECTOR);
 	ScaleVector(vel, cfg.GetFloat("speed", 1100.0));
-	if(!(GetEntityFlags(client) & FL_ONGROUND) && !GetEntProp(client, Prop_Send, "m_nWaterLevel"))
+	if(cfg.GetFloat("upward"))
+		vel[2] = cfg.GetFloat("upward");
+	else if(!(GetEntityFlags(client) & FL_ONGROUND) && !GetEntProp(client, Prop_Send, "m_nWaterLevel"))
 	{
 		vel[2] += 50.0;
 	}

@@ -466,6 +466,18 @@
 					"type": "number"
 				},
 				{
+					"name": "charges",
+					"example": "0",
+					"description": "How many uses can be saved up, 0 if there is no such limit. \"cooldown\" is then the time between two uses",
+					"type": "number"
+				},
+				{
+					"name": "recharge",
+					"example": "5.0",
+					"description": "With \"charges\": how long it takes to get one back",
+					"type": "number"
+				},
+				{
 					"name": "hold",
 					"example": "0.0",
 					"description": "How long to hold the button. It activates when the boss lets go after that",
@@ -602,6 +614,12 @@
 					"example": "45.0",
 					"description": "Steepest angle downward (0-90)",
 					"type": "number"
+				},
+				{
+					"name": "upward",
+					"example": "",
+					"description": "If filled, the dash is level and has this upward speed, wherever the boss looks",
+					"type": "text"
 				},
 				{
 					"name": "steer",
