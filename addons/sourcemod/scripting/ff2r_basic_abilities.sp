@@ -646,6 +646,7 @@ Handle SyncHud;
 Handle SyncButtons;
 Handle SyncButtonsRed;
 
+int StartedLife[MAXTF2PLAYERS] = {-1, ...};	// The BossLife that "special_start" was used in
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 int TargetOf[MAXTF2PLAYERS];	// Userid of the boss's target
 Handle HoldTimer[MAXTF2PLAYERS];
@@ -682,7 +683,8 @@ float ConditionsAt[MAXTF2PLAYERS];	// When they were last checked
 float ConditionsReadyAt[MAXTF2PLAYERS];
 bool ConditionsHeld[MAXTF2PLAYERS];	// If the button was down at the last check
 
-bool HasImmune[MAXTF2PLAYERS];
+int ImmuneCount[MAXTF2PLAYERS];
+TFCond Immune[MAXTF2PLAYERS][16];
 bool HidesOutline[MAXTF2PLAYERS];
 bool HasFlap[MAXTF2PLAYERS];
 float FlapAt[MAXTF2PLAYERS];
@@ -886,11 +888,10 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 		PlayersLeftDone[client] = false;
 	
 	RoundState state = GameRules_GetRoundState();
-	if(setup && (state == RoundState_RoundRunning || state == RoundState_Stalemate))
+	if(!setup && StartedLife[client] != BossLife[client] && (state == RoundState_RoundRunning || state == RoundState_Stalemate))
 		StartSlots(client, cfg);
 	
-	HasImmune[client] = cfg.GetAbility("special_immune").IsMyPlugin();
-	HidesOutline[client] = HasImmune[client] && !cfg.GetAbility("special_immune").GetBool("outline", true);
+	FindImmune(client, cfg.GetAbility("special_immune"));
 	
 	FindButtons(client, cfg);
 	
@@ -941,7 +942,7 @@ public void FF2R_OnBossRemoved(int client)
 	HasHudText[client] = false;
 	HasGlide[client] = false;
 	HasFlap[client] = false;
-	HasImmune[client] = false;
+	ImmuneCount[client] = 0;
 	HidesOutline[client] = false;
 	HasSpecialSpeed[client] = false;
 	ReleaseHold(client);
@@ -1115,42 +1116,6 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 }
 
-public void TF2_OnConditionAdded(int client, TFCond condition)
-{
-	if(!HasImmune[client])
-		return;
-	
-	BossData boss = FF2R_GetBossData(client);
-	if(!boss)
-		return;
-	
-	char list[128], buffers[32][8];
-	boss.GetAbility("special_immune").GetString("conditions", list, sizeof(list));
-	int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
-	for(int i; i < count; i++)
-	{
-		if(view_as<TFCond>(StringToInt(buffers[i])) != condition)
-			continue;
-		
-		// The game is still giving the condition now
-		DataPack pack = new DataPack();
-		pack.WriteCell(GetClientUserId(client));
-		pack.WriteCell(condition);
-		RequestFrame(Frame_RemoveCondition, pack);
-		return;
-	}
-}
-
-void Frame_RemoveCondition(DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	if(client && IsPlayerAlive(client))
-		TF2_RemoveCondition(client, pack.ReadCell());
-	
-	delete pack;
-}
-
 public Action OnPlayerRunCmd(int client, int &buttons)
 {
 	if(AttackUntil[client] && AttackAlone(client, buttons))
@@ -1163,6 +1128,12 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	if(HasConditions[client])
 		HoldConditions(client, buttons);
+	
+	for(int i; i < ImmuneCount[client]; i++)
+	{
+		if(TF2_IsPlayerInCondition(client, Immune[client][i]))
+			TF2Tools_RemoveCondition(client, Immune[client][i]);
+	}
 	
 	if(HidesOutline[client] && GetEntProp(client, Prop_Send, "m_bGlowEnabled"))
 		SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
@@ -2578,6 +2549,8 @@ void StartSlots(int client, BossData boss)
 	if(!cfg.IsMyPlugin())
 		return;
 	
+	StartedLife[client] = BossLife[client];
+	
 	// Never at once, the other plugins may not know this boss yet
 	float delay = cfg.GetFloat("delay");
 	DataPack pack;
@@ -2601,6 +2574,26 @@ Action Timer_StartSlots(Handle timer, DataPack pack)
 			DoSlots(client, cfg, "low", "high");
 	}
 	return Plugin_Continue;
+}
+
+void FindImmune(int client, AbilityData cfg)
+{
+	ImmuneCount[client] = 0;
+	HidesOutline[client] = false;
+	if(!cfg.IsMyPlugin())
+		return;
+	
+	HidesOutline[client] = !cfg.GetBool("outline", true);
+	
+	char list[128], buffers[sizeof(Immune[])][8];
+	cfg.GetString("conditions", list, sizeof(list));
+	int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < count; i++)
+	{
+		int condition = StringToInt(buffers[i]);
+		if(condition > 0)
+			Immune[client][ImmuneCount[client]++] = view_as<TFCond>(condition);
+	}
 }
 
 void FindButtons(int client, BossData cfg)
