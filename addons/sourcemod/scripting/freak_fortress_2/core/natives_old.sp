@@ -850,18 +850,19 @@ static any NativeOld_SetClientGlow(Handle plugin, int params)
 	int client = GetNativeCell(1);
 	if(client >= 0 && client < MAXTF2PLAYERS)
 	{
+		// time2 sets the duration, otherwise time1 is added to it
+		float gameTime = GetGameTime();
 		float duration = GetNativeCell(3);
 		if(duration >= 0.0)
 		{
-			Client(client).GlowFor = GetGameTime() + duration;
+			Client(client).GlowFor = gameTime + duration;
 		}
 		else
 		{
-			float gameTime = GetGameTime();
 			if(Client(client).GlowFor < gameTime)
 				Client(client).GlowFor = gameTime;
 			
-			Client(client).GlowFor += duration;
+			Client(client).GlowFor += view_as<float>(GetNativeCell(2));
 		}
 	}
 	
