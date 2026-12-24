@@ -51,7 +51,7 @@ A config without `"fversion" "2"` is treated as a v1 boss. The server's `ff2_bos
 - **Order:** abilities and weapons run in hash map order, not in the order `ability1`, `ability2`. Do not rely on order.
 - **Weapon attributes:** unless `"override"` is set, FF2R adds attributes `2 ; 3.1`, and `275 ; 1` for ordinary weapons. Check a weapon's damage after porting.
 - **Models:** only `.mdl`, `.dx90.vtx`, `.vvd` and `.phy` are sent to players. Old `.dx80.vtx` and `.sw.vtx` files are not sent, unless the config lists them by full name under `"download"`.
-- **Boss keys that Bat reads and FF2R does not:** `nofirst`, `noversus`, `theme`, `donator`, `pointtype`, `countdowntime`, `countdownhealth`, `countdownalive`, `countdownovertime`, `rocketjump`, `miniontimer`, `blockcap`, `healing_over`, `healing_lives`, `icon`. They are ignored without a warning.
+- **Boss keys that Bat reads and FF2R does not:** `nofirst`, `noversus`, `theme`, `donator`, `pointtype`, `countdowntime`, `countdownhealth`, `countdownalive`, `countdownovertime`, `rocketjump`, `miniontimer`, `blockcap`, `icon`. They are ignored without a warning. Bat also reads `healing_over` and `healing_lives`, but never uses them.
 
 ## Old plugins
 

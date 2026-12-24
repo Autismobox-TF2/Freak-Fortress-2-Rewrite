@@ -14,7 +14,6 @@ Old boss options with no FF2R equivalent found by the same key name. Before star
 
 - [ ] Round timer set per boss: `countdowntime`, `countdownhealth`, `countdownalive`, `countdownovertime`
 - [ ] Control point rules set per boss: `pointtype`, `blockcap`
-- [ ] Healing on life loss and overheal: `healing_lives`, `healing_over`
 - [ ] `rocketjump`, `miniontimer`
 - [ ] Who can get the boss, and when: `nofirst`, `noversus`, `donator`, `theme`
 - [ ] `icon`
