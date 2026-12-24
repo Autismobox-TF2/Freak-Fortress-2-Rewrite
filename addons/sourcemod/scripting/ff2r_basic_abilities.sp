@@ -5208,10 +5208,10 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 		vel[1] = GetRandomFloat(-speed, speed);
 		SetEntProp(entity, Prop_Send, "m_iTeamNum", GetClientTeam(client));
 		SetEntPropFloat(entity, Prop_Data, "m_flDamage", cfg.GetFloat("damage", 55.0));
-		SetEntPropFloat(entity, Prop_Data, "m_flDetonateTime", cfg.GetFloat("fuse", 3.0));
 		SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
 		SetEntPropEnt(entity, Prop_Send, "m_hThrower", client);
 		DispatchSpawn(entity);
+		SetEntPropFloat(entity, Prop_Data, "m_flDetonateTime", GetGameTime() + cfg.GetFloat("fuse", 3.0));
 		if(model[0])
 			SetEntityModel(entity, model);
 		
