@@ -18,6 +18,7 @@ void Native_PluginLoad()
 	CreateNative("FF2R_StartLagCompensation", Native_StartLagCompensation);
 	CreateNative("FF2R_FinishLagCompensation", Native_FinishLagCompensation);
 	CreateNative("FF2R_UpdateBossAttributes", Native_UpdateBossAttributes);
+	CreateNative("FF2R_EquipBoss", Native_EquipBoss);
 	CreateNative("FF2R_GetClientHud", Native_GetClientHud);
 	CreateNative("FF2R_SetClientHud", Native_SetClientHud);
 	CreateNative("FF2R_ClientHasFile", Native_ClientHasFile);
@@ -249,6 +250,16 @@ static any Native_UpdateBossAttributes(Handle plugin, int params)
 	Bosses_UpdateHealth(client);
 	Bosses_SetSpeed(client);
 	Gamemode_UpdateHUD(GetClientTeam(client));
+	return 0;
+}
+
+static any Native_EquipBoss(Handle plugin, int params)
+{
+	int client = GetNativeCell(1);
+	if(client < 1 || client > MaxClients || !Client(client).Cfg)
+		return ThrowNativeError(SP_ERROR_NATIVE, "Client index %d is not a boss", client);
+	
+	Bosses_EquipNow(client, GetNativeCell(2));
 	return 0;
 }
 
