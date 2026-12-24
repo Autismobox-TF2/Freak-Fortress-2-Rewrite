@@ -1851,7 +1851,13 @@
 				{
 					"name": "sway",
 					"example": "42.0",
-					"description": "How far the view tilts",
+					"description": "How far the view tilts from side to side",
+					"type": "number"
+				},
+				{
+					"name": "tilt",
+					"example": "0.0",
+					"description": "How far the view stays tilted, 180 for upside down",
 					"type": "number"
 				},
 				{
@@ -2589,6 +2595,12 @@
 					"type": "boolean"
 				},
 				{
+					"name": "add",
+					"example": "0.0",
+					"description": "Extra time for every use before this one",
+					"type": "number"
+				},
+				{
 					"name": "low",
 					"example": "11",
 					"description": "Lowest slot to activate. If left blank, \"high\" is used",
@@ -2601,6 +2613,18 @@
 					"description": "Highest slot to activate. If left blank, \"low\" is used",
 					"default": "\"low\"",
 					"type": "slot to activate"
+				},
+				{
+					"name": "text",
+					"example": "",
+					"description": "Text while waiting. %d are the seconds left, %t is the time left such as 2:05",
+					"type": "text"
+				},
+				{
+					"name": "everyone",
+					"example": "false",
+					"description": "If everyone sees the text, not only the boss",
+					"type": "boolean"
 				}
 			]
 		},
@@ -3311,7 +3335,7 @@
 				{
 					"name": "duration",
 					"example": "0.0",
-					"description": "How long it lasts, 0 for one hit",
+					"description": "How long it lasts, 0 for one hit, -1 stops the beam of another slot",
 					"type": "number"
 				},
 				{
@@ -3662,6 +3686,156 @@
 					"name": "health",
 					"example": "0.2",
 					"description": "Part of their full health",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_lives",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Gives the boss more lives",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "amount",
+					"example": "1",
+					"description": "How many",
+					"type": "number"
+				},
+				{
+					"name": "limit",
+					"example": "true",
+					"description": "If the boss can't have more than at the start",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_prop",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Puts a prop where players are. With \"rage_hold\" and \"hide\", it looks as if they turned into it",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "model",
+					"example": "models/props_gameplay/resupply_locker.mdl",
+					"description": "Model",
+					"type": "model"
+				},
+				{
+					"name": "duration",
+					"example": "5.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "scale",
+					"example": "1.0",
+					"description": "Size",
+					"type": "number"
+				},
+				{
+					"name": "skin",
+					"example": "0",
+					"description": "Number of the skin",
+					"type": "number"
+				},
+				{
+					"name": "height",
+					"example": "0.0",
+					"description": "How far above their feet",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 255 ; 255 ; 255",
+					"description": "Red ; Green ; Blue ; Alpha",
+					"type": "text"
+				},
+				{
+					"name": "follow",
+					"example": "false",
+					"description": "If the prop moves along",
+					"type": "boolean"
+				},
+				{
+					"name": "hide",
+					"example": "false",
+					"description": "If the players can't be seen meanwhile",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to affect the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to affect allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_wall_hit",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Hitting a wall with a melee weapon throws the boss up",
+			"settings": [
+				{
+					"name": "upward",
+					"example": "600.0",
+					"description": "Speed upward",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "100.0",
+					"description": "How close the wall has to be",
+					"type": "number"
+				},
+				{
+					"name": "limit",
+					"example": "0",
+					"description": "How many times before the boss has to touch the ground, 0 for no limit",
+					"type": "number"
+				},
+				{
+					"name": "cooldown",
+					"example": "0.0",
+					"description": "Time before the next swing after a climb, 0 for that of the weapon",
 					"type": "number"
 				}
 			]

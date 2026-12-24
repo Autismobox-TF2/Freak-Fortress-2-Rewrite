@@ -533,7 +533,8 @@
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"10.0"		// Duration
-		"sway"			"42.0"		// How far the view tilts
+		"sway"			"42.0"		// How far the view tilts from side to side
+		"tilt"			"0.0"		// How far the view stays tilted, 180 for upside down
 		"aim"			"true"		// If the sway also moves their aim, so they can't choose where to look
 		"fov"			"160"		// Field of view (0=Don't change)
 		"flash"			"true"		// If the screen flashes in random colors
@@ -720,8 +721,11 @@
 		"slot"			"0"		// Ability slot
 		"delay"			"2.0"	// Time to wait
 		"restart"		"true"	// If using this again while waiting starts the wait over. If false, both waits finish
+		"add"			"0.0"	// Extra time for every use before this one
 		"low"			"11"	// Lowest slot to activate. If left blank, "high" is used
 		"high"			"11"	// Highest slot to activate. If left blank, "low" is used
+		"text"			""		// Text while waiting. %d are the seconds left, %t is the time left such as 2:05
+		"everyone"		"false"	// If everyone sees the text, not only the boss
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -930,7 +934,7 @@
 	{
 		"slot"			"0"						// Ability slot
 		"delay"			"1.0"					// Time before it starts
-		"duration"		"0.0"					// How long it lasts, 0 for one hit
+		"duration"		"0.0"					// How long it lasts, 0 for one hit, -1 stops the beam of another slot
 		"interval"		"0.1"					// Time between hits
 		"damage"		"20.0"					// Damage of a hit
 		"buildings"		"20.0"					// Damage of a hit to buildings
@@ -1049,6 +1053,48 @@
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
+	
+	
+	"rage_lives"	// Gives the boss more lives
+	{
+		"slot"			"0"			// Ability slot
+		"amount"		"1"			// How many
+		"limit"			"true"		// If the boss can't have more than at the start
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_prop"	// Puts a prop where players are. With "rage_hold" and "hide", it looks as if they turned into it
+	{
+		"slot"			"0"											// Ability slot
+		"model"			"models/props_gameplay/resupply_locker.mdl"	// Model
+		"duration"		"5.0"										// Duration
+		"scale"			"1.0"										// Size
+		"skin"			"0"											// Number of the skin
+		"height"		"0.0"										// How far above their feet
+		"color"			"255 ; 255 ; 255 ; 255"						// Red ; Green ; Blue ; Alpha
+		"follow"		"false"										// If the prop moves along
+		"hide"			"false"										// If the players can't be seen meanwhile
+		"boss"			"false"										// If to affect the boss
+		"target"		"false"										// If to affect the target
+		"enemies"		"true"										// If to affect enemies
+		"allies"		"false"										// If to affect allies
+		"distance"		"800.0"										// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_wall_hit"	// Hitting a wall with a melee weapon throws the boss up
+	{
+		"upward"		"600.0"		// Speed upward
+		"distance"		"100.0"		// How close the wall has to be
+		"limit"			"0"			// How many times before the boss has to touch the ground, 0 for no limit
+		"cooldown"		"0.0"		// Time before the next swing after a climb, 0 for that of the weapon
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -1088,6 +1134,7 @@ static const char GroupNames[][] = { "boss", "target", "enemies", "allies" };
 Handle SDKGiveNamedItem;
 Handle SDKSetSpeed;
 Handle SyncHud;
+Handle SyncDelay;
 Handle SyncButtons;
 Handle SyncButtonsRed;
 
@@ -1213,6 +1260,14 @@ Handle SwitchTimer[MAXTF2PLAYERS];
 
 Handle GravityTimer[MAXTF2PLAYERS];
 
+int BeamStops[MAXTF2PLAYERS];	// Counts up, so a beam that was stopped can tell
+
+int PropRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
+Handle PropTimer[MAXTF2PLAYERS];
+
+bool HasWallHit[MAXTF2PLAYERS];
+int WallHits[MAXTF2PLAYERS];
+
 enum struct AbductBeam
 {
 	int Boss;
@@ -1300,6 +1355,7 @@ public void OnPluginStart()
 	delete gamedata;
 	
 	SyncHud = CreateHudSynchronizer();
+	SyncDelay = CreateHudSynchronizer();
 	SyncButtons = CreateHudSynchronizer();
 	SyncButtonsRed = CreateHudSynchronizer();
 	
@@ -1424,6 +1480,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	RemoveProp(client);
 	delete HoldTimer[client];
 	ForgetChanges(client);
 	ConditionsOn[client] = false;
@@ -1483,6 +1540,7 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	EndClimb(client);
 	HasClimb[client] = cfg.GetAbility("special_climb").IsMyPlugin();
+	HasWallHit[client] = cfg.GetAbility("special_wall_hit").IsMyPlugin();
 	FindHits(client, cfg);
 	HasBhop[client] = cfg.GetAbility("special_bhop").IsMyPlugin();
 	ClimbReadyAt[client] = 0.0;
@@ -1535,6 +1593,7 @@ public void FF2R_OnBossRemoved(int client)
 	HasHudText[client] = false;
 	EndClimb(client);
 	HasClimb[client] = false;
+	HasWallHit[client] = false;
 	HitCount[client] = 0;
 	HasBhop[client] = false;
 	EndNoclip(client);
@@ -1802,6 +1861,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_ReviveBoss(client, cfg);
 	}
+	else if(!StrContains(ability, "rage_lives", false))
+	{
+		Rage_Lives(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_prop", false))
+	{
+		Rage_Prop(client, ability, cfg);
+	}
 	else if(!StrContains(ability, "rage_restore_loadout", false))
 	{
 		TF2Tools_RemoveCondition(client, TFCond_Cloaked);
@@ -1942,6 +2009,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 		EndNoclip(client);
 		SwitchBack(client);
 		NormalGravity(client);
+		RemoveProp(client);
 		CharmUntil[client] = 0.0;
 		delete DisarmTimer[client];
 		int attacker = GetClientOfUserId(event.GetInt("attacker"));
@@ -2276,12 +2344,66 @@ void Rage_Delay(int client, const char[] ability, ConfigData cfg)
 	int uses = cfg.GetInt("uses") + 1;
 	cfg.SetInt("uses", uses);
 	
+	float delay = cfg.GetFloat("delay", 2.0) + cfg.GetFloat("add") * (uses - 1);
+	
+	char text[4];
+	if(cfg.GetString("text", text, sizeof(text)))
+		ShowDelay(client, uses, GetGameTime() + delay, ability);
+	
 	DataPack pack;
-	CreateDataTimer(cfg.GetFloat("delay", 2.0), Timer_Delay, pack, TIMER_FLAG_NO_MAPCHANGE);
+	CreateDataTimer(delay, Timer_Delay, pack, TIMER_FLAG_NO_MAPCHANGE);
 	pack.WriteCell(GetClientUserId(client));
 	pack.WriteCell(BossLife[client]);
 	pack.WriteCell(uses);
 	pack.WriteString(ability);
+}
+
+void ShowDelay(int client, int uses, float until, const char[] ability)
+{
+	DataPack pack;
+	CreateDataTimer(0.2, Timer_ShowDelay, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteCell(uses);
+	pack.WriteFloat(until);
+	pack.WriteString(ability);
+}
+
+Action Timer_ShowDelay(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	int uses = pack.ReadCell();
+	int left = RoundToCeil(pack.ReadFloat() - GetGameTime());
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg || left <= 0 || cfg.GetInt("uses") != uses)
+		return Plugin_Stop;
+	
+	char text[256], buffer[16];
+	cfg.GetString("text", text, sizeof(text));
+	IntToString(left, buffer, sizeof(buffer));
+	ReplaceString(text, sizeof(text), "%d", buffer);
+	FormatEx(buffer, sizeof(buffer), "%d:%02d", left / 60, left % 60);
+	ReplaceString(text, sizeof(text), "%t", buffer);
+	
+	bool everyone = cfg.GetBool("everyone", false);
+	SetHudTextParams(-1.0, 0.25, 0.35, left <= 30 ? 255 : 0, left > 10 ? 255 : 0, 0, 255, _, _, 0.01, 0.1);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target == client || (everyone && IsClientInGame(target)))
+			ShowSyncHudText(target, SyncDelay, "%s", text);
+	}
+	return Plugin_Continue;
 }
 
 Action Timer_Delay(Handle timer, DataPack pack)
@@ -3404,6 +3526,7 @@ void Rage_Dizzy(int client, ConfigData cfg)
 			pack.WriteCell(++DizzyLife[target]);
 			pack.WriteFloat(GetGameTime() + duration);
 			pack.WriteFloat(cfg.GetFloat("sway", 42.0));
+			pack.WriteFloat(cfg.GetFloat("tilt"));
 			pack.WriteCell(cfg.GetBool("aim", true));
 			pack.WriteCell(cfg.GetInt("fov", 160));
 			pack.WriteCell(cfg.GetBool("flash", true));
@@ -3426,6 +3549,7 @@ Action Timer_Dizzy(Handle timer, DataPack pack)
 	}
 	
 	float sway = pack.ReadFloat();
+	float tilt = pack.ReadFloat();
 	bool aim = pack.ReadCell();
 	int fov = pack.ReadCell();
 	bool flash = pack.ReadCell();
@@ -3439,7 +3563,7 @@ Action Timer_Dizzy(Handle timer, DataPack pack)
 	float ang[3];
 	float time = DegToRad(tick * 360.0 / 56.0);
 	GetClientEyeAngles(client, ang);
-	ang[2] = Sine(time) * sway;
+	ang[2] = tilt + Sine(time) * sway;
 	if(aim)
 	{
 		ang[0] = Sine(time + 2.36) * sway;
@@ -6045,6 +6169,13 @@ Action Timer_BlackHoles(Handle timer)
 
 void Rage_Beam(int client, const char[] ability, ConfigData cfg)
 {
+	if(cfg.GetFloat("duration") < 0.0)
+	{
+		BeamStops[client]++;
+		ReleaseHold(client);
+		return;
+	}
+	
 	float delay = cfg.GetFloat("delay", 1.0);
 	float total = delay + cfg.GetFloat("duration");
 	if(total > 0.0)
@@ -6061,7 +6192,7 @@ void Rage_Beam(int client, const char[] ability, ConfigData cfg)
 	
 	DataPack pack;
 	CreateDataTimer(delay > 0.1 ? delay : 0.1, Timer_Beam, pack, TIMER_FLAG_NO_MAPCHANGE);
-	WriteBeam(pack, client, BossLife[client], GetGameTime() + total, ang, ability);
+	WriteBeam(pack, client, BossLife[client] + BeamStops[client], GetGameTime() + total, ang, ability);
 }
 
 void WriteBeam(DataPack pack, int client, int life, float until, const float ang[3], const char[] ability)
@@ -6077,7 +6208,7 @@ Action Timer_Beam(Handle timer, DataPack pack)
 {
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
-	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+	if(!client || pack.ReadCell() != BossLife[client] + BeamStops[client] || !IsPlayerAlive(client))
 		return Plugin_Stop;
 	
 	float until = pack.ReadFloat();
@@ -6108,7 +6239,7 @@ Action Timer_Beam(Handle timer, DataPack pack)
 	{
 		DataPack next;
 		CreateDataTimer(interval, Timer_Beam, next, TIMER_FLAG_NO_MAPCHANGE);
-		WriteBeam(next, client, BossLife[client], until, ang, ability);
+		WriteBeam(next, client, BossLife[client] + BeamStops[client], until, ang, ability);
 	}
 	return Plugin_Stop;
 }
@@ -6578,4 +6709,180 @@ Action Timer_RevivedHealth(Handle timer, DataPack pack)
 		SetEntityHealth(client, health > 1 ? health : 1);
 	}
 	return Plugin_Continue;
+}
+
+void Rage_Lives(int client, ConfigData cfg)
+{
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return;
+	
+	int lives = boss.Lives + cfg.GetInt("amount", 1);
+	if(cfg.GetBool("limit", true) && lives > boss.MaxLives)
+		lives = boss.MaxLives;
+	
+	if(lives > boss.Lives)
+	{
+		boss.Lives = lives;
+		FF2R_EmitBossSoundToAll("sound_lives", client, _, client, _, SNDLEVEL_TRAFFIC);
+	}
+}
+
+void Rage_Prop(int client, const char[] ability, ConfigData cfg)
+{
+	char model[PLATFORM_MAX_PATH];
+	if(!cfg.GetString("model", model, sizeof(model)) || !PrecacheModel(model))
+	{
+		LogError("[Boss] '%s' is missing 'model', or the file can't be used: '%s'", ability, model);
+		return;
+	}
+	
+	float duration = cfg.GetFloat("duration", 5.0);
+	bool hide = cfg.GetBool("hide", false);
+	
+	int color[4];
+	bool colored = GetColor(cfg, color);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			RemoveProp(target);
+			
+			int prop = CreateEntityByName("prop_dynamic_override");
+			if(prop == -1)
+				return;
+			
+			float pos[3], ang[3];
+			GetClientAbsOrigin(target, pos);
+			GetClientEyeAngles(target, ang);
+			ang[0] = 0.0;
+			ang[2] = 0.0;
+			pos[2] += cfg.GetFloat("height");
+			
+			DispatchKeyValue(prop, "model", model);
+			DispatchKeyValue(prop, "solid", "0");
+			DispatchKeyValueFloat(prop, "modelscale", cfg.GetFloat("scale", 1.0));
+			DispatchSpawn(prop);
+			TeleportEntity(prop, pos, ang, NULL_VECTOR);
+			SetEntProp(prop, Prop_Send, "m_nSkin", cfg.GetInt("skin"));
+			if(colored)
+			{
+				SetEntityRenderMode(prop, color[3] == 255 ? RENDER_NORMAL : RENDER_TRANSCOLOR);
+				SetEntityRenderColor(prop, color[0], color[1], color[2], color[3]);
+			}
+			
+			if(cfg.GetBool("follow", false))
+			{
+				SetVariantString("!activator");
+				AcceptEntityInput(prop, "SetParent", target);
+			}
+			
+			if(hide)
+			{
+				ColorBy[target] = client;
+				delete ColorTimer[target];
+				ColorTimer[target] = CreateTimer(duration, Timer_UndoColor, target);
+				SetColor(target, 255, 255, 255, 0);
+			}
+			
+			PropRef[target] = EntIndexToEntRef(prop);
+			PropTimer[target] = CreateTimer(duration, Timer_RemoveProp, target);
+			FF2R_EmitBossSoundToAll("sound_prop", client, _, target, _, SNDLEVEL_TRAFFIC);
+		}
+	}
+}
+
+Action Timer_RemoveProp(Handle timer, int client)
+{
+	PropTimer[client] = null;
+	RemoveProp(client);
+	return Plugin_Continue;
+}
+
+void RemoveProp(int client)
+{
+	delete PropTimer[client];
+	if(PropRef[client] != INVALID_ENT_REFERENCE)
+	{
+		int prop = EntRefToEntIndex(PropRef[client]);
+		if(prop != INVALID_ENT_REFERENCE)
+			RemoveEntity(prop);
+		
+		PropRef[client] = INVALID_ENT_REFERENCE;
+	}
+}
+
+public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] classname, bool &result)
+{
+	if(HasWallHit[client] && weapon == GetPlayerWeaponSlot(client, TFWeaponSlot_Melee))
+		WallHit(client, weapon);
+	
+	return Plugin_Continue;
+}
+
+void WallHit(int client, int weapon)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_wall_hit");
+	
+	if(!cfg)
+		return;
+	
+	if(GetEntityFlags(client) & FL_ONGROUND)
+		WallHits[client] = 0;
+	
+	int limit = cfg.GetInt("limit");
+	if(limit > 0 && WallHits[client] >= limit)
+		return;
+	
+	float pos[3], ang[3], end[3], normal[3];
+	GetClientEyePosition(client, pos);
+	GetClientEyeAngles(client, ang);
+	GetAngleVectors(ang, end, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(end, cfg.GetFloat("distance", 100.0));
+	AddVectors(pos, end, end);
+	
+	TR_TraceRayFilter(pos, end, MASK_PLAYERSOLID, RayType_EndPoint, TraceRay_NoPlayers);
+	if(!TR_DidHit())
+		return;
+	
+	// A wall, not a floor, ceiling or slope
+	TR_GetPlaneNormal(null, normal);
+	if(FloatAbs(normal[2]) > 0.5)
+		return;
+	
+	WallHits[client]++;
+	
+	float vel[3];
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+	vel[2] = cfg.GetFloat("upward", 600.0);
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+	FF2R_EmitBossSoundToAll("sound_wall_hit", client, _, client, _, SNDLEVEL_NORMAL);
+	
+	if(cfg.GetFloat("cooldown") > 0.0)
+	{
+		DataPack pack = new DataPack();
+		pack.WriteCell(EntIndexToEntRef(weapon));
+		pack.WriteFloat(cfg.GetFloat("cooldown"));
+		RequestFrame(Frame_WallHit, pack);
+	}
+}
+
+void Frame_WallHit(DataPack pack)
+{
+	pack.Reset();
+	int weapon = EntRefToEntIndex(pack.ReadCell());
+	if(weapon != INVALID_ENT_REFERENCE)
+		SetEntPropFloat(weapon, Prop_Send, "m_flNextPrimaryAttack", GetGameTime() + pack.ReadFloat());
+	
+	delete pack;
 }
