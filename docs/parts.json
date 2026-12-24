@@ -1078,6 +1078,24 @@
 					"type": "number"
 				},
 				{
+					"name": "angle",
+					"example": "0.0",
+					"description": "If above 0, only enemies the boss sees and who are this many degrees from where the boss looks",
+					"type": "number"
+				},
+				{
+					"name": "combo",
+					"example": "0.0",
+					"description": "Added to the multiplier of the damage each time this hits anyone",
+					"type": "number"
+				},
+				{
+					"name": "combo time",
+					"example": "2.0",
+					"description": "How long that lasts. Every hit adds this much time",
+					"type": "number"
+				},
+				{
 					"name": "falloff",
 					"example": "0.0",
 					"description": "Part of the damage that is lost at the max distance, less when closer",
@@ -1835,7 +1853,7 @@
 			"name": "rage_class",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "action",
-			"description": "Changes the class of the boss, until something else changes it. Health stays the same",
+			"description": "Changes the class of players. Health stays the same",
 			"settings": [
 				{
 					"name": "slot",
@@ -1848,6 +1866,48 @@
 					"example": "heavy",
 					"description": "Class name",
 					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "Time until they get their class back, and their weapons if they aren't bosses (0=Never)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Never"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to change the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to change the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to change enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to change allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
 				}
 			]
 		},
@@ -2540,6 +2600,12 @@
 						}
 					],
 					"type": "choice"
+				},
+				{
+					"name": "heal",
+					"example": "0.0",
+					"description": "Part of the blocked damage that the boss gets back as health",
+					"type": "number"
 				},
 				{
 					"name": "low",
@@ -4189,7 +4255,7 @@
 				{
 					"name": "model",
 					"example": "models/props_gameplay/resupply_locker.mdl",
-					"description": "Model",
+					"description": "Model. With \"player\", it is an image of the player, in the same pose",
 					"type": "model"
 				},
 				{
@@ -4233,6 +4299,12 @@
 					"name": "color",
 					"example": "255 ; 255 ; 255 ; 255",
 					"description": "Red ; Green ; Blue ; Alpha",
+					"type": "text"
+				},
+				{
+					"name": "particle",
+					"example": "",
+					"description": "Particle effect at the prop",
 					"type": "text"
 				},
 				{
@@ -5467,6 +5539,36 @@
 					"example": "",
 					"description": "Weapon lifetime (Won't replace weapon slot if used)",
 					"type": "text"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to give it to the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to give it to the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to give it to enemies. \"rage_class\" with \"duration\" gives them their own weapons back",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to give it to allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
 				}
 			]
 		},
@@ -8319,6 +8421,36 @@
 					"type": "number"
 				},
 				{
+					"name": "hud",
+					"example": "false",
+					"description": "If to show mana and spells as text instead of a menu. The spells need a \"button\"",
+					"type": "boolean"
+				},
+				{
+					"name": "x",
+					"example": "-1.0",
+					"description": "Where that text is, from left to right (-1.0=Center)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Center"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "y",
+					"example": "0.72",
+					"description": "And from top to bottom",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 255 ; 255",
+					"description": "Red ; Green ; Blue of that text",
+					"type": "text"
+				},
+				{
 					"name": "manas",
 					"description": "",
 					"settings": [
@@ -8357,6 +8489,12 @@
 									"example": "0.0",
 									"description": "Rolling animation speed",
 									"type": "number"
+								},
+								{
+									"name": "hidden",
+									"example": "false",
+									"description": "If to show it at the spells it pays for, as a number of charges, and not on its own",
+									"type": "boolean"
 								},
 								{
 									"name": "ontick",
@@ -8484,6 +8622,24 @@
 									"type": "flags"
 								},
 								{
+									"name": "button",
+									"example": "",
+									"description": "Button that casts it right away (attack, jump, duck, alt-fire, reload, special, medic)",
+									"type": "text"
+								},
+								{
+									"name": "mode",
+									"example": "-1",
+									"description": "Only there in this mode (-1=Always), see \"rage_menu_mode\"",
+									"options": [
+										{
+											"value": -1,
+											"text": "Always"
+										}
+									],
+									"type": "choice"
+								},
+								{
 									"name": "cost",
 									"description": "Contains two different methods",
 									"settings": [
@@ -8520,6 +8676,44 @@
 						}
 					],
 					"type": "section"
+				}
+			]
+		},
+		{
+			"name": "rage_menu_mode",
+			"plugin": "ff2r_menu_abilities",
+			"kind": "action",
+			"description": "Changes which spells the menu has. A boss starts in mode 0",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "mode",
+					"example": "-1",
+					"description": "Mode to go to (-1=The next one)",
+					"options": [
+						{
+							"value": -1,
+							"text": "The next one"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "modes",
+					"example": "2",
+					"description": "Number of modes, for going to the next one",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "8",
+					"description": "Slot to activate in mode 0, mode 1 activates the one after it, and so on. If left blank, none",
+					"type": "slot to activate"
 				}
 			]
 		},
@@ -8785,6 +8979,276 @@
 					"name": "cooldown",
 					"example": "10.0",
 					"description": "Time before the same player counts again",
+					"type": "number"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			]
+		},
+		{
+			"name": "rage_time_stop",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Time stands still for enemies, projectiles and buildings. Use \"rage_overlay\" for a look",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "4.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "0.0",
+					"description": "How near they have to be (0=Everywhere)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Everywhere"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to stop enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to stop allies",
+					"type": "boolean"
+				},
+				{
+					"name": "projectiles",
+					"example": "true",
+					"description": "If to stop projectiles, also those that are fired in the meantime",
+					"type": "boolean"
+				},
+				{
+					"name": "buildings",
+					"example": "true",
+					"description": "If to stop buildings",
+					"type": "boolean"
+				},
+				{
+					"name": "conditions",
+					"example": "",
+					"description": "Players with any of these conditions aren't stopped",
+					"type": "text"
+				},
+				{
+					"name": "damage",
+					"example": "later",
+					"description": "What happens to damage on stopped players: \"later\" (all of it at the end), \"none\" or \"normal\"",
+					"type": "text"
+				},
+				{
+					"name": "max damage",
+					"example": "0.0",
+					"description": "Most damage a player can get at the end (0=No limit)",
+					"options": [
+						{
+							"value": 0,
+							"text": "No limit"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "turn",
+					"example": "false",
+					"description": "If projectiles fly to where the boss looks at the end, and are on the boss's side",
+					"type": "boolean"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Lowest slot to activate at the end. If left blank, \"high\" is used",
+					"default": "\"high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "high",
+					"example": "10",
+					"description": "Highest slot to activate at the end. If left blank, \"low\" is used",
+					"default": "\"low\"",
+					"type": "slot to activate"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_time_stop",
+					"example": [
+						{
+							"name": "misc/halloween/strongman_bell_01.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_time_start",
+					"example": [
+						{
+							"name": "misc/halloween/clock_tick.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_place",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Remembers places, and brings the boss back to them. All of them start where the boss spawned",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "action",
+					"example": "go",
+					"description": "What to do: \"mark\" the place where the boss stands, \"go\" to it, or pick the \"next\" one",
+					"type": "text"
+				},
+				{
+					"name": "places",
+					"example": "1",
+					"description": "Number of places the boss can pick from, up to 10",
+					"type": "number"
+				},
+				{
+					"name": "keep speed",
+					"example": "false",
+					"description": "If the boss keeps moving after \"go\"",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_drown",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Enemies can't breathe, as if they are under water",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "15.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to affect the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to affect the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to affect enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to affect allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "1000.0",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_gaze",
+			"plugin": "ff2r_spell_abilities",
+			"kind": "action",
+			"description": "Activates slots for every enemy who looks at the boss, with that enemy as the target",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "15.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "angle",
+					"example": "45.0",
+					"description": "How far from the boss they can look, in degrees",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "0.0",
+					"description": "How near they have to be (0=No limit)",
+					"options": [
+						{
+							"value": 0,
+							"text": "No limit"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "reverse",
+					"example": "false",
+					"description": "If it's about the enemies who the boss looks at instead",
+					"type": "boolean"
+				},
+				{
+					"name": "cooldown",
+					"example": "6.0",
+					"description": "Time before the same enemy counts again",
 					"type": "number"
 				},
 				{

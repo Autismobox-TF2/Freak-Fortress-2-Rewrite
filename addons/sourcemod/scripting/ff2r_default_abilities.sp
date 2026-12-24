@@ -135,6 +135,11 @@
 		"class"			""								// Override class setup
 		"force switch"	"false"							// Always force weapon switch
 		"lifetime"		""								// Weapon lifetime (Won't replace weapon slot if used)
+		"boss"			"true"							// If to give it to the boss
+		"target"		"false"							// If to give it to the target
+		"enemies"		"false"							// If to give it to enemies. "rage_class" with "duration" gives them their own weapons back
+		"allies"		"false"							// If to give it to allies
+		"distance"		""								// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
@@ -465,6 +470,7 @@ ConVar CvarTimeScale;
 #include "freak_fortress_2/tf2attributes.sp"
 #include "freak_fortress_2/tf2items.sp"
 #include "freak_fortress_2/tf2utils.sp"
+#include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/vscript.sp"
 
 public Plugin myinfo =
@@ -1589,7 +1595,18 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_new_weapon", false))
 	{
-		Rage_NewWeapon(client, cfg, ability);
+		int players[MAXTF2PLAYERS];
+		for(int group; group < Group_MAX; group++)
+		{
+			if(!IsChosen(cfg, group, Group_Boss))
+				continue;
+			
+			int count = GetGroup(client, group, cfg, players);
+			for(int i; i < count; i++)
+			{
+				Rage_NewWeapon(players[i], cfg, ability);
+			}
+		}
 	}
 	else if(!StrContains(ability, "rage_cloneattack", false))
 	{
@@ -2245,7 +2262,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 				TF2Tools_StunPlayer(victim[i], duration * GetPlayerStunMulti(victim[i]), slowdown, flags, sound ? client : 0);
 				
 				if(particle[0])
-					AttachParticle(victim[i], particle, duration);
+					AttachParticle(victim[i], particle, duration, 75.0);
 			}
 		}
 	}
@@ -2378,7 +2395,7 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 			}
 			
 			if(particle[0] && duration > 0.0)
-				AttachParticle(victim[i], particle, duration);
+				AttachParticle(victim[i], particle, duration, 75.0);
 		}
 	}
 	return Plugin_Continue;
@@ -2876,7 +2893,7 @@ void Rage_MatrixAttack(int client, ConfigData cfg, const char[] ability)
 	
 	char particle[48];
 	if(cfg.GetString("particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
-		AttachParticle(client, particle, duration);
+		AttachParticle(client, particle, duration, 75.0);
 	
 	float gameTime = GetGameTime();
 	MatrixFor[client] = gameTime + duration;
@@ -3116,7 +3133,7 @@ void Rage_TeleportToTarget(int client, int target, ConfigData cfg)
 
 		char particle[48];
 		if(cfg.GetString("particle", particle, sizeof(particle)))
-			AttachParticle(client, particle, stun);
+			AttachParticle(client, particle, stun, 75.0);
 
 		DataPack pack;
 		CreateDataTimer(stun, Timer_RestoreCollision, pack, TIMER_FLAG_NO_MAPCHANGE);
@@ -3337,35 +3354,6 @@ bool IsInvuln(int client)
 		TF2_IsPlayerInCondition(client, TFCond_Bonked) ||
 		TF2_IsPlayerInCondition(client, TFCond_HalloweenGhostMode) ||
 		!GetEntProp(client, Prop_Data, "m_takedamage"));
-}
-
-int AttachParticle(int entity, const char[] name, float lifetime)
-{
-	int particle = CreateEntityByName("info_particle_system");
-	if(particle != -1)
-	{
-		float position[3];
-		GetEntPropVector(entity, Prop_Send, "m_vecOrigin", position);
-		position[2] += 75.0;
-		TeleportEntity(particle, position);
-		
-		DispatchKeyValue(particle, "effect_name", name);
-		DispatchSpawn(particle);
-		
-		SetVariantString("!activator");
-		AcceptEntityInput(particle, "SetParent", entity);
-		SetEntPropEnt(particle, Prop_Send, "m_hOwnerEntity", entity);
-		
-		ActivateEntity(particle);
-		AcceptEntityInput(particle, "start");
-		
-		char buffer[64];
-		FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", lifetime);
-		SetVariantString(buffer);
-		AcceptEntityInput(particle, "AddOutput");
-		AcceptEntityInput(particle, "FireUser1");
-	}
-	return particle;
 }
 
 void ConstrainDistance(const float[] startPoint, float[] endPoint, float distance, float maxDistance)

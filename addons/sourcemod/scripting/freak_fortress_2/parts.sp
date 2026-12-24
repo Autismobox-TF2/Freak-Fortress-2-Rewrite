@@ -51,7 +51,7 @@ stock bool IsChosen(ConfigData cfg, int group, int usual)
 	return any ? cfg.GetBool(GroupNames[group], false) : (group == usual && !cfg.GetString(GroupNames[group], buffer, sizeof(buffer)));
 }
 
-// The living players of a group, "distance" limits enemies and allies
+// The living players of a group. "distance" limits enemies and allies, and so does "angle": how far they can be from where the boss looks
 stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS])
 {
 	int count;
@@ -71,6 +71,7 @@ stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAY
 		{
 			float distance = cfg ? cfg.GetFloat("distance", NO_LIMIT) : NO_LIMIT;
 			distance *= distance;
+			float angle = cfg ? cfg.GetFloat("angle") : 0.0;
 			
 			float pos1[3], pos2[3];
 			GetClientAbsOrigin(client, pos1);
@@ -85,12 +86,32 @@ stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAY
 					continue;
 				
 				GetClientAbsOrigin(target, pos2);
-				if(GetVectorDistance(pos1, pos2, true) <= distance)
+				if(GetVectorDistance(pos1, pos2, true) <= distance && (angle <= 0.0 || LooksAt(client, target, angle)))
 					players[count++] = target;
 			}
 		}
 	}
 	return count;
+}
+
+// If a player looks at another one, less than this many degrees off, and nothing is in between
+stock bool LooksAt(int client, int target, float angle)
+{
+	float pos1[3], pos2[3], ang[3], dir[3];
+	GetClientEyePosition(client, pos1);
+	GetClientEyePosition(target, pos2);
+	GetClientEyeAngles(client, ang);
+	GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
+	SubtractVectors(pos2, pos1, pos2);
+	NormalizeVector(pos2, pos2);
+	if(GetVectorDotProduct(dir, pos2) < Cosine(DegToRad(angle)))
+		return false;
+	
+	GetClientEyePosition(target, pos2);
+	Handle trace = TR_TraceRayFilterEx(pos1, pos2, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceRay_NoPlayers);
+	bool blocked = TR_DidHit(trace) && !TR_GetEntityIndex(trace);
+	delete trace;
+	return !blocked;
 }
 
 // Activates the slots between two keys, either of which can be left out
