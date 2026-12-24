@@ -3714,6 +3714,19 @@
 					"description": "If the boss can't have more than at the start",
 					"type": "boolean"
 				}
+			],
+			"sounds": [
+				{
+					"name": "sound_lives",
+					"example": [
+						{
+							"name": "items/medshot4.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
 			]
 		},
 		{
@@ -3806,6 +3819,19 @@
 					"description": "Max distance of enemies and allies",
 					"type": "number"
 				}
+			],
+			"sounds": [
+				{
+					"name": "sound_prop",
+					"example": [
+						{
+							"name": "ui/item_mtp_drop.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
 			]
 		},
 		{
@@ -3837,6 +3863,19 @@
 					"example": "0.0",
 					"description": "Time before the next swing after a climb, 0 for that of the weapon",
 					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_wall_hit",
+					"example": [
+						{
+							"name": "player/taunt_wallclimb_impact.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		},
@@ -3941,6 +3980,12 @@
 						}
 					],
 					"type": "choice"
+				},
+				{
+					"name": "instant",
+					"example": "false",
+					"description": "Teleport right away, without charges or the button above",
+					"type": "boolean"
 				},
 				{
 					"name": "distance",

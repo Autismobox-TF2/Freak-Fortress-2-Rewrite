@@ -1064,6 +1064,11 @@
 		"plugin_name"	"ff2r_basic_abilities"
 	}
 	
+	"sound_lives"
+	{
+		"items/medshot4.wav"	""
+	}
+	
 	
 	"rage_prop"	// Puts a prop where players are. With "rage_hold" and "hide", it looks as if they turned into it
 	{
@@ -1085,6 +1090,11 @@
 		"plugin_name"	"ff2r_basic_abilities"
 	}
 	
+	"sound_prop"
+	{
+		"ui/item_mtp_drop.wav"	""
+	}
+	
 	
 	"special_wall_hit"	// Hitting a wall with a melee weapon throws the boss up
 	{
@@ -1094,6 +1104,11 @@
 		"cooldown"		"0.0"		// Time before the next swing after a climb, 0 for that of the weapon
 		
 		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_wall_hit"
+	{
+		"player/taunt_wallclimb_impact.wav"	""
 	}
 */
 
