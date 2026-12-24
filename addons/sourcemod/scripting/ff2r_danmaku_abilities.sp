@@ -27,6 +27,7 @@
 		"add"			"true"	// Add charges instead of overriding
 		
 		"button"		"11"			// Button type (11=M2, 13=Reload, 25=M3)
+		"instant"		"false"			// Teleport right away, without charges or the button above
 		"distance"		"9999.9"		// Maximum distance
 		"oldparticle"	"ghost_smoke"	// Particle at old position
 		"newparticle"	"ghost_smoke"	// Particle at new position
@@ -692,6 +693,12 @@ public void FF2R_OnAbility(int client, const char[] name, AbilityData ability)
 	}
 	else if(!StrContains(name, "rage_danmaku_teleport", false))
 	{
+		if(ability.GetBool("instant"))
+		{
+			TryTeleport(client, ability);
+			return;
+		}
+		
 		if(!PointTeleports[client])
 		{
 			AbilityData cfg = FF2R_GetBossData(client).GetAbility("special_mobility");
