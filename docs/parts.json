@@ -225,6 +225,31 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				},
+				{
+					"name": "attack",
+					"example": "false",
+					"description": "If they can still aim and attack",
+					"type": "boolean"
+				},
+				{
+					"name": "color",
+					"example": "",
+					"description": "Color of rings around them, such as \"80 ; 255 ; 90 ; 255\". No rings if left blank",
+					"type": "text"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_hold",
+					"example": [
+						{
+							"name": "physics/glass/glass_impact_bullet4.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		},
@@ -483,6 +508,44 @@
 					"example": "0.62",
 					"description": "Vertical position of all button texts, taken from the first button",
 					"type": "number"
+				},
+				{
+					"name": "limited",
+					"example": "false",
+					"description": "If it only works as often as \"rage_button_uses\" allows. The text hides when there are no uses left",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_button_uses",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Lets the boss use a \"special_button\" with \"limited\" a few times",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "ability",
+					"example": "special_button_chain",
+					"description": "Name of the button's ability",
+					"type": "text"
+				},
+				{
+					"name": "uses",
+					"example": "3",
+					"description": "How many times",
+					"type": "number"
+				},
+				{
+					"name": "add",
+					"example": "false",
+					"description": "If to add to the uses that are left",
+					"type": "boolean"
 				}
 			]
 		},
@@ -820,6 +883,95 @@
 					"example": "410.0",
 					"description": "Speed when almost dead, everything between is gradual",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_chain",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Lightning that hits the closest enemy, then the closest one to them, and so on",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "damage",
+					"example": "100.0",
+					"description": "Damage to the first enemy",
+					"type": "number"
+				},
+				{
+					"name": "multiply",
+					"example": "0.66",
+					"description": "Damage of every jump, compared to the one before",
+					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "1000.0",
+					"description": "Longest jump",
+					"type": "number"
+				},
+				{
+					"name": "players",
+					"example": "0",
+					"description": "Most enemies it can hit, 0 for no limit",
+					"type": "number"
+				},
+				{
+					"name": "sight",
+					"example": "false",
+					"description": "If walls stop it",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If it starts with the boss's target. Without one, it does nothing",
+					"type": "boolean"
+				},
+				{
+					"name": "type",
+					"example": "1024",
+					"description": "Damage types added together, see \"rage_damage\"",
+					"type": "number"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 100 ; 255 ; 255",
+					"description": "Color of the lightning",
+					"type": "text"
+				},
+				{
+					"name": "miss_low",
+					"example": "",
+					"description": "Lowest slot to activate when it hit nobody. If left blank, \"miss_high\" is used",
+					"default": "\"miss_high\"",
+					"type": "slot to activate"
+				},
+				{
+					"name": "miss_high",
+					"example": "",
+					"description": "Highest slot to activate when it hit nobody. If left blank, \"miss_low\" is used",
+					"default": "\"miss_low\"",
+					"type": "slot to activate"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_chain",
+					"example": [
+						{
+							"name": "ambient/energy/zap1.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
 				}
 			]
 		},

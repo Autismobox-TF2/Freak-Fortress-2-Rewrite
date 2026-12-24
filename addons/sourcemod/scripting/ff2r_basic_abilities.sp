@@ -84,8 +84,15 @@
 		"enemies"		"false"	// If to hold enemies
 		"allies"		"false"	// If to hold allies
 		"distance"		""		// Max distance of enemies and allies
+		"attack"		"false"	// If they can still aim and attack
+		"color"			""		// Color of rings around them, such as "80 ; 255 ; 90 ; 255". No rings if left blank
 		
 		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_hold"	// Plays from every player who is held
+	{
+		"physics/glass/glass_impact_bullet4.wav"	""
 	}
 	
 	
@@ -144,6 +151,18 @@
 		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
 		"text"			"Lunge: RELOAD"	// Text shown to the boss, red when it can't be used. Can use "text_en", etc.
 		"y"				"0.62"		// Vertical position of all button texts, taken from the first button
+		"limited"		"false"		// If it only works as often as "rage_button_uses" allows. The text hides when there are no uses left
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_button_uses"	// Lets the boss use a "special_button" with "limited" a few times
+	{
+		"slot"			"0"						// Ability slot
+		"ability"		"special_button_chain"	// Name of the button's ability
+		"uses"			"3"						// How many times
+		"add"			"false"					// If to add to the uses that are left
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -246,6 +265,29 @@
 		"no health"		"410.0"		// Speed when almost dead, everything between is gradual
 		
 		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_chain"	// Lightning that hits the closest enemy, then the closest one to them, and so on
+	{
+		"slot"			"0"						// Ability slot
+		"damage"		"100.0"					// Damage to the first enemy
+		"multiply"		"0.66"					// Damage of every jump, compared to the one before
+		"distance"		"1000.0"				// Longest jump
+		"players"		"0"						// Most enemies it can hit, 0 for no limit
+		"sight"			"false"					// If walls stop it
+		"target"		"false"					// If it starts with the boss's target. Without one, it does nothing
+		"type"			"1024"					// Damage types added together, see "rage_damage"
+		"color"			"255 ; 100 ; 255 ; 255"	// Color of the lightning
+		"miss_low"		""						// Lowest slot to activate when it hit nobody. If left blank, "miss_high" is used
+		"miss_high"		""						// Highest slot to activate when it hit nobody. If left blank, "miss_low" is used
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	"sound_chain"	// Plays from every player who is hit
+	{
+		"ambient/energy/zap1.wav"	""
 	}
 	
 	
@@ -773,6 +815,7 @@ int MusicBy;
 Handle MusicTimer;
 
 int BeamSprite;
+int LightningSprite;
 
 float AttackUntil[MAXTF2PLAYERS];	// 0.0 when the boss attacks by hand
 bool AttackAlternate[MAXTF2PLAYERS];
@@ -783,6 +826,7 @@ float AttackLast[MAXTF2PLAYERS];
 int ButtonCount[MAXTF2PLAYERS];
 char ButtonAbility[MAXTF2PLAYERS][MAX_BUTTONS][64];
 float ButtonReadyAt[MAXTF2PLAYERS][MAX_BUTTONS];
+int ButtonUses[MAXTF2PLAYERS][MAX_BUTTONS];
 int ButtonsHeld[MAXTF2PLAYERS];
 float ButtonTextAt[MAXTF2PLAYERS];
 
@@ -912,6 +956,7 @@ public void OnLibraryRemoved(const char[] name)
 public void OnMapStart()
 {
 	BeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt");
+	LightningSprite = PrecacheModel("materials/sprites/lgtning.vmt");
 }
 
 public void OnMapEnd()
@@ -1109,6 +1154,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_speed", false))
 	{
 		Rage_Speed(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_button_uses", false))
+	{
+		Rage_ButtonUses(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_chain", false))
+	{
+		Rage_Chain(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_damage", false))
 	{
@@ -1418,7 +1471,7 @@ int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS])
 		}
 		default:
 		{
-			float distance = cfg.GetFloat("distance", NO_LIMIT);
+			float distance = cfg ? cfg.GetFloat("distance", NO_LIMIT) : NO_LIMIT;
 			distance *= distance;
 			
 			float pos1[3], pos2[3];
@@ -1679,6 +1732,10 @@ Action Timer_Delay(Handle timer, DataPack pack)
 void Rage_Hold(int client, ConfigData cfg)
 {
 	float duration = cfg.GetFloat("duration", 2.0);
+	bool attack = cfg.GetBool("attack", false);
+	
+	int color[4];
+	bool rings = GetColor(cfg, color);
 	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
@@ -1689,18 +1746,37 @@ void Rage_Hold(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			HoldPlayer(players[i], duration);
+			HoldPlayer(players[i], duration, attack);
+			FF2R_EmitBossSoundToAll("sound_hold", client, _, players[i], _, SNDLEVEL_TRAFFIC);
+			
+			if(rings)
+				DrawRings(players[i], color, duration);
 		}
 	}
 }
 
-void HoldPlayer(int client, float duration)
+void DrawRings(int client, const int color[4], float duration)
+{
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	for(int i; i < 3; i++)
+	{
+		pos[2] += 15.0;
+		TE_SetupBeamRingPoint(pos, 45.0, 44.0, BeamSprite, 0, 0, 15, duration, 5.0, 0.0, color, 10, 0);
+		TE_SendToAll();
+	}
+}
+
+void HoldPlayer(int client, float duration, bool attack = false)
 {
 	delete HoldTimer[client];
 	HoldTimer[client] = CreateTimer(duration, Timer_ReleaseHold, client);
 	
 	SetEntityMoveType(client, MOVETYPE_NONE);
-	TF2Tools_AddCondition(client, TFCond_FreezeInput, duration);
+	if(!attack)
+		TF2Tools_AddCondition(client, TFCond_FreezeInput, duration);
+	
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
 }
 
 Action Timer_ReleaseHold(Handle timer, int client)
@@ -1956,6 +2032,104 @@ void UndoSpeed(int client)
 		if(SDKSetSpeed)
 			SDKCall(SDKSetSpeed, client);
 	}
+}
+
+void Rage_ButtonUses(int client, ConfigData cfg)
+{
+	char ability[64];
+	cfg.GetString("ability", ability, sizeof(ability));
+	for(int i; i < ButtonCount[client]; i++)
+	{
+		if(!StrEqual(ability, ButtonAbility[client][i], false))
+			continue;
+		
+		int uses = cfg.GetInt("uses", 1);
+		ButtonUses[client][i] = cfg.GetBool("add", false) ? ButtonUses[client][i] + uses : uses;
+		ButtonTextAt[client] = 0.0;
+		return;
+	}
+	
+	LogError("[Boss] rage_button_uses found no button called '%s'", ability);
+}
+
+void Rage_Chain(int client, ConfigData cfg)
+{
+	float damage = cfg.GetFloat("damage", 100.0);
+	float multiply = cfg.GetFloat("multiply", 0.66);
+	float distance = cfg.GetFloat("distance", 1000.0);
+	int most = cfg.GetInt("players");
+	bool sight = cfg.GetBool("sight", false);
+	int type = cfg.GetInt("type", 1024);
+	
+	int color[4];
+	if(!GetColor(cfg, color))
+		color = {255, 100, 255, 255};
+	
+	int next;
+	if(cfg.GetBool("target", false))
+		next = GetTarget(client);
+	else
+		next = -1;
+	
+	bool hit[MAXTF2PLAYERS];
+	int count;
+	
+	float from[3], to[3];
+	GetClientAbsOrigin(client, from);
+	from[2] += 30.0;
+	
+	int players[MAXTF2PLAYERS];
+	int enemies = GetGroup(client, Group_Enemies, null, players);
+	while(count < enemies && (most < 1 || count < most))
+	{
+		if(next == -1)
+		{
+			float closest = distance;
+			for(int i; i < enemies; i++)
+			{
+				if(hit[players[i]] || !IsPlayerAlive(players[i]))
+					continue;
+				
+				GetClientAbsOrigin(players[i], to);
+				to[2] += 30.0;
+				
+				float away = GetVectorDistance(from, to);
+				if(away > closest)
+					continue;
+				
+				if(sight)
+				{
+					TR_TraceRayFilter(from, to, MASK_SOLID_BRUSHONLY, RayType_EndPoint, TraceNoEntities);
+					if(TR_DidHit())
+						continue;
+				}
+				
+				closest = away;
+				next = players[i];
+			}
+		}
+		
+		if(next < 1)
+			break;
+		
+		hit[next] = true;
+		count++;
+		
+		GetClientAbsOrigin(next, to);
+		to[2] += 30.0;
+		TE_SetupBeamPoints(from, to, LightningSprite, 0, 0, 35, 1.0, 25.0, 25.0, 0, 10.0, color, 40);
+		TE_SendToAll();
+		FF2R_EmitBossSoundToAll("sound_chain", client, _, next, _, SNDLEVEL_TRAIN);
+		
+		SDKHooks_TakeDamage(next, client, client, damage, type, _, _, to);
+		
+		damage *= multiply;
+		from = to;
+		next = -1;
+	}
+	
+	if(!count)
+		DoSlots(client, cfg, "miss_low", "miss_high");
 }
 
 void Rage_Damage(int client, const char[] ability, ConfigData cfg)
@@ -2863,6 +3037,7 @@ void FindButtons(int client, BossData cfg)
 	for(int i; i < MAX_BUTTONS; i++)
 	{
 		ButtonReadyAt[client][i] = 0.0;
+		ButtonUses[client][i] = 0;
 	}
 }
 
@@ -2886,6 +3061,8 @@ void CheckButtons(int client, int buttons)
 			boss.SetFloat("charge0", boss.GetFloat("charge0") - cfg.GetFloat("cost"));
 			ButtonReadyAt[client][i] = GetGameTime() + cfg.GetFloat("cooldown");
 			ButtonTextAt[client] = 0.0;
+			if(cfg.GetBool("limited", false))
+				ButtonUses[client][i]--;
 			
 			// One press only does one thing
 			DoSlots(client, cfg, "low", "high");
@@ -2904,6 +3081,9 @@ void CheckButtons(int client, int buttons)
 bool ButtonReady(int client, BossData boss, ConfigData cfg, int index)
 {
 	if(GetGameTime() < ButtonReadyAt[client][index] || boss.GetFloat("charge0") < cfg.GetFloat("cost") || MoveState[client])
+		return false;
+	
+	if(ButtonUses[client][index] < 1 && cfg.GetBool("limited", false))
 		return false;
 	
 	if(TF2_IsPlayerInCondition(client, TFCond_Dazed) || TF2_IsPlayerInCondition(client, TFCond_Taunting))
@@ -2937,6 +3117,15 @@ void DrawButtonTexts(int client, BossData boss)
 		char text[64];
 		if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString("text", text, sizeof(text)))
 			cfg.GetString("text_en", text, sizeof(text));
+		
+		if(cfg.GetBool("limited", false))
+		{
+			if(ButtonUses[client][i] < 1)
+				continue;
+			
+			if(text[0])
+				Format(text, sizeof(text), "%s (%dx)", text, ButtonUses[client][i]);
+		}
 		
 		if(text[0])
 			any = true;
