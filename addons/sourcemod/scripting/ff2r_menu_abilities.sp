@@ -26,12 +26,14 @@
 				"display"	"0.0"	// Starting display amount. If left blank, "start" is used
 				"rolling"	"0.0"	// Rolling animation speed
 				"hidden"	"false"	// If to show it at the spells it pays for, as a number of charges, and not on its own
+				"mode"		"-1"	// Only shown and gained in this mode (-1=Always), see "rage_menu_mode"
 				
 				"ontick"		"0.0"	// Gain every menu tick
 				"onkill"		"0.0"	// Gain on a kill
 				"onbossdeath"	"0.0"	// Gain when a boss dies
 				"onhurt"		"0.0"	// Gain for every point of damage taken
 				"ondamage"		"0.0"	// Gain for every point of damage dealt
+				"onhit"			"0.0"	// Gain every time the boss hurts someone, however much
 				"onairblast"	"0.0"	// Gain when airblasted
 			}
 		}
@@ -260,6 +262,7 @@ public void FF2R_OnBossCreated(int client, BossData boss, bool setup)
 							SetFloatFromFormula(mana, "onbossdeath", players);
 							SetFloatFromFormula(mana, "onhurt", players);
 							SetFloatFromFormula(mana, "ondamage", players);
+							SetFloatFromFormula(mana, "onhit", players);
 							SetFloatFromFormula(mana, "onairblast", players);
 						}
 					}
@@ -451,6 +454,7 @@ public void FF2R_OnBossModifier(int client, ConfigData cfg)
 							mana.SetFloat("onbossdeath", mana.GetFloat("onbossdeath") * multi);
 							mana.SetFloat("onhurt", mana.GetFloat("onhurt") * multi);
 							mana.SetFloat("ondamage", mana.GetFloat("ondamage") * multi);
+							mana.SetFloat("onhit", mana.GetFloat("onhit") * multi);
 							mana.SetFloat("onairblast", mana.GetFloat("onairblast") * multi);
 						}
 					}
@@ -490,7 +494,7 @@ public bool ShowMenuAll(int client, bool ticked)
 			if(ability.GetBool("hud", false))
 			{
 				if(enabled && ticked)
-					TickManas(boss, ability);
+					TickManas(client, boss, ability);
 				
 				ShowHud(client, boss, ability, enabled);
 				return true;
@@ -548,7 +552,7 @@ public void ShowMenu(int target, int client, BossData boss, AbilityData ability,
 			snap.GetKey(i, key, length);
 			
 			ConfigData mana = manas.GetSection(key);
-			if(mana)
+			if(mana && InMode(client, mana))
 			{
 				float maximum = mana.GetFloat("maximum");
 				float amount;
@@ -1105,7 +1109,7 @@ bool PressButton(int client, const char[] button)
 	return found;
 }
 
-void TickManas(BossData boss, AbilityData ability)
+void TickManas(int client, BossData boss, AbilityData ability)
 {
 	ConfigData manas = ability.GetSection("manas");
 	if(!manas)
@@ -1120,7 +1124,7 @@ void TickManas(BossData boss, AbilityData ability)
 		snap.GetKey(i, key, length);
 		
 		ConfigData mana = manas.GetSection(key);
-		if(!mana)
+		if(!mana || !InMode(client, mana))
 			continue;
 		
 		float amount = GetBossCharge(boss, key) + mana.GetFloat("ontick");
@@ -1524,7 +1528,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 									snap.GetKey(i, key, length);
 									
 									ConfigData mana = manas.GetSection(key);
-									if(mana)
+									if(mana && InMode(attacker, mana))
 									{
 										float amount = mana.GetFloat("onkill");
 										if(amount)
@@ -1588,7 +1592,10 @@ void OnPlayerHurt(Event event, const char[] name, bool dontBroadcast)
 			
 			int attacker = GetClientOfUserId(event.GetInt("attacker"));
 			if(victim != attacker && attacker > 0 && attacker <= MaxClients)
+			{
 				AddManaEvent(attacker, "ondamage", damage);
+				AddManaEvent(attacker, "onhit");
+			}
 		}
 	}
 }
@@ -1627,7 +1634,7 @@ void AddManaEvent(int client, const char[] event, float multi = 1.0)
 						snap.GetKey(i, key, length);
 						
 						ConfigData mana = manas.GetSection(key);
-						if(mana)
+						if(mana && InMode(client, mana))
 						{
 							float amount = mana.GetFloat(event);
 							if(amount)

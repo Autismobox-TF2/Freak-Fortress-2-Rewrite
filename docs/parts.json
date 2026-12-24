@@ -8927,6 +8927,18 @@
 									"type": "boolean"
 								},
 								{
+									"name": "mode",
+									"example": "-1",
+									"description": "Only shown and gained in this mode (-1=Always), see \"rage_menu_mode\"",
+									"options": [
+										{
+											"value": -1,
+											"text": "Always"
+										}
+									],
+									"type": "choice"
+								},
+								{
 									"name": "ontick",
 									"example": "0.0",
 									"description": "Gain every menu tick",
@@ -8954,6 +8966,12 @@
 									"name": "ondamage",
 									"example": "0.0",
 									"description": "Gain for every point of damage dealt",
+									"type": "number"
+								},
+								{
+									"name": "onhit",
+									"example": "0.0",
+									"description": "Gain every time the boss hurts someone, however much",
 									"type": "number"
 								},
 								{
