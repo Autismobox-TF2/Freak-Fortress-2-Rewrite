@@ -832,7 +832,7 @@
 			"name": "rage_speed",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "action",
-			"description": "Sets the movement speed. A Scout has 400, most classes 300",
+			"description": "Sets the movement speed. A Scout has 400, most classes 300. \"* 0.5\" halves the speed they have, \"+ 100\" adds to it",
 			"settings": [
 				{
 					"name": "slot",

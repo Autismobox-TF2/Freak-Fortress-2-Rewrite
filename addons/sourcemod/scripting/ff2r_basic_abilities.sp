@@ -247,7 +247,7 @@
 	}
 	
 	
-	"rage_speed"	// Sets the movement speed. A Scout has 400, most classes 300
+	"rage_speed"	// Sets the movement speed. A Scout has 400, most classes 300. "* 0.5" halves the speed they have, "+ 100" adds to it
 	{
 		"slot"			"0"			// Ability slot
 		"boss"			"520.0"		// Speed of the boss
@@ -931,6 +931,7 @@ float HudTextAt[MAXTF2PLAYERS];
 int SpeedBy[MAXTF2PLAYERS];
 float SpeedValue[MAXTF2PLAYERS];
 float SpeedUntil[MAXTF2PLAYERS];
+float SpeedBase[MAXTF2PLAYERS];	// What it was before
 bool HasSpecialSpeed[MAXTF2PLAYERS];
 bool SpeedHooked[MAXTF2PLAYERS];
 int ModelBy[MAXTF2PLAYERS];
@@ -2273,14 +2274,33 @@ void Rage_Speed(int client, ConfigData cfg)
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
-		float speed = cfg.GetFloat(GroupNames[group]);
-		if(speed <= 0.0)
+		char value[32];
+		cfg.GetString(GroupNames[group], value, sizeof(value));
+		TrimString(value);
+		
+		bool relative = value[0] == '*' || value[0] == '+';
+		float amount = StringToFloat(value[relative ? 1 : 0]);
+		if(amount <= 0.0)
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
+			float speed = amount;
+			if(relative)
+			{
+				// Another change that still runs doesn't add up
+				if(SpeedUntil[target] < GetGameTime() || SpeedBase[target] <= 0.0)
+					SpeedBase[target] = GetEntPropFloat(target, Prop_Send, "m_flMaxspeed");
+				
+				speed = value[0] == '*' ? SpeedBase[target] * amount : SpeedBase[target] + amount;
+			}
+			else if(SpeedUntil[target] < GetGameTime())
+			{
+				SpeedBase[target] = GetEntPropFloat(target, Prop_Send, "m_flMaxspeed");
+			}
+			
 			HookSpeed(target);
 			SpeedBy[target] = client;
 			SpeedValue[target] = speed;
