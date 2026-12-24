@@ -273,6 +273,62 @@
 			]
 		},
 		{
+			"name": "special_condition",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Conditions the boss has all the time, or while holding a button that uses up rage",
+			"settings": [
+				{
+					"name": "start",
+					"example": "5 ; 3.0",
+					"description": "Conditions and durations for when the boss spawns",
+					"type": "text"
+				},
+				{
+					"name": "always",
+					"example": "57 ; 64",
+					"description": "Conditions without durations. With \"button\", only while it is held",
+					"type": "text"
+				},
+				{
+					"name": "button",
+					"example": "0",
+					"description": "Button to hold (0=None, 11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 0,
+							"text": "None"
+						},
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "minimum",
+					"example": "20.0",
+					"description": "Rage needed to begin with the button",
+					"type": "number"
+				},
+				{
+					"name": "drain",
+					"example": "2.5",
+					"description": "Rage used up every second with the button",
+					"type": "number"
+				}
+			]
+		},
+		{
 			"name": "rage_speed",
 			"plugin": "ff2r_basic_abilities",
 			"kind": "action",

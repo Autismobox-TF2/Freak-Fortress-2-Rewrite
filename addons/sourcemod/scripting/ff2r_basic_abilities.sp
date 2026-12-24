@@ -103,6 +103,18 @@
 	}
 	
 	
+	"special_condition"	// Conditions the boss has all the time, or while holding a button that uses up rage
+	{
+		"start"			"5 ; 3.0"	// Conditions and durations for when the boss spawns
+		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is held
+		"button"		"0"			// Button to hold (0=None, 11=M2, 13=Reload, 25=M3)
+		"minimum"		"20.0"		// Rage needed to begin with the button
+		"drain"			"2.5"		// Rage used up every second with the button
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
 	"rage_speed"	// Sets the movement speed. A Scout has 400, most classes 300
 	{
 		"slot"			"0"			// Ability slot
@@ -319,6 +331,10 @@ Handle ScaleTimer[MAXTF2PLAYERS];
 int OutlineBy[MAXTF2PLAYERS];
 Handle OutlineTimer[MAXTF2PLAYERS];
 
+bool HasConditions[MAXTF2PLAYERS];
+bool ConditionsOn[MAXTF2PLAYERS];
+float ConditionsAt[MAXTF2PLAYERS];	// When they were last checked
+
 bool HasGlide[MAXTF2PLAYERS];
 bool GlideJumpHeld[MAXTF2PLAYERS];
 float GlideSince[MAXTF2PLAYERS];	// 0.0 when not gliding
@@ -389,6 +405,7 @@ public void OnPluginEnd()
 		{
 			ReleaseHold(client);
 			UndoChanges(client);
+			StopConditions(client);
 			if(GetSpecialScale(client) != 1.0)
 				SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
 		}
@@ -413,6 +430,7 @@ public void OnMapEnd()
 	{
 		delete HoldTimer[client];
 		ForgetChanges(client);
+		ConditionsOn[client] = false;
 	}
 }
 
@@ -420,6 +438,7 @@ public void OnClientDisconnect(int client)
 {
 	delete HoldTimer[client];
 	ForgetChanges(client);
+	ConditionsOn[client] = false;
 }
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
@@ -430,6 +449,9 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	HasSpecialSpeed[client] = cfg.GetAbility("special_speed").IsMyPlugin();
 	if(HasSpecialSpeed[client])
 		HookSpeed(client);
+	
+	StopConditions(client);
+	HasConditions[client] = cfg.GetAbility("special_condition").IsMyPlugin();
 	
 	HasGlide[client] = cfg.GetAbility("special_glide").IsMyPlugin();
 	GlideSince[client] = 0.0;
@@ -443,10 +465,19 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 {
 	if(!ScaleBy[client] && GetSpecialScale(client) != 1.0)
 		SetEntPropFloat(client, Prop_Send, "m_flModelScale", GetSpecialScale(client));
+	
+	if(weapons && HasConditions[client])
+	{
+		char buffer[256];
+		if(FF2R_GetBossData(client).GetAbility("special_condition").GetString("start", buffer, sizeof(buffer)))
+			AddConditions(client, buffer, client);
+	}
 }
 
 public void FF2R_OnBossRemoved(int client)
 {
+	StopConditions(client);
+	HasConditions[client] = false;
 	BossLife[client]++;
 	TargetOf[client] = 0;
 	HasHudText[client] = false;
@@ -562,6 +593,9 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
+	if(HasConditions[client])
+		HoldConditions(client, buttons);
+	
 	if(HasGlide[client])
 		Glide(client, buttons);
 	
@@ -980,6 +1014,88 @@ void AddConditions(int client, const char[] list, int inflictor)
 		else
 		{
 			TF2Tools_AddCondition(client, condition, duration, inflictor);
+		}
+	}
+}
+
+// Keeps the conditions of special_condition on the boss, and takes the rage they cost
+void HoldConditions(int client, int buttons)
+{
+	float time = GetGameTime();
+	float passed = time - ConditionsAt[client];
+	if(passed >= 0.0 && passed < 0.1)
+		return;
+	
+	ConditionsAt[client] = time;
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_condition");
+	
+	if(!cfg || !IsPlayerAlive(client))
+	{
+		StopConditions(client);
+		return;
+	}
+	
+	int button = cfg.GetInt("button");
+	if(button > 0)
+	{
+		float rage = boss.GetFloat("charge0");
+		float needed = ConditionsOn[client] ? 0.5 : cfg.GetFloat("minimum");
+		if(!(buttons & (1 << button)) || rage < needed)
+		{
+			StopConditions(client);
+			return;
+		}
+		
+		// Nothing for the first moment, and not too much after a freeze
+		if(ConditionsOn[client])
+		{
+			rage -= cfg.GetFloat("drain") * (passed < 0.0 || passed > 0.5 ? 0.1 : passed);
+			boss.SetFloat("charge0", rage > 0.0 ? rage : 0.0);
+		}
+	}
+	
+	SetConditions(client, cfg, true);
+	ConditionsOn[client] = true;
+}
+
+void StopConditions(int client)
+{
+	if(!ConditionsOn[client])
+		return;
+	
+	ConditionsOn[client] = false;
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(boss)
+	{
+		AbilityData cfg = boss.GetAbility("special_condition");
+		if(cfg)
+			SetConditions(client, cfg, false);
+	}
+}
+
+void SetConditions(int client, ConfigData cfg, bool on)
+{
+	char list[256], buffers[32][8];
+	cfg.GetString("always", list, sizeof(list));
+	int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < count; i++)
+	{
+		TFCond condition = view_as<TFCond>(StringToInt(buffers[i]));
+		if(condition <= view_as<TFCond>(0) || TF2_IsPlayerInCondition(client, condition) == on)
+			continue;
+		
+		if(on)
+		{
+			TF2Tools_AddCondition(client, condition, TFCondDuration_Infinite, client);
+		}
+		else
+		{
+			TF2Tools_RemoveCondition(client, condition);
 		}
 	}
 }
