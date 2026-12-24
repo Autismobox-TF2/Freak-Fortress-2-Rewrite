@@ -42,4 +42,3 @@ Ordered by a guess at how much they change a fight. Re-order once the boss list 
 - [ ] **50DKP 2.0 bosses:** support its natives and `"version" "2"`, or convert those bosses by hand. Decide once the boss list shows how many there are.
 - [ ] **Two abilities with the same name in one boss:** keep both when loading, or rename them while porting.
 - [ ] **Old default ability plugins:** convert every config to FF2R abilities, or keep the old plugins installed next to them.
-- [ ] **Upstream:** send fixes to [Batfoxkid/Freak-Fortress-2-Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite), or keep them in this fork.

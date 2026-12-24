@@ -19,6 +19,10 @@ A new boss, or an ability only one boss uses, does not belong here.
 5. Compile, then test on a server.
 6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
 
+## Sending changes to the original project
+
+Work is merged into this fork's `main` first. Do not open pull requests on Batfoxkid's repository unless the project owner asks: it is not yet known whether it accepts contributions written with AI. To keep that option open, keep each change small, keep fork-only changes in separate commits, and do not reformat code you are not changing.
+
 ## Compiling
 
 Continuous integration compiles every pull request to `main` with SourceMod 1.12 and 1.13, first without the optional includes and then with them. Both must pass, so code that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
