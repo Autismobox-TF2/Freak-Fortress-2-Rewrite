@@ -660,6 +660,8 @@
 		"slot"			"0"			// Ability slot
 		"amount"		"0.1"		// Health to give, as a part of the maximum health (0.1=10%), or as points when above 1
 		"overheal"		"1.0"		// Healing stops at this many times the maximum health
+		"repeat"		"0"			// How often to heal again
+		"interval"		"0.5"		// Time between that
 		"boss"			"true"		// If to heal the boss
 		"target"		"false"		// If to heal the target
 		"enemies"		"false"		// If to heal enemies
@@ -1344,7 +1346,8 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_heal", false))
 	{
-		Rage_Heal(client, cfg);
+		StartRepeat(client, ability, cfg);
+		DoHeal(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_shield", false))
 	{
@@ -2337,21 +2340,26 @@ void Rage_Chain(int client, ConfigData cfg)
 
 void Rage_Damage(int client, const char[] ability, ConfigData cfg)
 {
+	StartRepeat(client, ability, cfg);
+	DoDamage(client, cfg);
+}
+
+// Does the same part again a few times, for parts with "repeat" and "interval"
+void StartRepeat(int client, const char[] ability, ConfigData cfg)
+{
 	int count = cfg.GetInt("repeat");
 	if(count > 0)
 	{
 		DataPack pack;
-		CreateDataTimer(cfg.GetFloat("interval", 0.5), Timer_RepeatDamage, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+		CreateDataTimer(cfg.GetFloat("interval", 0.5), Timer_Repeat, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(BossLife[client]);
 		pack.WriteString(ability);
 		pack.WriteCell(count);
 	}
-	
-	DoDamage(client, cfg);
 }
 
-Action Timer_RepeatDamage(Handle timer, DataPack pack)
+Action Timer_Repeat(Handle timer, DataPack pack)
 {
 	pack.Reset();
 	int client = GetClientOfUserId(pack.ReadCell());
@@ -2374,7 +2382,11 @@ Action Timer_RepeatDamage(Handle timer, DataPack pack)
 	pack.Position = pos;
 	pack.WriteCell(left);
 	
-	DoDamage(client, cfg);
+	if(!StrContains(ability, "rage_heal", false))
+		DoHeal(client, cfg);
+	else
+		DoDamage(client, cfg);
+	
 	return left > 0 ? Plugin_Continue : Plugin_Stop;
 }
 
@@ -2629,7 +2641,7 @@ void Rage_Ammo(int client, ConfigData cfg)
 	}
 }
 
-void Rage_Heal(int client, ConfigData cfg)
+void DoHeal(int client, ConfigData cfg)
 {
 	float amount = cfg.GetFloat("amount", 0.1);
 	float overheal = cfg.GetFloat("overheal", 1.0);

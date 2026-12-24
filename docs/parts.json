@@ -2390,6 +2390,18 @@
 					"type": "number"
 				},
 				{
+					"name": "repeat",
+					"example": "0",
+					"description": "How often to heal again",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between that",
+					"type": "number"
+				},
+				{
 					"name": "boss",
 					"example": "true",
 					"description": "If to heal the boss",
