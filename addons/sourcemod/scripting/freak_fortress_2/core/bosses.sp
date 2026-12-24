@@ -1963,6 +1963,23 @@ void Bosses_Equip(int client)
 	CreateTimer(0.1, Bosses_EquipTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
+// Equips everything at once, for a boss that is already in play
+void Bosses_EquipNow(int client, bool keepHealth)
+{
+	int health = GetClientHealth(client);
+	int lives = Client(client).Lives;
+	
+	EquipBoss(client, true);
+	
+	if(keepHealth)
+	{
+		SetEntityHealth(client, health);
+		Client(client).Lives = lives;
+		Bosses_SetSpeed(client);
+		Gamemode_UpdateHUD(GetClientTeam(client));
+	}
+}
+
 static Action Bosses_EquipTimer(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
@@ -3287,7 +3304,7 @@ static void DisableSubplugins()
 		{
 			PluginsEnabled = false;
 
-			StrCat(folder, sizeof(folder), "\\");
+			int length = strlen(folder);
 
 			ArrayList list = new ArrayList(PLATFORM_MAX_PATH);
 			
@@ -3298,7 +3315,8 @@ static void DisableSubplugins()
 			{
 				Handle plugin = ReadPlugin(iter);
 				GetPluginFilename(plugin, filename, sizeof(filename));
-				if(!StrContains(filename, folder, false))
+				// Windows uses backslashes, Linux uses forward slashes
+				if(!StrContains(filename, folder, false) && (filename[length] == '/' || filename[length] == '\\'))
 					list.PushString(filename);
 			}
 			delete iter;

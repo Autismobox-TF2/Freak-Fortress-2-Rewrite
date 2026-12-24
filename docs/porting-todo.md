@@ -10,10 +10,11 @@ Rules for this list:
 
 ## Reusable ability parts
 
-Abilities are split into small parts that any boss can combine, as described in the boss repository's best practices.
+Abilities are split into small parts that any boss can combine, as described in the boss repository's best practices. Parts for targets, freezing, delays and loadouts are in `ff2r_basic_abilities.sp`, and its opening comment lists them.
 
 - [ ] List the parts FF2R's bundled abilities already offer, and which of them do several jobs at once
 - [ ] Agree on shared argument names, such as `duration`, `distance` and `delay`, and on one way to describe targets
+- [ ] Let `rage_ability_management` set the aim distance and width for its "Aimed" flag. They are fixed at 10000 and 20
 - [ ] When a port needs a one-off ability, add its missing parts here with the boss's name
 
 ## Features to add to FF2R
@@ -36,7 +37,6 @@ Ported bosses do not use this code, so these come after the features above. They
 - [ ] **`FF2_ReportError` reads the wrong parameter.** It shares a handler with `FF2_LogError`, which takes the message from parameter 1. Here parameter 1 is the boss index and the message is parameter 2. Fix: give it its own handler.
 - [ ] **`FF2_DoAbility` does nothing when the plugin name ends in `.smx`** and the config sets `plugin_name`. Old plugins pass `this_plugin_name`, which has that ending. Fix: strip it, as `FF2_HasAbility` does.
 - [ ] **Boss index `-1` can resolve to a player who is not a boss**, because -1 is also the "no boss" value. Fix: make `FindClientOfBossIndex` return -1 for negative indexes, after checking its other callers.
-- [ ] **Old plugins never unload on Linux** (**confirmed**, SourceMod 1.12.0.7268). `DisableSubplugins` looks for `freaks\`, but Linux paths use `/`. To see it, put a plugin in `plugins/freaks`, run `ff2_loadsubplugins` and then `ff2_unloadsubplugins`: it is still listed. Fix: accept both.
 
 ## Not planned
 

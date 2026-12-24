@@ -37,6 +37,7 @@ jobs:
         run: |
           mkdir -p plugins
           spcomp -E -O2 -v2 -i "include" -o "plugins/freak_fortress_2.smx" freak_fortress_2.sp
+          spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_basic_abilities.smx" ff2r_basic_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_danmaku_abilities.smx" ff2r_danmaku_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_default_abilities.smx" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_epic_abilities.smx" ff2r_epic_abilities.sp
@@ -112,6 +113,7 @@ jobs:
         run: |
           mkdir -p plugins
           spcomp -E -O2 -v2 -i "include" -o "plugins/freak_fortress_2.smx" freak_fortress_2.sp
+          spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_basic_abilities.smx" ff2r_basic_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_danmaku_abilities.smx" ff2r_danmaku_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_default_abilities.smx" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_epic_abilities.smx" ff2r_epic_abilities.sp
