@@ -466,7 +466,11 @@ void CopyWeapons(int client, int target, ConfigData cfg)
 		
 		int ammo = GetEntProp(entity, Prop_Send, "m_iPrimaryAmmoType");
 		if(ammo != -1)
+		{
+			// The boss can still have ammo of its old class, which may be over the new limit
+			SetEntProp(client, Prop_Send, "m_iAmmo", 0, _, ammo);
 			GivePlayerAmmo(client, 9999, ammo, true);
+		}
 		
 		if(slot <= TFWeaponSlot_Melee)
 			active = entity;
