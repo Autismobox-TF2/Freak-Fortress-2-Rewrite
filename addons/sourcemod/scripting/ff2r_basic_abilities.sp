@@ -149,6 +149,8 @@
 		// 64: Explosion
 		// 256: Electric
 		// 1048576: Critical hit
+		"repeat"		"0"			// How many more times to do it, to everyone who is in range by then
+		"interval"		"0.5"		// Time between those
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -217,6 +219,89 @@
 		"enemies"		"false"		// If to show it on enemies
 		"allies"		"false"		// If to show it on allies
 		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_color"	// Colors players, or makes them see-through. Weapons and cosmetics too
+	{
+		"slot"			"0"			// Ability slot
+		"color"			"255 ; 255 ; 255 ; 128"	// Red, green, blue and alpha. Alpha 0 is invisible
+		"duration"		"10.0"		// Duration, 0 to keep it
+		"boss"			"true"		// If to color the boss
+		"target"		"false"		// If to color the target
+		"enemies"		"false"		// If to color enemies
+		"allies"		"false"		// If to color allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_color"	// Color of the boss when "rage_color" is not changing it
+	{
+		"color"			"255 ; 0 ; 0 ; 255"	// Red, green, blue and alpha
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_fog"	// Covers the map in fog
+	{
+		"slot"			"0"			// Ability slot
+		"color"			"255 ; 255 ; 255"	// Red, green and blue
+		"start"			"64.0"		// Distance where the fog begins
+		"end"			"384.0"		// Distance where it is thickest
+		"density"		"1.0"		// Thickness at the end, from 0.0 to 1.0
+		"duration"		"8.0"		// Duration
+		"boss"			"true"		// If the boss sees it
+		"enemies"		"true"		// If enemies see it
+		"allies"		"true"		// If allies see it
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_taunt"	// Makes players taunt
+	{
+		"slot"			"0"			// Ability slot
+		"through uber"	"false"		// If invulnerable players have to taunt too
+		"boss"			"false"		// If the boss taunts
+		"target"		"false"		// If the target taunts
+		"enemies"		"true"		// If enemies taunt
+		"allies"		"false"		// If allies taunt
+		"distance"		"800.0"		// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"rage_command"	// Runs a console command, for effects of other plugins. Better use a part where there is one
+	{
+		"slot"			"0"			// Ability slot
+		"command"		"sm_freeze {player} 5"	// Command, {player} becomes each chosen player
+		"end"			""			// Command to run after the duration
+		"duration"		"0.0"		// Time before the end command
+		"as player"		"false"		// If the player runs it. If false, the server does
+		"boss"			"false"		// If to run it for the boss. With nobody chosen it runs once
+		"target"		"false"		// If to run it for the target
+		"enemies"		"true"		// If to run it for enemies
+		"allies"		"false"		// If to run it for allies
+		"distance"		"800.0"		// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_basic_abilities"
+	}
+	
+	
+	"special_kill_icon"	// Changes the icon in the kill feed
+	{
+		"icons"	// Item index or weapon name, "*" for any
+		{
+			"5"				"fists"			// Icon for item index 5
+			"tribalkukri"	"sandman"		// Icon in place of the Tribalman's Shiv
+			"*"				"saw_kill"		// Icon for everything else
+		}
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -330,6 +415,15 @@ int ScaleBy[MAXTF2PLAYERS];
 Handle ScaleTimer[MAXTF2PLAYERS];
 int OutlineBy[MAXTF2PLAYERS];
 Handle OutlineTimer[MAXTF2PLAYERS];
+int ColorBy[MAXTF2PLAYERS];
+Handle ColorTimer[MAXTF2PLAYERS];
+
+// There is one fog at a time
+int FogRef = INVALID_ENT_REFERENCE;
+int FogBy;
+Handle FogTimer;
+int FogBefore[MAXTF2PLAYERS] = { INVALID_ENT_REFERENCE, ... };	// The map's own fog
+bool FogOn[MAXTF2PLAYERS];
 
 bool HasConditions[MAXTF2PLAYERS];
 bool ConditionsOn[MAXTF2PLAYERS];
@@ -379,6 +473,8 @@ public void OnPluginStart()
 	SyncHud = CreateHudSynchronizer();
 	
 	HookEvent("player_death", OnPlayerDeath);
+	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
+	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	
 	TF2Tools_PluginStart();
 	Subplugin_PluginStart();
@@ -408,8 +504,13 @@ public void OnPluginEnd()
 			StopConditions(client);
 			if(GetSpecialScale(client) != 1.0)
 				SetEntPropFloat(client, Prop_Send, "m_flModelScale", 1.0);
+			
+			if(HasSpecialColor(client))
+				SetColor(client, 255, 255, 255, 255);
 		}
 	}
+	
+	EndFog();
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -426,11 +527,16 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnMapEnd()
 {
+	delete FogTimer;
+	FogBy = 0;
+	FogRef = INVALID_ENT_REFERENCE;
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		delete HoldTimer[client];
 		ForgetChanges(client);
 		ConditionsOn[client] = false;
+		FogOn[client] = false;
 	}
 }
 
@@ -439,6 +545,7 @@ public void OnClientDisconnect(int client)
 	delete HoldTimer[client];
 	ForgetChanges(client);
 	ConditionsOn[client] = false;
+	FogOn[client] = false;
 }
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
@@ -466,6 +573,9 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 	if(!ScaleBy[client] && GetSpecialScale(client) != 1.0)
 		SetEntPropFloat(client, Prop_Send, "m_flModelScale", GetSpecialScale(client));
 	
+	if(weapons && !ColorBy[client])
+		RequestFrame(Frame_SpecialColor, GetClientUserId(client));
+	
 	if(weapons && HasConditions[client])
 	{
 		char buffer[256];
@@ -478,6 +588,12 @@ public void FF2R_OnBossRemoved(int client)
 {
 	StopConditions(client);
 	HasConditions[client] = false;
+	
+	if(HasSpecialColor(client))
+		SetColor(client, 255, 255, 255, 255);
+	
+	if(FogBy == client)
+		EndFog();
 	BossLife[client]++;
 	TargetOf[client] = 0;
 	HasHudText[client] = false;
@@ -504,6 +620,9 @@ public void FF2R_OnBossRemoved(int client)
 		
 		if(ScaleBy[target] == client || target == client)
 			UndoScale(target, target == client);
+		
+		if(ColorBy[target] == client || target == client)
+			UndoColor(target, target == client);
 	}
 }
 
@@ -560,7 +679,23 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_damage", false))
 	{
-		Rage_Damage(client, cfg);
+		Rage_Damage(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_color", false))
+	{
+		Rage_Color(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_fog", false))
+	{
+		Rage_Fog(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_taunt", false))
+	{
+		Rage_Taunt(client, cfg);
+	}
+	else if(!StrContains(ability, "rage_command", false))
+	{
+		Rage_Command(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_model", false))
 	{
@@ -644,6 +779,21 @@ int GetTarget(int client)
 {
 	int target = GetClientOfUserId(TargetOf[client]);
 	return (target && IsClientInGame(target) && IsPlayerAlive(target)) ? target : 0;
+}
+
+// If a part with "true" and "false" for each group should affect this one.
+// The usual group only counts when the config doesn't choose any
+bool IsChosen(ConfigData cfg, int group, int usual)
+{
+	char buffer[8];
+	bool any;
+	for(int i; i < Group_MAX; i++)
+	{
+		if(cfg.GetString(GroupNames[i], buffer, sizeof(buffer)) && cfg.GetBool(GroupNames[i], false))
+			any = true;
+	}
+	
+	return any ? cfg.GetBool(GroupNames[group], false) : (group == usual && !cfg.GetString(GroupNames[group], buffer, sizeof(buffer)));
 }
 
 // The living players of a group, "distance" limits enemies and allies
@@ -1180,7 +1330,50 @@ void UndoSpeed(int client)
 	}
 }
 
-void Rage_Damage(int client, ConfigData cfg)
+void Rage_Damage(int client, const char[] ability, ConfigData cfg)
+{
+	int count = cfg.GetInt("repeat");
+	if(count > 0)
+	{
+		DataPack pack;
+		CreateDataTimer(cfg.GetFloat("interval", 0.5), Timer_RepeatDamage, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(BossLife[client]);
+		pack.WriteString(ability);
+		pack.WriteCell(count);
+	}
+	
+	DoDamage(client, cfg);
+}
+
+Action Timer_RepeatDamage(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg)
+		return Plugin_Stop;
+	
+	DataPackPos pos = pack.Position;
+	int left = pack.ReadCell() - 1;
+	pack.Position = pos;
+	pack.WriteCell(left);
+	
+	DoDamage(client, cfg);
+	return left > 0 ? Plugin_Continue : Plugin_Stop;
+}
+
+void DoDamage(int client, ConfigData cfg)
 {
 	int type = cfg.GetInt("type");
 	
@@ -1214,7 +1407,7 @@ void Rage_Model(int client, const char[] ability, ConfigData cfg)
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
-		if(!cfg.GetBool(GroupNames[group], group == Group_Boss))
+		if(!IsChosen(cfg, group, Group_Boss))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
@@ -1321,7 +1514,7 @@ void Rage_Outline(int client, ConfigData cfg)
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
-		if(!cfg.GetBool(GroupNames[group], group == Group_Enemies))
+		if(!IsChosen(cfg, group, Group_Enemies))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
@@ -1365,7 +1558,7 @@ void Rage_Particle(int client, ConfigData cfg)
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
-		if(!cfg.GetBool(GroupNames[group], group == Group_Boss))
+		if(!IsChosen(cfg, group, Group_Boss))
 			continue;
 		
 		int count = GetGroup(client, group, cfg, players);
@@ -1403,8 +1596,337 @@ void AttachParticle(int client, const char[] effect, float duration, float heigh
 	AcceptEntityInput(entity, "FireUser1");
 }
 
+// Reads "red ; green ; blue ; alpha"
+bool GetColor(ConfigData cfg, int color[4])
+{
+	char buffer[64], buffers[4][8];
+	if(!cfg.GetString("color", buffer, sizeof(buffer)))
+		return false;
+	
+	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < 4; i++)
+	{
+		color[i] = i < count ? StringToInt(buffers[i]) : 255;
+	}
+	return true;
+}
+
+void Rage_Color(int client, ConfigData cfg)
+{
+	int color[4];
+	if(!GetColor(cfg, color))
+		return;
+	
+	float duration = cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			ColorBy[target] = client;
+			delete ColorTimer[target];
+			if(duration > 0.0)
+				ColorTimer[target] = CreateTimer(duration, Timer_UndoColor, target);
+			
+			SetColor(target, color[0], color[1], color[2], color[3]);
+		}
+	}
+}
+
+Action Timer_UndoColor(Handle timer, int client)
+{
+	ColorTimer[client] = null;
+	UndoColor(client);
+	return Plugin_Continue;
+}
+
+void UndoColor(int client, bool removed = false)
+{
+	if(ColorBy[client])
+	{
+		ColorBy[client] = 0;
+		delete ColorTimer[client];
+		
+		int color[4] = { 255, 255, 255, 255 };
+		if(!removed && HasSpecialColor(client))
+			GetColor(FF2R_GetBossData(client).GetAbility("special_color"), color);
+		
+		SetColor(client, color[0], color[1], color[2], color[3]);
+	}
+}
+
+bool HasSpecialColor(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	return boss && boss.GetAbility("special_color").IsMyPlugin();
+}
+
+// Later, so weapons and cosmetics are there too
+void Frame_SpecialColor(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	int color[4];
+	if(client && !ColorBy[client] && IsPlayerAlive(client) && HasSpecialColor(client) && GetColor(FF2R_GetBossData(client).GetAbility("special_color"), color))
+		SetColor(client, color[0], color[1], color[2], color[3]);
+}
+
+void SetColor(int client, int red, int green, int blue, int alpha)
+{
+	RenderMode mode = alpha == 255 ? RENDER_NORMAL : RENDER_TRANSCOLOR;
+	SetEntityRenderMode(client, mode);
+	SetEntityRenderColor(client, red, green, blue, alpha);
+	
+	// Weapons and cosmetics only fade along, they keep their own color
+	int length = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
+	for(int i; i < length; i++)
+	{
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+		if(weapon > MaxClients)
+			SetAlpha(weapon, alpha);
+	}
+	
+	int entity = MaxClients + 1;
+	while((entity = FindEntityByClassname(entity, "tf_wearable*")) != -1)
+	{
+		if(GetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity") == client)
+			SetAlpha(entity, alpha);
+	}
+}
+
+void SetAlpha(int entity, int alpha)
+{
+	int red, green, blue, old;
+	GetEntityRenderColor(entity, red, green, blue, old);
+	if(old == alpha || (!old && alpha == 255))
+		return;	// Weapons hidden by their config stay hidden
+	
+	SetEntityRenderMode(entity, alpha == 255 ? RENDER_NORMAL : RENDER_TRANSCOLOR);
+	SetEntityRenderColor(entity, red, green, blue, alpha);
+}
+
+void Rage_Fog(int client, ConfigData cfg)
+{
+	EndFog();
+	
+	int color[4] = { 255, 255, 255, 255 };
+	GetColor(cfg, color);
+	
+	int fog = CreateEntityByName("env_fog_controller");
+	if(fog == -1)
+		return;
+	
+	char buffer[32];
+	FormatEx(buffer, sizeof(buffer), "%d %d %d", color[0], color[1], color[2]);
+	DispatchKeyValue(fog, "targetname", "ff2r_fog");
+	DispatchKeyValue(fog, "fogenable", "1");
+	DispatchKeyValue(fog, "fogcolor", buffer);
+	DispatchKeyValue(fog, "fogcolor2", buffer);
+	DispatchKeyValueFloat(fog, "fogstart", cfg.GetFloat("start", 64.0));
+	DispatchKeyValueFloat(fog, "fogend", cfg.GetFloat("end", 384.0));
+	DispatchKeyValueFloat(fog, "fogmaxdensity", cfg.GetFloat("density", 1.0));
+	DispatchSpawn(fog);
+	AcceptEntityInput(fog, "TurnOn");
+	
+	FogRef = EntIndexToEntRef(fog);
+	FogBy = client;
+	FogTimer = CreateTimer(cfg.GetFloat("duration", 8.0), Timer_EndFog);
+	
+	bool boss = cfg.GetBool("boss", true);
+	bool enemies = cfg.GetBool("enemies", true);
+	bool allies = cfg.GetBool("allies", true);
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || !(target == client ? boss : GetClientTeam(target) == team ? allies : enemies))
+			continue;
+		
+		int before = GetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl");
+		FogBefore[target] = before == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(before);
+		FogOn[target] = true;
+		SetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl", fog);
+	}
+}
+
+Action Timer_EndFog(Handle timer)
+{
+	FogTimer = null;
+	EndFog();
+	return Plugin_Continue;
+}
+
+void EndFog()
+{
+	delete FogTimer;
+	FogBy = 0;
+	
+	int fog = EntRefToEntIndex(FogRef);
+	FogRef = INVALID_ENT_REFERENCE;
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!FogOn[target])
+			continue;
+		
+		FogOn[target] = false;
+		
+		// A respawn or an area of the map can have changed it in the meantime
+		if(IsClientInGame(target) && GetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl") == fog)
+			SetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl", EntRefToEntIndex(FogBefore[target]));
+	}
+	
+	if(fog != -1)
+		RemoveEntity(fog);
+}
+
+void Rage_Taunt(int client, ConfigData cfg)
+{
+	bool uber = cfg.GetBool("through uber", false);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			if(uber || !TF2_IsPlayerInCondition(players[i], TFCond_Ubercharged))
+				FakeClientCommand(players[i], "taunt");
+		}
+	}
+}
+
+void Rage_Command(int client, ConfigData cfg)
+{
+	char command[256], ending[256];
+	cfg.GetString("command", command, sizeof(command));
+	cfg.GetString("end", ending, sizeof(ending));
+	bool asPlayer = cfg.GetBool("as player", false);
+	float duration = cfg.GetFloat("duration");
+	
+	bool anyone;
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], false))
+			continue;
+		
+		anyone = true;
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			RunCommand(players[i], command, asPlayer);
+			if(ending[0])
+				RunCommandLater(players[i], ending, asPlayer, duration);
+		}
+	}
+	
+	if(!anyone)
+	{
+		RunCommand(0, command, false);
+		if(ending[0])
+			RunCommandLater(0, ending, false, duration);
+	}
+}
+
+void RunCommand(int client, const char[] command, bool asPlayer)
+{
+	if(!command[0])
+		return;
+	
+	char buffer[256], player[16];
+	strcopy(buffer, sizeof(buffer), command);
+	if(client)
+	{
+		FormatEx(player, sizeof(player), "#%d", GetClientUserId(client));
+		ReplaceString(buffer, sizeof(buffer), "{player}", player);
+	}
+	
+	if(asPlayer && client)
+	{
+		FakeClientCommand(client, "%s", buffer);
+	}
+	else
+	{
+		ServerCommand("%s", buffer);
+	}
+}
+
+void RunCommandLater(int client, const char[] command, bool asPlayer, float delay)
+{
+	// Also runs when the boss is gone, so nothing stays on
+	DataPack pack;
+	CreateDataTimer(delay, Timer_Command, pack);
+	pack.WriteCell(client ? GetClientUserId(client) : 0);
+	pack.WriteCell(asPlayer);
+	pack.WriteString(command);
+}
+
+Action Timer_Command(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int userid = pack.ReadCell();
+	int client = userid ? GetClientOfUserId(userid) : 0;
+	if(userid && !client)
+		return Plugin_Continue;
+	
+	bool asPlayer = pack.ReadCell();
+	char command[256];
+	pack.ReadString(command, sizeof(command));
+	RunCommand(client, command, asPlayer);
+	return Plugin_Continue;
+}
+
+Action OnKillIcon(Event event, const char[] name, bool dontBroadcast)
+{
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	BossData boss;
+	if(attacker)
+		boss = FF2R_GetBossData(attacker);
+	
+	if(!boss)
+		return Plugin_Continue;
+	
+	AbilityData cfg = boss.GetAbility("special_kill_icon");
+	if(!cfg.IsMyPlugin())
+		return Plugin_Continue;
+	
+	ConfigData icons = cfg.GetSection("icons");
+	if(!icons)
+		return Plugin_Continue;
+	
+	char key[64], icon[64];
+	if(event.GetInt("weapon_def_index", -1) >= 0)
+	{
+		IntToString(event.GetInt("weapon_def_index"), key, sizeof(key));
+		icons.GetString(key, icon, sizeof(icon));
+	}
+	
+	if(!icon[0])
+	{
+		event.GetString("weapon", key, sizeof(key));
+		if(!key[0] || !icons.GetString(key, icon, sizeof(icon)))
+			icons.GetString("*", icon, sizeof(icon));
+	}
+	
+	if(!icon[0])
+		return Plugin_Continue;
+	
+	event.SetString("weapon", icon);
+	event.SetString("weapon_logclassname", icon);
+	return Plugin_Changed;
+}
+
 void UndoChanges(int client)
 {
+	UndoColor(client);
 	UndoOutline(client);
 	UndoSpeed(client);
 	UndoModel(client);
@@ -1420,6 +1942,8 @@ void ForgetChanges(int client)
 	ModelBy[client] = 0;
 	ScaleBy[client] = 0;
 	OutlineBy[client] = 0;
+	ColorBy[client] = 0;
+	delete ColorTimer[client];
 	delete ModelTimer[client];
 	delete ScaleTimer[client];
 	delete OutlineTimer[client];

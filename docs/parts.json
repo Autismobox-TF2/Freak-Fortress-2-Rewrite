@@ -451,6 +451,18 @@
 						}
 					],
 					"type": "flags"
+				},
+				{
+					"name": "repeat",
+					"example": "0",
+					"description": "How many more times to do it, to everyone who is in range by then",
+					"type": "number"
+				},
+				{
+					"name": "interval",
+					"example": "0.5",
+					"description": "Time between those",
+					"type": "number"
 				}
 			]
 		},
@@ -689,6 +701,289 @@
 					"example": "",
 					"description": "Max distance of enemies and allies",
 					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_color",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Colors players, or makes them see-through. Weapons and cosmetics too",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 255 ; 255 ; 128",
+					"description": "Red, green, blue and alpha. Alpha 0 is invisible",
+					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "10.0",
+					"description": "Duration, 0 to keep it",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If to color the boss",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to color the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "false",
+					"description": "If to color enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to color allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_color",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Color of the boss when \"rage_color\" is not changing it",
+			"settings": [
+				{
+					"name": "color",
+					"example": "255 ; 0 ; 0 ; 255",
+					"description": "Red, green, blue and alpha",
+					"type": "text"
+				}
+			]
+		},
+		{
+			"name": "rage_fog",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Covers the map in fog",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "color",
+					"example": "255 ; 255 ; 255",
+					"description": "Red, green and blue",
+					"type": "text"
+				},
+				{
+					"name": "start",
+					"example": "64.0",
+					"description": "Distance where the fog begins",
+					"type": "number"
+				},
+				{
+					"name": "end",
+					"example": "384.0",
+					"description": "Distance where it is thickest",
+					"type": "number"
+				},
+				{
+					"name": "density",
+					"example": "1.0",
+					"description": "Thickness at the end, from 0.0 to 1.0",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "8.0",
+					"description": "Duration",
+					"type": "number"
+				},
+				{
+					"name": "boss",
+					"example": "true",
+					"description": "If the boss sees it",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If enemies see it",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "true",
+					"description": "If allies see it",
+					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_taunt",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Makes players taunt",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "through uber",
+					"example": "false",
+					"description": "If invulnerable players have to taunt too",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If the boss taunts",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If the target taunts",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If enemies taunt",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If allies taunt",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_command",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "action",
+			"description": "Runs a console command, for effects of other plugins. Better use a part where there is one",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "command",
+					"example": "sm_freeze {player} 5",
+					"description": "Command, {player} becomes each chosen player",
+					"type": "text"
+				},
+				{
+					"name": "end",
+					"example": "",
+					"description": "Command to run after the duration",
+					"type": "text"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "Time before the end command",
+					"type": "number"
+				},
+				{
+					"name": "as player",
+					"example": "false",
+					"description": "If the player runs it. If false, the server does",
+					"type": "boolean"
+				},
+				{
+					"name": "boss",
+					"example": "false",
+					"description": "If to run it for the boss. With nobody chosen it runs once",
+					"type": "boolean"
+				},
+				{
+					"name": "target",
+					"example": "false",
+					"description": "If to run it for the target",
+					"type": "boolean"
+				},
+				{
+					"name": "enemies",
+					"example": "true",
+					"description": "If to run it for enemies",
+					"type": "boolean"
+				},
+				{
+					"name": "allies",
+					"example": "false",
+					"description": "If to run it for allies",
+					"type": "boolean"
+				},
+				{
+					"name": "distance",
+					"example": "800.0",
+					"description": "Max distance of enemies and allies",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_kill_icon",
+			"plugin": "ff2r_basic_abilities",
+			"kind": "passive",
+			"description": "Changes the icon in the kill feed",
+			"settings": [
+				{
+					"name": "icons",
+					"description": "Item index or weapon name, \"*\" for any",
+					"settings": [
+						{
+							"name": "5",
+							"example": "fists",
+							"description": "Icon for item index 5",
+							"type": "text"
+						},
+						{
+							"name": "tribalkukri",
+							"example": "sandman",
+							"description": "Icon in place of the Tribalman's Shiv",
+							"type": "text"
+						},
+						{
+							"name": "*",
+							"example": "saw_kill",
+							"description": "Icon for everything else",
+							"type": "text"
+						}
+					],
+					"type": "section"
 				}
 			]
 		},
