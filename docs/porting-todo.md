@@ -10,10 +10,11 @@ Rules for this list:
 
 ## Reusable ability parts
 
-Abilities are split into small parts that any boss can combine, as described in the boss repository's best practices.
+Abilities are split into small parts that any boss can combine, as described in the boss repository's best practices. Parts for targets, freezing, delays and loadouts are in `ff2r_basic_abilities.sp`, and its opening comment lists them.
 
 - [ ] List the parts FF2R's bundled abilities already offer, and which of them do several jobs at once
 - [ ] Agree on shared argument names, such as `duration`, `distance` and `delay`, and on one way to describe targets
+- [ ] Let `rage_ability_management` set the aim distance and width for its "Aimed" flag. They are fixed at 10000 and 20
 - [ ] When a port needs a one-off ability, add its missing parts here with the boss's name
 
 ## Features to add to FF2R

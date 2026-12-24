@@ -42,7 +42,11 @@ Agents are welcome, under these rules. They apply to everyone.
 - **People talk to people.** Do not use a bot to answer someone, argue a review or hold a discussion for you. An agent may give you facts or a draft. The reply is yours to write.
 - **You are responsible** for what your agent submits.
 
-Use this opening, and update the second sentence after the review:
+Once a person has read the text, it starts with this line, written by that person or with their approval:
+
+> 🤖 Written by an agent, but I (human) reviewed it before posting.
+
+Only pull requests in our own repositories may open before that. Until the review, they start with:
 
 > 🤖 Written by an agent. Not yet reviewed by a human.
 
@@ -57,7 +61,7 @@ For a bug report:
 3. The owner reads it and approves it, or asks for changes. Each issue is approved separately.
 4. Only then is it posted, with this opening:
 
-> 🤖 Written by an agent. Checked by a human before posting.
+> 🤖 Written by an agent, but I (human) reviewed it before posting.
 
 The owner answers any replies. Pull requests to that repository wait until its maintainer has said that agent-written code is welcome.
 
