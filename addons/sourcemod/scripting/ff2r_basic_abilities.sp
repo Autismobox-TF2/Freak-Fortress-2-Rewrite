@@ -364,6 +364,7 @@
 		"slot"			"0"			// Ability slot
 		"target"		""			// Damage to the target
 		"enemies"		"25.0"		// Damage to enemies
+		"max health"	"0.0"		// Extra damage, as a part of the max health of whoever is hurt (1.0=All of it)
 		"distance"		"500.0"		// Max distance of enemies
 		"angle"			"0.0"		// If above 0, only enemies the boss sees and who are this many degrees from where the boss looks
 		"combo"			"0.0"		// Added to the multiplier of the damage each time this hits anyone
@@ -731,13 +732,13 @@
 		"slot"			"0"			// Ability slot
 		"amount"		"0.1"		// Health to give, as a part of the maximum health (0.1=10%), or as points when above 1
 		"overheal"		"1.0"		// Healing stops at this many times the maximum health
-		"repeat"		"0"			// How often to heal again
-		"interval"		"0.5"		// Time between that
 		"boss"			"true"		// If to heal the boss
 		"target"		"false"		// If to heal the target
 		"enemies"		"false"		// If to heal enemies
 		"allies"		"false"		// If to heal allies
 		"distance"		""			// Max distance of enemies and allies
+		"repeat"		"0"			// How many more times to heal, to everyone who is in range by then
+		"interval"		"1.0"		// Time between those
 		
 		"plugin_name"	"ff2r_basic_abilities"
 	}
@@ -854,7 +855,7 @@
 	
 	"special_glide"	// Jump in midair to fall slowly
 	{
-		"speed"			"50.0"		// Falling speed
+		"speed"			"50.0"		// Falling speed, 0.0 to turn it off
 		"decay"			"0.0"		// Falling speed added every second
 		"duration"		"5.0"		// Max duration, 0 for no limit
 		"cooldown"		"2.0"		// Time after gliding before it can be used again
@@ -3555,6 +3556,7 @@ Action Timer_Repeat(Handle timer, DataPack pack)
 void DoDamage(int client, ConfigData cfg)
 {
 	int type = cfg.GetInt("type");
+	float share = cfg.GetFloat("max health");
 	float falloff = cfg.GetFloat("falloff");
 	float minimum = cfg.GetFloat("minimum");
 	float distance = cfg.GetFloat("distance", NO_LIMIT);
@@ -3581,7 +3583,7 @@ void DoDamage(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			float amount = damage;
+			float amount = damage + share * float(GetEntProp(players[i], Prop_Data, "m_iMaxHealth"));
 			if(falloff > 0.0 && distance > 0.0)
 			{
 				GetClientAbsOrigin(players[i], pos2);
@@ -6123,7 +6125,7 @@ void Glide(int client, int buttons)
 	float time = GetGameTime();
 	if(!GlideSince[client])
 	{
-		if(GlideReadyAt[client] > time)
+		if(GlideReadyAt[client] > time || cfg.GetFloat("speed", 50.0) <= 0.0)
 			return;
 		
 		GlideSince[client] = time;

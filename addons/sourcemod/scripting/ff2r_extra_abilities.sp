@@ -207,6 +207,10 @@
 		"duration"		"3.0"		// How long it stays
 		"speed"			"0.0"		// Speed at which it flies where the boss looks. 0 to stay on the place of the boss
 		"harmless"		"false"		// If it only looks dangerous
+		"follow"		"false"		// If it stays on the boss, or flies after the boss with "speed"
+		"damage"		""			// Damage of every hit instead of its own
+		"pull"			"0.0"		// Speed at which it pulls in enemies next to it, less when further away
+		"radius"		"600.0"		// How far away it pulls enemies
 		
 		"plugin_name"	"ff2r_extra_abilities"
 	}
@@ -385,6 +389,7 @@
 #define ROCKET_LIFE		8.0	// Rockets that fly out of the map would never end
 #define FREEZE_KEYS		(IN_ATTACK|IN_ATTACK2|IN_JUMP|IN_FORWARD|IN_BACK|IN_MOVELEFT|IN_MOVERIGHT)
 
+#define ORB_TIME		4.8		// Time after which a ball of lightning is replaced
 #define HARMLESS		"ff2r_harmless"	// Name of entities that only look dangerous
 
 #define BREAK_MELEE		(1 << 0)
@@ -589,6 +594,8 @@ bool HasJar[MAXTF2PLAYERS];
 
 bool Rolls[MAXTF2PLAYERS];
 bool RollGround[MAXTF2PLAYERS];
+float OrbDamage[MAXTF2PLAYERS];	// Damage of the lightning ball of this boss, 0.0 for its own
+
 float RollSpeed[MAXTF2PLAYERS];
 float RollYaw[MAXTF2PLAYERS];
 float RollLook[MAXTF2PLAYERS];
@@ -889,7 +896,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_lightning_orb", false))
 	{
-		Rage_LightningOrb(client, cfg);
+		Rage_LightningOrb(client, ability, cfg);
 	}
 	else if(!StrContains(ability, "rage_reverse", false))
 	{
@@ -1069,13 +1076,6 @@ void DressRocket(int entity, ConfigData cfg)
 	
 	if(cfg.GetString("particle", buffer, sizeof(buffer)))
 		AttachParticle(entity, buffer, ROCKET_LIFE, 0.0);
-}
-
-// FF2 triples hits up to 160 damage of most bosses. This is what a rocket needs for the damage in the config
-float RocketDamage(int client, float damage)
-{
-	BossData boss = FF2R_GetBossData(client);
-	return (boss && damage <= 160.0 && boss.GetBool("triple", false)) ? damage / 3.0 : damage;
 }
 
 void AddRocket(int client, int entity, const char[] ability, int flight, float speed, Rocket rocket)
@@ -1547,7 +1547,7 @@ void FireRocket(int client, const char[] ability, ConfigData cfg, int count)
 		GetVectorAngles(end, ang);
 	
 	float speed = cfg.GetFloat("speed", 1100.0);
-	int entity = CreateRocket(client, cfg.GetInt("type"), pos, ang, speed, RocketDamage(client, cfg.GetFloat("damage", 80.0)), cfg);
+	int entity = CreateRocket(client, cfg.GetInt("type"), pos, ang, speed, ConfigDamage(client, cfg.GetFloat("damage", 80.0)), cfg);
 	if(entity == -1)
 		return;
 	
@@ -1573,7 +1573,7 @@ void Rage_RocketRing(int client, const char[] ability, ConfigData cfg)
 	
 	int count = cfg.GetInt("count", 20);
 	float speed = cfg.GetFloat("speed", 200.0);
-	float damage = RocketDamage(client, cfg.GetFloat("damage", 120.0));
+	float damage = ConfigDamage(client, cfg.GetFloat("damage", 120.0));
 	for(int i; i < count; i++)
 	{
 		Rocket rocket;
@@ -1656,7 +1656,7 @@ void DropMeteor(int client, const char[] ability, ConfigData cfg)
 	ang[1] = GetRandomFloat(-180.0, 180.0);
 	
 	float speed = cfg.GetFloat("speed", 550.0);
-	int entity = CreateRocket(client, Rocket_Normal, top, ang, speed, RocketDamage(client, cfg.GetFloat("damage", 50.0)), cfg);
+	int entity = CreateRocket(client, Rocket_Normal, top, ang, speed, ConfigDamage(client, cfg.GetFloat("damage", 50.0)), cfg);
 	if(entity == -1)
 		return;
 	
@@ -1674,12 +1674,26 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	}
 	
 	Action action = Plugin_Continue;
+	if(inflictor > MaxClients && attacker > 0 && attacker <= MaxClients && OrbDamage[attacker] > 0.0)
+	{
+		char classname[32];
+		if(GetEntityClassname(inflictor, classname, sizeof(classname)) && StrEqual(classname, "tf_projectile_lightningorb"))
+		{
+			damage = ConfigDamage(attacker, OrbDamage[attacker]);
+			action = Plugin_Changed;
+		}
+	}
+	
 	if(WaterBoss)
 	{
 		int client;
 		AbilityData cfg = GetWater(client);
 		if(cfg)
-			action = WaterDamage(victim, cfg, attacker, damage, damagetype, weapon);
+		{
+			Action water = WaterDamage(victim, cfg, attacker, damage, damagetype, weapon);
+			if(water != Plugin_Continue)
+				action = water;
+		}
 	}
 	
 	if(Rolls[victim] && action != Plugin_Handled)
@@ -2479,23 +2493,43 @@ void Rage_SentryLevel(int client, ConfigData cfg)
 	}
 }
 
-void Rage_LightningOrb(int client, ConfigData cfg)
+void Rage_LightningOrb(int client, const char[] ability, ConfigData cfg)
 {
-	int entity = CreateEntityByName("tf_projectile_lightningorb");
-	if(entity == -1)
-		return;
-	
 	float pos[3], ang[3], vel[3];
 	GetClientAbsOrigin(client, pos);
 	pos[2] += 40.0;
 	
+	bool follow = cfg.GetBool("follow", false);
 	float speed = cfg.GetFloat("speed");
-	if(speed > 0.0)
+	if(speed > 0.0 && !follow)
 	{
 		GetClientEyeAngles(client, ang);
 		GetAngleVectors(ang, vel, NULL_VECTOR, NULL_VECTOR);
 		ScaleVector(vel, speed);
 	}
+	
+	OrbDamage[client] = cfg.GetFloat("damage");
+	float duration = cfg.GetFloat("duration", 3.0);
+	int entity = CreateOrb(client, cfg, pos, ang, vel, duration);
+	if(entity == -1 || (!follow && cfg.GetFloat("pull") <= 0.0 && duration <= ORB_TIME))
+		return;
+	
+	float time = GetGameTime();
+	DataPack pack = new DataPack();
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteString(ability);
+	pack.WriteFloat(time + duration);
+	pack.WriteCell(EntIndexToEntRef(entity));
+	pack.WriteFloat(time + ORB_TIME);
+	RequestFrame(Frame_Orb, pack);
+}
+
+int CreateOrb(int client, ConfigData cfg, const float pos[3], const float ang[3], const float vel[3], float duration)
+{
+	int entity = CreateEntityByName("tf_projectile_lightningorb");
+	if(entity == -1)
+		return -1;
 	
 	int team = GetClientTeam(client);
 	SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
@@ -2507,13 +2541,120 @@ void Rage_LightningOrb(int client, ConfigData cfg)
 	
 	TeleportEntity(entity, pos, ang, vel);
 	DispatchSpawn(entity);
+	if(cfg.GetBool("follow", false))
+		SetEntityMoveType(entity, MOVETYPE_NOCLIP);
+	
 	TeleportEntity(entity, pos, ang, vel);
 	
 	char buffer[64];
-	FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", cfg.GetFloat("duration", 3.0));
+	FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", duration);
 	SetVariantString(buffer);
 	AcceptEntityInput(entity, "AddOutput");
 	AcceptEntityInput(entity, "FireUser1");
+	return entity;
+}
+
+void Frame_Orb(DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	bool valid = client && pack.ReadCell() == BossLife[client] && IsPlayerAlive(client);
+	
+	char ability[64];
+	float time = GetGameTime();
+	AbilityData cfg;
+	if(valid)
+	{
+		pack.ReadString(ability, sizeof(ability));
+		BossData boss = FF2R_GetBossData(client);
+		if(boss)
+			cfg = boss.GetAbility(ability);
+	}
+	
+	if(!cfg)
+	{
+		delete pack;	// The ball removes itself
+		return;
+	}
+	
+	float until = pack.ReadFloat();
+	DataPackPos place = pack.Position;
+	int entity = EntRefToEntIndex(pack.ReadCell());
+	float renew = pack.ReadFloat();
+	if(entity == INVALID_ENT_REFERENCE || time >= until)
+	{
+		delete pack;
+		return;
+	}
+	
+	float pos[3], ang[3], vel[3], other[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	
+	// The game removes a ball after five seconds
+	if(time >= renew)
+	{
+		GetEntPropVector(entity, Prop_Data, "m_angAbsRotation", ang);
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
+		RemoveEntity(entity);
+		entity = CreateOrb(client, cfg, pos, ang, vel, until - time);
+		if(entity == -1)
+		{
+			delete pack;
+			return;
+		}
+		
+		pack.Position = place;
+		pack.WriteCell(EntIndexToEntRef(entity));
+		pack.WriteFloat(time + ORB_TIME);
+	}
+	
+	if(cfg.GetBool("follow", false))
+	{
+		GetClientAbsOrigin(client, other);
+		other[2] += 40.0;
+		float speed = cfg.GetFloat("speed");
+		if(speed > 0.0)
+		{
+			SubtractVectors(other, pos, vel);
+			NormalizeVector(vel, vel);
+			ScaleVector(vel, speed);
+			TeleportEntity(entity, NULL_VECTOR, NULL_VECTOR, vel);
+		}
+		else
+		{
+			TeleportEntity(entity, other);
+			pos = other;
+		}
+	}
+	
+	float pull = cfg.GetFloat("pull");
+	float radius = cfg.GetFloat("radius", 600.0);
+	if(pull > 0.0)
+	{
+		int team = GetClientTeam(client);
+		for(int target = 1; target <= MaxClients; target++)
+		{
+			if(!IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) == team)
+				continue;
+			
+			GetClientAbsOrigin(target, other);
+			other[2] += 40.0;
+			SubtractVectors(pos, other, vel);
+			float distance = NormalizeVector(vel, vel);
+			if(distance >= radius || distance <= radius / 3.0)	// Close to it they can move again
+				continue;
+			
+			TR_TraceRayFilter(other, pos, MASK_SOLID, RayType_EndPoint, TraceRay_NoPlayers);
+			if(TR_DidHit())
+				continue;
+			
+			ScaleVector(vel, pull * (1.0 - distance / radius));
+			SetEntPropEnt(target, Prop_Send, "m_hGroundEntity", -1);
+			TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vel);
+		}
+	}
+	
+	RequestFrame(Frame_Orb, pack);
 }
 
 void Rage_Reverse(int client, ConfigData cfg)
@@ -2672,7 +2813,7 @@ void RunHaywire()
 			
 			float damage = cfg.GetFloat("rocket damage", 100.0);
 			bool traitor = cfg.GetBool("traitor", false);
-			if(CreateRocket(traitor ? client : builder, Rocket_Sentry, pos, haywire.ang, 1100.0, traitor ? RocketDamage(client, damage) : damage, cfg) != -1)
+			if(CreateRocket(traitor ? client : builder, Rocket_Sentry, pos, haywire.ang, 1100.0, traitor ? ConfigDamage(client, damage) : damage, cfg) != -1)
 				EmitSoundToAll("weapons/sentry_rocket.wav", entity, SNDCHAN_WEAPON, SNDLEVEL_TRAFFIC);
 		}
 		
