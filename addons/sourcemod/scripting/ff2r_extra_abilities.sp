@@ -256,6 +256,108 @@
 	{
 		"vo/null.mp3"	""
 	}
+	
+	
+	"rage_haywire"	// Sentry Guns lose control: they turn around and fire rockets
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"3.0"		// How long it lasts
+		"distance"		""			// Max distance from the boss. If left blank, there is no limit
+		"aim"			"0"			// Where they aim (0=Random directions, 1=A random enemy of the boss, 2=Anyone)
+		"turn interval"	"1.0"		// Time between turns
+		"rocket interval"	"0.5"	// Time between rockets
+		"rocket damage"	"100.0"		// Damage of the rockets
+		"traitor"		"false"		// If the rockets count as the boss's and hurt the Engineer's team. If false, they hurt the boss and the Engineer
+		"sentry particle"	""		// Particle effect on the Sentry Guns
+		
+		"plugin_name"	"ff2r_extra_abilities"
+	}
+	
+	
+	"rage_sentry_hijack"	// Takes over Sentry Guns, which fight for the boss for a while
+	{
+		"slot"			"0"			// Ability slot
+		"distance"		"740.0"		// Max distance from the boss. If left blank, there is no limit
+		"delay"			"4.0"		// Time before they change sides. They are off and can't be hurt meanwhile
+		"duration"		"15.0"		// How long the boss has them. 0 for the rest of the round
+		
+		"plugin_name"	"ff2r_extra_abilities"
+	}
+	
+	
+	"special_water_weakness"	// Water hurts the boss
+	{
+		"damage"		"50.0"		// Damage each time
+		"interval"		"0.5"		// Time between damage
+		"overlay"		""			// Picture on the boss's screen while in water, such as "effects/tvscreen_noise002a"
+		"sound interval"	"15.0"	// Time between sounds
+		
+		"plugin_name"	"ff2r_extra_abilities"
+	}
+	
+	"sound_water_weakness"
+	{
+		"items/powerup_pickup_reduced_damage.wav"	""
+	}
+	
+	
+	"special_water_arena"	// The whole map is under water, and everyone swims
+	{
+		"overlay"		"effects/water_warp"	// Picture over everyone's screen
+		"sound"			""			// Sound loop for the boss's team, who don't hear the game's own
+		"sound interval"	"4.75"	// Time between the loops
+		"pyro secondary"	"1.75"	// Damage of Pyros with their secondary weapon, multiplies it. Fire doesn't work in water
+		"pyro melee"	"1.5"		// Damage of Pyros with their melee weapon, multiplies it
+		"minicrits"		"true"		// If the rocket launchers of Soldiers do mini-crits
+		"no minicrits"	"237 ; 441"	// Item definition indexes of launchers that don't
+		"replace"		"true"		// If flare guns, jet packs and bows, which don't work in water, become shotguns and sniper rifles
+		"sandvich"		"300"		// Health from a Sandvich
+		"chocolate"		"100"		// Health from a Dalokohs Bar, up to 50 more than the full health
+		
+		"plugin_name"	"ff2r_extra_abilities"
+	}
+	
+	
+	"special_jar"	// Activates slots when a jar that the boss throws hits players, who become the target one by one. Give the boss a "tf_weapon_jar"
+	{
+		"low"			"10"		// Lowest slot to activate for every enemy it hits. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate for every enemy it hits. If left blank, "low" is used
+		"ally_low"		""			// Lowest slot to activate for every ally it hits, and the boss. If left blank, "ally_high" is used
+		"ally_high"		""			// Highest slot to activate for every ally it hits, and the boss. If left blank, "ally_low" is used
+		"radius"		"200.0"		// How far it splashes
+		"usual"			"false"		// If enemies also get the usual effect of the jar
+		"model"			""			// Model of the jar in the air. If left blank, the usual one
+		
+		"plugin_name"	"ff2r_extra_abilities"
+	}
+	
+	
+	"special_rolling"	// Rolls forward all the time, such as a minion that is a rock. A and D or the mouse turn it, and it hurts who it rolls over
+	{
+		"minimum speed"	"440.0"		// Slowest speed on the ground, half of it in midair. Everyone gets a random one
+		"maximum speed"	"600.0"		// Fastest speed on the ground
+		"turn"			"120.0"		// Degrees it can turn every second
+		"damage"		"40.0"		// Damage to enemies
+		"push"			"3.0"		// How hard it throws enemies away, multiplies its speed
+		"interval"		"12.0"		// Time before it can hurt the same enemy again
+		"reach"			"70.0"		// How close to the middle it hurts enemies
+		"height"		"103.0"		// How high it reaches
+		"buildings"		"true"		// If it destroys buildings
+		"max damage"	"50.0"		// The most damage it takes from one hit. 0 for no limit
+		"particle"		""			// Particle effect on enemies it hits
+		
+		"plugin_name"	"ff2r_extra_abilities"
+	}
+	
+	"sound_rolling_hit"
+	{
+		"weapons/fist_hit_world1.wav"	""
+	}
+	
+	"sound_rolling_land"
+	{
+		"player/taunt_launcher_hit.wav"	""
+	}
 */
 
 #include <sourcemod>
@@ -264,6 +366,7 @@
 #include <tf2_stocks>
 #include <cfgmap>
 #undef REQUIRE_EXTENSIONS
+#tryinclude <tf2items>
 #undef REQUIRE_PLUGIN
 #include <ff2r>
 
@@ -383,10 +486,57 @@ enum struct Machine
 }
 
 ArrayList RocketList;
+// A Sentry Gun out of control
+enum struct Haywire
+{
+	int ref;
+	int client;	// Userid of the boss
+	int life;
+	float until;
+	float turnAt;
+	float rocketAt;
+	float ang[3];
+	char ability[64];
+}
+
+// A Sentry Gun that changes sides
+enum struct Hijack
+{
+	int ref;
+	int client;	// Userid of the boss
+	int life;
+	float nextAt;
+	float duration;
+	bool taken;
+	int builder;	// Userid of the Engineer
+	int team;
+	int skin;
+}
+
+enum struct Jar
+{
+	int ref;
+	int client;	// Userid of the boss
+	int life;
+	bool seen;
+	float pos[3];
+}
+
+enum
+{
+	Food_Sandvich = 0,
+	Food_Chocolate,
+	Food_Bonk,
+	Food_Cola
+}
+
 ArrayList BarrageList;
 ArrayList MeteorList;
 ArrayList ParasiteList;
 ArrayList MachineList;
+ArrayList HaywireList;
+ArrayList HijackList;
+ArrayList JarList;
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old effects can tell
 int BeamSprite;
@@ -416,6 +566,34 @@ int LastButtons[MAXTF2PLAYERS];
 int LastAirDash[MAXTF2PLAYERS];
 float LastAttack[MAXTF2PLAYERS];
 
+bool HasWaterWeakness[MAXTF2PLAYERS];
+bool InWater[MAXTF2PLAYERS];
+float WaterHurtAt[MAXTF2PLAYERS];
+float WaterSoundAt[MAXTF2PLAYERS];
+
+int WaterBoss;	// Userid of the boss with a water arena
+int WaterLife;
+float WaterAt;
+bool WaterReady[MAXTF2PLAYERS];
+bool WaterOnlyMoves[MAXTF2PLAYERS];	// Swims without the condition that the others have
+float WaterMovesUntil[MAXTF2PLAYERS];
+bool WaterMinicrits[MAXTF2PLAYERS];
+int WaterButtons[MAXTF2PLAYERS];
+float DryUntil[MAXTF2PLAYERS];
+int FoodKind[MAXTF2PLAYERS];
+int FoodTicks[MAXTF2PLAYERS];
+float FoodSince[MAXTF2PLAYERS];
+float FoodReadyAt[MAXTF2PLAYERS];
+
+bool HasJar[MAXTF2PLAYERS];
+
+bool Rolls[MAXTF2PLAYERS];
+bool RollGround[MAXTF2PLAYERS];
+float RollSpeed[MAXTF2PLAYERS];
+float RollYaw[MAXTF2PLAYERS];
+float RollLook[MAXTF2PLAYERS];
+float RollHitAt[MAXTF2PLAYERS][MAXTF2PLAYERS];
+
 public Plugin myinfo =
 {
 	name		=	"Freak Fortress 2: Rewrite - Extra Abilities",
@@ -432,8 +610,12 @@ public void OnPluginStart()
 	MeteorList = new ArrayList(sizeof(Meteors));
 	ParasiteList = new ArrayList(sizeof(Parasite));
 	MachineList = new ArrayList(sizeof(Machine));
+	HaywireList = new ArrayList(sizeof(Haywire));
+	HijackList = new ArrayList(sizeof(Hijack));
+	JarList = new ArrayList(sizeof(Jar));
 	
 	HookEvent("player_death", OnPlayerDeath);
+	HookEvent("player_spawn", OnPlayerSpawn);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 	
 	TF2Tools_PluginStart();
@@ -483,6 +665,9 @@ public void OnMapStart()
 	HaloSprite = PrecacheModel("materials/sprites/halo01.vmt");
 	ExplosionSprite = PrecacheModel("materials/sprites/zerogxplode.vmt");
 	PrecacheSound("weapons/explode1.wav");
+	PrecacheSound("weapons/sentry_rocket.wav");
+	PrecacheSound("player/pl_scout_dodge_can_drink.wav");
+	PrecacheSound("vo/sandwicheat09.mp3");
 }
 
 public void OnMapEnd()
@@ -492,9 +677,18 @@ public void OnMapEnd()
 	MeteorList.Clear();
 	ParasiteList.Clear();
 	MachineList.Clear();
+	HaywireList.Clear();
+	HijackList.Clear();
+	JarList.Clear();
+	WaterBoss = 0;
 	
 	for(int client = 1; client <= MaxClients; client++)
 	{
+		WaterReady[client] = false;
+		WaterMovesUntil[client] = 0.0;
+		DryUntil[client] = 0.0;
+		FoodSince[client] = 0.0;
+		FoodReadyAt[client] = 0.0;
 		FrozenBy[client] = 0;
 		FrozenRef[client] = INVALID_ENT_REFERENCE;
 		ReversedUntil[client] = 0.0;
@@ -505,6 +699,13 @@ public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamagePost, PlayerTakeDamagePost);
+	SDKHook(client, SDKHook_PreThink, PlayerPreThink);
+	
+	WaterReady[client] = false;
+	WaterMovesUntil[client] = 0.0;
+	DryUntil[client] = 0.0;
+	FoodSince[client] = 0.0;
+	FoodReadyAt[client] = 0.0;
 }
 
 public void OnClientDisconnect(int client)
@@ -516,6 +717,16 @@ public void OnClientDisconnect(int client)
 void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 {
 	ClearAll();
+}
+
+void OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	WaterReady[client] = false;
+	WaterMinicrits[client] = false;
+	DryUntil[client] = 0.0;
+	FoodSince[client] = 0.0;
+	FoodReadyAt[client] = 0.0;
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -562,6 +773,12 @@ void ClearAll()
 		RemoveRef(machine.ref);
 	}
 	MachineList.Clear();
+	
+	HaywireList.Clear();
+	HijackList.Clear();
+	JarList.Clear();
+	if(WaterBoss)
+		EndWater();
 }
 
 void RemoveRef(int ref)
@@ -576,6 +793,23 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	AbilityData ability = cfg.GetAbility("special_action_sounds");
 	HasActionSounds[client] = ability.IsMyPlugin() && ability.GetBool("start", true);
 	ActionSoundsUntil[client] = 0.0;
+	
+	HasWaterWeakness[client] = cfg.GetAbility("special_water_weakness").IsMyPlugin();
+	WaterHurtAt[client] = 0.0;
+	WaterSoundAt[client] = 0.0;
+	
+	HasJar[client] = cfg.GetAbility("special_jar").IsMyPlugin();
+	
+	if(cfg.GetAbility("special_water_arena").IsMyPlugin())
+	{
+		WaterBoss = GetClientUserId(client);
+		WaterLife = BossLife[client];
+	}
+	
+	ability = cfg.GetAbility("special_rolling");
+	Rolls[client] = false;
+	if(ability.IsMyPlugin())
+		StartRolling(client, ability);
 	
 	StyleCount[client] = 0;
 	StringMapSnapshot snap = cfg.Snapshot();
@@ -596,6 +830,14 @@ public void FF2R_OnBossRemoved(int client)
 	StyleCount[client] = 0;
 	HasActionSounds[client] = false;
 	ActionSoundsUntil[client] = 0.0;
+	HasJar[client] = false;
+	Rolls[client] = false;
+	if(InWater[client])
+	{
+		InWater[client] = false;
+		SetOverlay(client, "");
+	}
+	HasWaterWeakness[client] = false;
 	
 	for(int target = 1; target <= MaxClients; target++)
 	{
@@ -653,6 +895,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	{
 		Rage_Reverse(client, cfg);
 	}
+	else if(!StrContains(ability, "rage_haywire", false))
+	{
+		Rage_Haywire(client, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_sentry_hijack", false))
+	{
+		Rage_SentryHijack(client, cfg);
+	}
 	else if(!StrContains(ability, "rage_action_sounds", false))
 	{
 		ActionSoundsUntil[client] = GetGameTime() + cfg.GetFloat("duration", 8.0);
@@ -688,10 +938,25 @@ public void OnGameFrame()
 	
 	if(MachineList.Length)
 		RunMachines();
+	
+	if(HaywireList.Length)
+		RunHaywire();
+	
+	if(HijackList.Length)
+		RunHijacks();
+	
+	if(JarList.Length)
+		RunJars();
+	
+	if(WaterBoss)
+		RunWater();
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3])
 {
+	if(Rolls[client] && IsPlayerAlive(client) && Roll(client, buttons, vel))
+		return Plugin_Changed;
+	
 	if(ReversedUntil[client] > GetGameTime() && IsPlayerAlive(client))
 	{
 		vel[0] = -vel[0];
@@ -723,6 +988,12 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(MakesActionSounds(client))
 		CheckActionSounds(client, buttons);
+	
+	if(HasWaterWeakness[client])
+		CheckWaterWeakness(client);
+	
+	if(WaterBoss)
+		CheckWaterButtons(client, buttons);
 }
 
 /*
@@ -1111,6 +1382,9 @@ public void OnEntityCreated(int entity, const char[] classname)
 {
 	if(!MakingRocket && (StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_energy_ball")))
 		RequestFrame(Frame_StyleRocket, EntIndexToEntRef(entity));
+	
+	if(!StrContains(classname, "tf_projectile_jar"))
+		RequestFrame(Frame_Jar, EntIndexToEntRef(entity));
 }
 
 void Frame_StyleRocket(int ref)
@@ -1390,7 +1664,7 @@ void DropMeteor(int client, const char[] ability, ConfigData cfg)
 	AddRocket(client, entity, ability, Flight_Straight, speed, rocket);
 }
 
-Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
 	if(inflictor > MaxClients)
 	{
@@ -1398,7 +1672,32 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 		if(GetEntPropString(inflictor, Prop_Data, "m_iName", name, sizeof(name)) && StrEqual(name, HARMLESS))
 			return Plugin_Handled;
 	}
-	return Plugin_Continue;
+	
+	Action action = Plugin_Continue;
+	if(WaterBoss)
+	{
+		int client;
+		AbilityData cfg = GetWater(client);
+		if(cfg)
+			action = WaterDamage(victim, cfg, attacker, damage, damagetype, weapon);
+	}
+	
+	if(Rolls[victim] && action != Plugin_Handled)
+	{
+		BossData boss = FF2R_GetBossData(victim);
+		AbilityData cfg;
+		if(boss)
+			cfg = boss.GetAbility("special_rolling");
+		
+		float most = cfg ? cfg.GetFloat("max damage", 50.0) : 0.0;
+		if(most > 0.0 && damage > most)
+		{
+			damage = most;
+			damagetype &= ~DMG_CRIT;
+			action = Plugin_Changed;
+		}
+	}
+	return action;
 }
 
 void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype)
@@ -2267,4 +2566,854 @@ void CheckActionSounds(int client, int buttons)
 		
 		LastAttack[client] = next;
 	}
+}
+
+/*
+	Sentry Guns
+*/
+
+void Rage_Haywire(int client, const char[] ability, ConfigData cfg)
+{
+	float pos1[3], pos2[3];
+	GetClientAbsOrigin(client, pos1);
+	float distance = cfg.GetFloat("distance", NO_LIMIT);
+	int team = GetClientTeam(client);
+	
+	char particle[64];
+	bool effect = cfg.GetString("sentry particle", particle, sizeof(particle)) > 0;
+	
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
+	{
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos2);
+		if(GetEntProp(entity, Prop_Send, "m_iTeamNum") == team || GetVectorDistance(pos1, pos2) > distance)
+			continue;
+		
+		Haywire haywire;
+		haywire.ref = EntIndexToEntRef(entity);
+		haywire.client = GetClientUserId(client);
+		haywire.life = BossLife[client];
+		haywire.until = GetGameTime() + cfg.GetFloat("duration", 3.0);
+		strcopy(haywire.ability, sizeof(haywire.ability), ability);
+		HaywireList.PushArray(haywire);
+		
+		if(effect)
+			AttachParticle(entity, particle, cfg.GetFloat("duration", 3.0), 40.0);
+	}
+}
+
+bool IsSentryBusy(int entity)
+{
+	return GetEntProp(entity, Prop_Send, "m_bDisabled")
+		|| GetEntProp(entity, Prop_Send, "m_bBuilding")
+		|| GetEntProp(entity, Prop_Send, "m_bPlacing")
+		|| GetEntProp(entity, Prop_Send, "m_bCarried")
+		|| GetEntProp(entity, Prop_Send, "m_bPlayerControlled");	// By a Wrangler
+}
+
+void RunHaywire()
+{
+	float time = GetGameTime();
+	Haywire haywire;
+	for(int i = HaywireList.Length - 1; i >= 0; i--)
+	{
+		HaywireList.GetArray(i, haywire);
+		int entity = EntRefToEntIndex(haywire.ref);
+		int client;
+		AbilityData cfg = GetRunning(haywire.client, haywire.life, haywire.ability, client);
+		if(entity == INVALID_ENT_REFERENCE || !cfg || time > haywire.until)
+		{
+			HaywireList.Erase(i);
+			continue;
+		}
+		
+		int builder = GetEntPropEnt(entity, Prop_Send, "m_hBuilder");
+		if(builder < 1 || builder > MaxClients || !IsPlayerAlive(builder) || IsSentryBusy(entity))
+			continue;
+		
+		float pos[3];
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+		pos[2] += 50.0;
+		
+		if(time >= haywire.turnAt)
+		{
+			haywire.turnAt = time + cfg.GetFloat("turn interval", 1.0);
+			
+			int aim = cfg.GetInt("aim");
+			int target = aim ? RandomPlayer(aim == 2 ? 0 : GetClientTeam(client)) : 0;
+			if(target)
+			{
+				float vec[3];
+				GetClientEyePosition(target, vec);
+				SubtractVectors(vec, pos, vec);
+				GetVectorAngles(vec, haywire.ang);
+			}
+			else
+			{
+				haywire.ang[0] = GetRandomFloat(-60.0, 60.0);
+				haywire.ang[1] = GetRandomFloat(-180.0, 180.0);
+				haywire.ang[2] = 0.0;
+			}
+		}
+		
+		// These two have no name: where it aims, and where it turns to
+		int offset = FindSendPropInfo("CObjectSentrygun", "m_iAmmoShells");
+		SetEntDataVector(entity, offset - 28, haywire.ang);
+		SetEntDataVector(entity, offset - 16, haywire.ang);
+		
+		if(time >= haywire.rocketAt)
+		{
+			haywire.rocketAt = time + cfg.GetFloat("rocket interval", 0.5);
+			
+			float vec[3];
+			GetAngleVectors(haywire.ang, vec, NULL_VECTOR, NULL_VECTOR);
+			ScaleVector(vec, 35.0);
+			AddVectors(pos, vec, pos);
+			
+			float damage = cfg.GetFloat("rocket damage", 100.0);
+			bool traitor = cfg.GetBool("traitor", false);
+			if(CreateRocket(traitor ? client : builder, Rocket_Sentry, pos, haywire.ang, 1100.0, traitor ? RocketDamage(client, damage) : damage, cfg) != -1)
+				EmitSoundToAll("weapons/sentry_rocket.wav", entity, SNDCHAN_WEAPON, SNDLEVEL_TRAFFIC);
+		}
+		
+		HaywireList.SetArray(i, haywire);
+	}
+}
+
+// A living player who is not on this team
+int RandomPlayer(int notTeam)
+{
+	int count;
+	int[] players = new int[MaxClients];
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != notTeam)
+			players[count++] = target;
+	}
+	return count ? players[GetRandomInt(0, count - 1)] : 0;
+}
+
+void Rage_SentryHijack(int client, ConfigData cfg)
+{
+	float pos1[3], pos2[3];
+	GetClientAbsOrigin(client, pos1);
+	float distance = cfg.GetFloat("distance", NO_LIMIT);
+	int team = GetClientTeam(client);
+	
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_sentrygun")) != -1)
+	{
+		if(GetEntProp(entity, Prop_Send, "m_iTeamNum") == team || GetEntProp(entity, Prop_Send, "m_bPlacing") || GetEntProp(entity, Prop_Send, "m_bCarried"))
+			continue;
+		
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos2);
+		if(GetVectorDistance(pos1, pos2) > distance || HijackList.FindValue(EntIndexToEntRef(entity), Hijack::ref) != -1)
+			continue;
+		
+		SetEntProp(entity, Prop_Data, "m_takedamage", 0);
+		SetEntProp(entity, Prop_Send, "m_bDisabled", true);
+		
+		Hijack hijack;
+		hijack.ref = EntIndexToEntRef(entity);
+		hijack.client = GetClientUserId(client);
+		hijack.life = BossLife[client];
+		hijack.nextAt = GetGameTime() + cfg.GetFloat("delay", 4.0);
+		hijack.duration = cfg.GetFloat("duration", 15.0);
+		HijackList.PushArray(hijack);
+	}
+}
+
+void RunHijacks()
+{
+	float time = GetGameTime();
+	Hijack hijack;
+	for(int i = HijackList.Length - 1; i >= 0; i--)
+	{
+		HijackList.GetArray(i, hijack);
+		int entity = EntRefToEntIndex(hijack.ref);
+		if(entity == INVALID_ENT_REFERENCE)
+		{
+			HijackList.Erase(i);
+			continue;
+		}
+		
+		int client = GetClientOfUserId(hijack.client);
+		bool gone = !client || hijack.life != BossLife[client] || !IsPlayerAlive(client);
+		if(!gone && (!hijack.nextAt || time < hijack.nextAt))
+			continue;
+		
+		if(!hijack.taken)
+		{
+			SetEntProp(entity, Prop_Data, "m_takedamage", 2);
+			SetEntProp(entity, Prop_Send, "m_bDisabled", false);
+			
+			int builder = GetEntPropEnt(entity, Prop_Send, "m_hBuilder");
+			if(gone || builder < 1 || builder > MaxClients)
+			{
+				HijackList.Erase(i);
+				continue;
+			}
+			
+			hijack.taken = true;
+			hijack.builder = GetClientUserId(builder);
+			hijack.team = GetEntProp(entity, Prop_Send, "m_iTeamNum");
+			hijack.skin = GetEntProp(entity, Prop_Send, "m_nSkin");
+			hijack.nextAt = hijack.duration > 0.0 ? time + hijack.duration : 0.0;
+			
+			int team = GetClientTeam(client);
+			GiveSentry(entity, client, team, team - 2);
+			HijackList.SetArray(i, hijack);
+			continue;
+		}
+		
+		// Back to the Engineer, or to nobody when they left
+		HijackList.Erase(i);
+		int builder = GetClientOfUserId(hijack.builder);
+		if(builder)
+		{
+			GiveSentry(entity, builder, hijack.team, hijack.skin);
+		}
+		else
+		{
+			RemoveEntity(entity);
+		}
+	}
+}
+
+void GiveSentry(int entity, int client, int team, int skin)
+{
+	AcceptEntityInput(entity, "SetBuilder", client);
+	SetEntPropEnt(entity, Prop_Send, "m_hBuilder", client);
+	SetEntProp(entity, Prop_Send, "m_iTeamNum", team);
+	SetEntProp(entity, Prop_Send, "m_nSkin", skin);
+}
+
+/*
+	Water
+*/
+
+void CheckWaterWeakness(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_water_weakness");
+	
+	if(!cfg)
+		return;
+	
+	char overlay[PLATFORM_MAX_PATH];
+	bool wet = IsPlayerAlive(client) && GetEntProp(client, Prop_Send, "m_nWaterLevel") > 0;
+	if(wet != InWater[client])
+	{
+		InWater[client] = wet;
+		if(cfg.GetString("overlay", overlay, sizeof(overlay)))
+			SetOverlay(client, wet ? overlay : "");
+	}
+	
+	if(!wet)
+		return;
+	
+	float time = GetGameTime();
+	if(time >= WaterSoundAt[client])
+	{
+		WaterSoundAt[client] = time + cfg.GetFloat("sound interval", 15.0);
+		FF2R_EmitBossSoundToAll("sound_water_weakness", client, _, client, _, SNDLEVEL_TRAFFIC);
+	}
+	
+	if(time >= WaterHurtAt[client])
+	{
+		WaterHurtAt[client] = time + cfg.GetFloat("interval", 0.5);
+		int attacker = RandomPlayer(GetClientTeam(client));	// Someone has to get the kill
+		if(attacker)
+			SDKHooks_TakeDamage(client, attacker, attacker, cfg.GetFloat("damage", 50.0), DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
+	}
+}
+
+void SetOverlay(int client, const char[] overlay)
+{
+	SetVariantString(overlay);
+	AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
+}
+
+// The settings of the water arena, or null when there is none
+AbilityData GetWater(int &client)
+{
+	return WaterBoss ? GetRunning(WaterBoss, WaterLife, "special_water_arena", client) : null;
+}
+
+void EndWater()
+{
+	WaterBoss = 0;
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(!IsClientInGame(client))
+			continue;
+		
+		SetOverlay(client, "");
+		TF2_RemoveCondition(client, TFCond_SwimmingCurse);
+		StopFood(client);
+		if(WaterMinicrits[client])
+			TF2_RemoveCondition(client, TFCond_CritCola);
+		
+		WaterReady[client] = false;
+		WaterMinicrits[client] = false;
+	}
+}
+
+void RunWater()
+{
+	int client;
+	AbilityData cfg = GetWater(client);
+	if(!cfg)
+	{
+		EndWater();
+		return;
+	}
+	
+	float time = GetGameTime();
+	if(time < WaterAt)
+		return;
+	
+	WaterAt = time + 0.05;
+	
+	int team = GetClientTeam(client);
+	bool engineers;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team && TF2_GetPlayerClass(target) == TFClass_Engineer)
+			engineers = true;
+	}
+	
+	char overlay[PLATFORM_MAX_PATH], sound[PLATFORM_MAX_PATH], current[PLATFORM_MAX_PATH];
+	cfg.GetString("overlay", overlay, sizeof(overlay));
+	if(cfg.GetString("sound", sound, sizeof(sound)))
+		PrecacheSound(sound);
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target))
+			continue;
+		
+		// Another ability may have used the overlay
+		GetEntPropString(target, Prop_Send, "m_szScriptOverlayMaterial", current, sizeof(current));
+		if(overlay[0] && !current[0])
+			SetOverlay(target, overlay);
+		
+		if(!IsPlayerAlive(target))
+			continue;
+		
+		bool friendly = GetClientTeam(target) == team;
+		if(!WaterReady[target])
+		{
+			WaterReady[target] = true;
+			WaterSoundAt[target] = 0.0;
+			if(!friendly && cfg.GetBool("replace", true))
+				ReplaceDryWeapon(target);
+		}
+		
+		// Sentry Guns don't shoot at players who swim like the others, so while there are Engineers the boss only gets the movement
+		int weapon = GetEntPropEnt(target, Prop_Send, "m_hActiveWeapon");
+		char classname[36];
+		if(weapon != -1)
+			GetEntityClassname(weapon, classname, sizeof(classname));
+		
+		WaterOnlyMoves[target] = (friendly && engineers) || StrEqual(classname, "tf_weapon_spellbook") || WaterMovesUntil[target] > time;
+		if(WaterOnlyMoves[target])
+		{
+			TF2_RemoveCondition(target, TFCond_SwimmingCurse);
+			if(sound[0] && time >= WaterSoundAt[target])
+			{
+				WaterSoundAt[target] = time + cfg.GetFloat("sound interval", 4.75);
+				EmitSoundToClient(target, sound);
+			}
+		}
+		else if(time >= DryUntil[target])
+		{
+			if(DryUntil[target])
+			{
+				DryUntil[target] = 0.0;
+				SetEntityMoveType(target, MOVETYPE_WALK);
+			}
+			
+			if(!TF2_IsPlayerInCondition(target, TFCond_SwimmingCurse))
+			{
+				TF2_AddCondition(target, TFCond_SwimmingCurse);
+				if(!IsFakeClient(target) && !GetEntProp(target, Prop_Send, "m_nForceTauntCam"))
+				{
+					// The condition can leave them in thirdperson
+					CreateTimer(0.5, Timer_FirstPerson, GetClientUserId(target), TIMER_FLAG_NO_MAPCHANGE);
+					CreateTimer(1.0, Timer_FirstPerson, GetClientUserId(target), TIMER_FLAG_NO_MAPCHANGE);
+				}
+			}
+		}
+		
+		TF2_RemoveCondition(target, TFCond_Jarated);
+		if(friendly)
+			TF2_RemoveCondition(target, TFCond_OnFire);
+		
+		if(!friendly && TF2_GetPlayerClass(target) == TFClass_Soldier)
+		{
+			bool minicrits = cfg.GetBool("minicrits", true) && weapon != -1 && !StrContains(classname, "tf_weapon_rocketlauncher") && !IsListed(cfg, "no minicrits", GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex"));
+			if(minicrits)
+			{
+				TF2_AddCondition(target, TFCond_CritCola, 0.3);
+			}
+			else if(WaterMinicrits[target])
+			{
+				TF2_RemoveCondition(target, TFCond_CritCola);
+			}
+			WaterMinicrits[target] = minicrits;
+		}
+		
+		RunFood(target, cfg);
+	}
+}
+
+Action Timer_FirstPerson(Handle timer, int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(client && WaterBoss && IsPlayerAlive(client))
+	{
+		int flags = GetCommandFlags("firstperson");
+		SetCommandFlags("firstperson", flags & ~FCVAR_CHEAT);
+		ClientCommand(client, "firstperson");
+		SetCommandFlags("firstperson", flags);
+	}
+	return Plugin_Continue;
+}
+
+// If "237 ; 441" has this number
+bool IsListed(ConfigData cfg, const char[] key, int number)
+{
+	char buffer[256], buffers[32][8];
+	if(!cfg.GetString(key, buffer, sizeof(buffer)))
+		return false;
+	
+	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < count; i++)
+	{
+		if(StringToInt(buffers[i]) == number)
+			return true;
+	}
+	return false;
+}
+
+void ReplaceDryWeapon(int client)
+{
+	TFClassType class = TF2_GetPlayerClass(client);
+	int slot = class == TFClass_Pyro ? TFWeaponSlot_Secondary : TFWeaponSlot_Primary;
+	int weapon = GetPlayerWeaponSlot(client, slot);
+	if((class != TFClass_Pyro && class != TFClass_Sniper) || weapon == -1)
+		return;
+	
+	char classname[36];
+	GetEntityClassname(weapon, classname, sizeof(classname));
+	
+	bool pyro = class == TFClass_Pyro;
+	if(pyro ? !StrContains(classname, "tf_weapon_shotgun") : StrContains(classname, "tf_weapon_compound_bow") != 0)
+		return;
+	
+	#if defined _tf2items_included
+	if(GetFeatureStatus(FeatureType_Native, "TF2Items_GiveNamedItem") != FeatureStatus_Available)
+		return;
+	
+	Handle item = TF2Items_CreateItem(OVERRIDE_ALL|FORCE_GENERATION);
+	TF2Items_SetClassname(item, pyro ? "tf_weapon_shotgun_pyro" : "tf_weapon_sniperrifle");
+	TF2Items_SetItemIndex(item, pyro ? 12 : 14);
+	TF2Items_SetLevel(item, 1);
+	TF2Items_SetQuality(item, 0);
+	TF2Items_SetNumAttributes(item, 0);
+	int entity = TF2Items_GiveNamedItem(client, item);
+	delete item;
+	if(entity == -1)
+		return;
+	
+	TF2Tools_RemoveWeaponSlot(client, slot);
+	EquipPlayerWeapon(client, entity);
+	SetEntProp(entity, Prop_Send, "m_bValidatedAttachedEntity", true);
+	
+	int type = GetEntProp(entity, Prop_Send, "m_iPrimaryAmmoType");
+	if(type != -1)
+		SetEntProp(client, Prop_Send, "m_iAmmo", pyro ? 32 : 25, _, type);
+	
+	SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", pyro ? GetPlayerWeaponSlot(client, TFWeaponSlot_Primary) : entity);
+	PrintHintText(client, pyro ? "Your secondary weapon doesn't work in water. You have a Shotgun now." : "Your bow doesn't work in water. You have a Sniper Rifle now.");
+	#endif
+}
+
+void PlayerPreThink(int client)
+{
+	if(WaterBoss && WaterOnlyMoves[client] && IsPlayerAlive(client))
+		SetEntProp(client, Prop_Send, "m_nWaterLevel", 3);
+}
+
+Action WaterDamage(int client, ConfigData cfg, int attacker, float &damage, int damagetype, int weapon)
+{
+	if(damagetype & (DMG_DROWN|DMG_BURN))
+		return Plugin_Handled;
+	
+	if(attacker < 1 || attacker > MaxClients || weapon == -1 || GetClientTeam(attacker) == GetClientTeam(client) || TF2_GetPlayerClass(attacker) != TFClass_Pyro)
+		return Plugin_Continue;
+	
+	if(weapon == GetPlayerWeaponSlot(attacker, TFWeaponSlot_Secondary))
+	{
+		damage *= cfg.GetFloat("pyro secondary", 1.75);
+		return Plugin_Changed;
+	}
+	
+	if(weapon == GetPlayerWeaponSlot(attacker, TFWeaponSlot_Melee))
+	{
+		damage *= cfg.GetFloat("pyro melee", 1.5);
+		return Plugin_Changed;
+	}
+	return Plugin_Continue;
+}
+
+// Things that need solid ground, which the water would stop
+void CheckWaterButtons(int client, int buttons)
+{
+	int pressed = buttons & ~WaterButtons[client];
+	WaterButtons[client] = buttons;
+	if(!pressed || !IsPlayerAlive(client) || WaterOnlyMoves[client])
+		return;
+	
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if(weapon == -1)
+		return;
+	
+	char classname[36];
+	GetEntityClassname(weapon, classname, sizeof(classname));
+	TFClassType class = TF2_GetPlayerClass(client);
+	float time = GetGameTime();
+	
+	if((pressed & IN_ATTACK2) && class == TFClass_Engineer && !StrEqual(classname, "tf_weapon_laser_pointer"))
+	{
+		// Out of the water for a moment, to pick up a building
+		TF2_RemoveCondition(client, TFCond_SwimmingCurse);
+		SetEntityMoveType(client, MOVETYPE_NONE);
+		DryUntil[client] = time + 0.05;
+	}
+	else if((pressed & IN_ATTACK2) && class == TFClass_Scout && (StrEqual(classname, "tf_weapon_bat_wood") || StrEqual(classname, "tf_weapon_bat_giftwrap")))
+	{
+		WaterMovesUntil[client] = time + 0.5;	// To launch a ball
+	}
+	else if((pressed & IN_ATTACK) && FoodSince[client] == 0.0 && ((class == TFClass_Heavy && StrEqual(classname, "tf_weapon_lunchbox")) || (class == TFClass_Scout && StrEqual(classname, "tf_weapon_lunchbox_drink"))))
+	{
+		EatFood(client, weapon, class == TFClass_Scout);
+	}
+}
+
+void EatFood(int client, int weapon, bool drink)
+{
+	int index = GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex");
+	bool chocolate = !drink && (index == 159 || index == 433);
+	float time = GetGameTime();
+	if(!chocolate && time < FoodReadyAt[client])
+	{
+		PrintCenterText(client, "%.0f s", FoodReadyAt[client] - time);
+		return;
+	}
+	
+	if(!drink && GetClientHealth(client) >= FoodLimit(client, chocolate))
+		return;
+	
+	FoodSince[client] = time;
+	FoodTicks[client] = 0;
+	FoodKind[client] = drink ? (index == 163 ? Food_Cola : Food_Bonk) : (chocolate ? Food_Chocolate : Food_Sandvich);
+	if(!chocolate)
+		FoodReadyAt[client] = time + 30.0;
+	
+	EmitSoundToAll(drink ? "player/pl_scout_dodge_can_drink.wav" : "vo/sandwicheat09.mp3", client, SNDCHAN_VOICE);
+	SetEntityMoveType(client, MOVETYPE_NONE);
+	SetEntPropFloat(client, Prop_Send, "m_flNextAttack", time + (drink ? 1.2 : 4.3));
+}
+
+int FoodLimit(int client, bool chocolate)
+{
+	return GetEntProp(client, Prop_Data, "m_iMaxHealth") + (chocolate ? 50 : 0);
+}
+
+void RunFood(int client, ConfigData cfg)
+{
+	if(FoodSince[client] == 0.0)
+		return;
+	
+	float passed = GetGameTime() - FoodSince[client];
+	if(FoodKind[client] == Food_Bonk || FoodKind[client] == Food_Cola)
+	{
+		if(passed < 1.2)
+			return;
+		
+		TF2_AddCondition(client, FoodKind[client] == Food_Bonk ? TFCond_Bonked : TFCond_CritCola, 8.0);
+		StopFood(client);
+		return;
+	}
+	
+	bool chocolate = FoodKind[client] == Food_Chocolate;
+	int ticks = RoundToFloor(4.0 * passed / 4.3);
+	if(ticks > 4)
+		ticks = 4;
+	
+	if(ticks > FoodTicks[client])
+	{
+		int health = GetClientHealth(client);
+		int limit = FoodLimit(client, chocolate);
+		int gain = (ticks - FoodTicks[client]) * (chocolate ? cfg.GetInt("chocolate", 100) : cfg.GetInt("sandvich", 300)) / 4;
+		FoodTicks[client] = ticks;
+		if(health < limit)
+			SetEntityHealth(client, health + gain > limit ? limit : health + gain);
+	}
+	
+	if(ticks == 4)
+		StopFood(client);
+}
+
+void StopFood(int client)
+{
+	if(FoodSince[client] == 0.0)
+		return;
+	
+	FoodSince[client] = 0.0;
+	if(IsPlayerAlive(client))
+		SetEntityMoveType(client, MOVETYPE_WALK);
+}
+
+/*
+	Jars
+*/
+
+void Frame_Jar(int ref)
+{
+	int entity = EntRefToEntIndex(ref);
+	if(entity == INVALID_ENT_REFERENCE)
+		return;
+	
+	int client = GetEntPropEnt(entity, Prop_Send, "m_hThrower");
+	if(client < 1 || client > MaxClients || !HasJar[client])
+		return;
+	
+	Jar jar;
+	jar.ref = ref;
+	jar.client = GetClientUserId(client);
+	jar.life = BossLife[client];
+	JarList.PushArray(jar);
+	
+	AbilityData cfg = GetRunning(jar.client, jar.life, "special_jar", client);
+	char model[PLATFORM_MAX_PATH];
+	if(cfg && cfg.GetString("model", model, sizeof(model)))
+	{
+		PrecacheModel(model);
+		SetEntityModel(entity, model);
+	}
+}
+
+void RunJars()
+{
+	Jar jar;
+	for(int i = JarList.Length - 1; i >= 0; i--)
+	{
+		JarList.GetArray(i, jar);
+		int entity = EntRefToEntIndex(jar.ref);
+		if(entity != INVALID_ENT_REFERENCE)
+		{
+			if(GetEntProp(entity, Prop_Send, "m_iDeflected"))
+			{
+				JarList.Erase(i);	// A Pyro has it now
+				continue;
+			}
+			
+			GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", jar.pos);
+			jar.seen = true;
+			JarList.SetArray(i, jar);
+			continue;
+		}
+		
+		JarList.Erase(i);
+		int client;
+		AbilityData cfg = GetRunning(jar.client, jar.life, "special_jar", client);
+		if(cfg && jar.seen)
+			SplashJar(client, cfg, jar.pos);
+	}
+}
+
+void SplashJar(int client, ConfigData cfg, const float pos[3])
+{
+	float radius = cfg.GetFloat("radius", 200.0);
+	bool usual = cfg.GetBool("usual", false);
+	int team = GetClientTeam(client);
+	int life = BossLife[client];
+	
+	int count;
+	int[] players = new int[MaxClients];
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || !IsPlayerAlive(target))
+			continue;
+		
+		float center[3];
+		GetClientAbsOrigin(target, center);
+		center[2] += 40.0;
+		if(GetVectorDistance(center, pos) <= radius + 40.0 && CanSee(pos, center))
+			players[count++] = target;
+	}
+	
+	for(int i; i < count && life == BossLife[client]; i++)
+	{
+		int target = players[i];
+		if(!IsClientInGame(target) || !IsPlayerAlive(target))
+			continue;
+		
+		SetTarget(client, target);
+		if(GetClientTeam(target) == team)
+		{
+			DoSlots(client, cfg, "ally_low", "ally_high");
+			continue;
+		}
+		
+		if(TF2_IsPlayerInCondition(target, TFCond_Ubercharged))
+			continue;
+		
+		if(!usual)
+		{
+			TF2_RemoveCondition(target, TFCond_Jarated);
+			TF2_RemoveCondition(target, TFCond_Milked);
+		}
+		DoSlots(client, cfg, "low", "high");
+	}
+}
+
+/*
+	Rolling
+*/
+
+void StartRolling(int client, ConfigData cfg)
+{
+	Rolls[client] = true;
+	RollSpeed[client] = GetRandomFloat(cfg.GetFloat("minimum speed", 440.0), cfg.GetFloat("maximum speed", 600.0));
+	RollGround[client] = true;
+	
+	float ang[3];
+	GetClientEyeAngles(client, ang);
+	RollYaw[client] = ang[1];
+	RollLook[client] = ang[1];
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		RollHitAt[client][target] = 0.0;
+	}
+}
+
+// Turns the keys into a roll. Swimming works as usual
+bool Roll(int client, int &buttons, float vel[3])
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_rolling");
+	
+	if(!cfg || GetEntProp(client, Prop_Send, "m_nWaterLevel") > 1 || GetEntityMoveType(client) != MOVETYPE_WALK)
+		return false;
+	
+	// The keys turn it, and so does the mouse
+	float most = cfg.GetFloat("turn", 120.0) * GetTickInterval();
+	float ang[3];
+	GetClientEyeAngles(client, ang);
+	float turn = NormalAngle(ang[1] - RollLook[client]);
+	RollLook[client] = ang[1];
+	if(buttons & IN_MOVELEFT)
+		turn += most;
+	
+	if(buttons & IN_MOVERIGHT)
+		turn -= most;
+	
+	if(turn > most)
+		turn = most;
+	
+	if(turn < -most)
+		turn = -most;
+	
+	RollYaw[client] = NormalAngle(RollYaw[client] + turn);
+	
+	bool ground = (GetEntityFlags(client) & FL_ONGROUND) != 0;
+	if(ground && !RollGround[client])
+		FF2R_EmitBossSoundToAll("sound_rolling_land", client, _, client, _, SNDLEVEL_TRAFFIC);
+	
+	RollGround[client] = ground;
+	
+	float speed = ground ? RollSpeed[client] : RollSpeed[client] * 0.5;
+	float push[3], now[3];
+	ang[0] = 0.0;
+	ang[1] = RollYaw[client];
+	ang[2] = 0.0;
+	GetAngleVectors(ang, push, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(push, speed);
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", now);
+	push[2] = now[2];
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, push);
+	
+	RollOver(client, cfg, speed);
+	
+	buttons = 0;
+	vel[0] = 0.0;
+	vel[1] = 0.0;
+	return true;
+}
+
+void RollOver(int client, ConfigData cfg, float speed)
+{
+	float pos[3], other[3];
+	GetClientAbsOrigin(client, pos);
+	float reach = cfg.GetFloat("reach", 70.0);
+	float height = cfg.GetFloat("height", 103.0);
+	float time = GetGameTime();
+	int team = GetClientTeam(client);
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) == team || time < RollHitAt[client][target])
+			continue;
+		
+		GetClientAbsOrigin(target, other);
+		if(!RollReaches(pos, other, reach, height))
+			continue;
+		
+		RollHitAt[client][target] = time + cfg.GetFloat("interval", 12.0);
+		
+		float vec[3];
+		SubtractVectors(other, pos, vec);
+		NormalizeVector(vec, vec);
+		ScaleVector(vec, speed * cfg.GetFloat("push", 3.0));
+		if(vec[2] < 300.0)
+			vec[2] = 300.0;
+		
+		TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vec);
+		
+		char particle[64];
+		if(cfg.GetString("particle", particle, sizeof(particle)))
+			AttachParticle(target, particle, 1.0, 41.5);
+		
+		FF2R_EmitBossSoundToAll("sound_rolling_hit", client, _, target, _, SNDLEVEL_TRAFFIC);
+		SDKHooks_TakeDamage(target, client, client, cfg.GetFloat("damage", 40.0), DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
+	}
+	
+	if(!cfg.GetBool("buildings", true))
+		return;
+	
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_*")) != -1)
+	{
+		if(!HasEntProp(entity, Prop_Send, "m_bPlacing") || GetEntProp(entity, Prop_Send, "m_bPlacing") || GetEntProp(entity, Prop_Send, "m_iTeamNum") == team)
+			continue;
+		
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", other);
+		if(RollReaches(pos, other, reach, height))
+			SDKHooks_TakeDamage(entity, client, client, 9999.0, DMG_GENERIC);
+	}
+}
+
+// If the feet or the head of something are in the box around who rolls
+bool RollReaches(const float pos[3], const float other[3], float reach, float height)
+{
+	return FloatAbs(pos[0] - other[0]) <= reach && FloatAbs(pos[1] - other[1]) <= reach && other[2] + 63.0 >= pos[2] - 20.0 && other[2] <= pos[2] + height;
 }
