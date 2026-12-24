@@ -65,6 +65,7 @@
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_"	// Filepath (Numbers are added to the end with the count)
 		"duration"		"6.0"								// Overlay duration
+		"distance"		"0.0"								// How far away it reaches (0=No limit)
 		"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
 		"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
 		
@@ -142,6 +143,7 @@
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_12"	// Filepath
 		"duration"		"6.0"								// Overlay duration
+		"distance"		"0.0"								// How far away it reaches (0=No limit)
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
 		
@@ -1464,7 +1466,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 			if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
 			{
 				GetClientEyePosition(target, pos2);
-				if(GetVectorDistance(pos1, pos2, true) > distance)
+				if(distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
 					continue;
 				
 				delete OverlayTimer[target];
@@ -2333,7 +2335,7 @@ void Rage_TradeSpam(int client, ConfigData cfg, const char[] ability, int phase)
 		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
 		{
 			GetClientEyePosition(target, pos2);
-			if(GetVectorDistance(pos1, pos2, true) > distance)
+			if(distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
 				continue;
 			
 			delete OverlayTimer[target];

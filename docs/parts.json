@@ -2027,6 +2027,18 @@
 					"type": "number"
 				},
 				{
+					"name": "distance",
+					"example": "0.0",
+					"description": "How far away it reaches (0=No limit)",
+					"options": [
+						{
+							"value": 0,
+							"text": "No limit"
+						}
+					],
+					"type": "choice"
+				},
+				{
 					"name": "blind",
 					"example": "0",
 					"description": "If to blind the player (1 = Last Only, 2 = All)",
@@ -2341,6 +2353,18 @@
 					"example": "6.0",
 					"description": "Overlay duration",
 					"type": "number"
+				},
+				{
+					"name": "distance",
+					"example": "0.0",
+					"description": "How far away it reaches (0=No limit)",
+					"options": [
+						{
+							"value": 0,
+							"text": "No limit"
+						}
+					],
+					"type": "choice"
 				},
 				{
 					"name": "blind",
