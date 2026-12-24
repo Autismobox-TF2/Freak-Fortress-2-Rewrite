@@ -182,6 +182,7 @@
 		"button"		"13"		// Button to choose the next one (11=M2, 13=Reload, 25=M3)
 		"names"			"First ; Second"	// The names to choose from
 		"low"			"10"		// Slot of the first one. The next one has the slot after that, and so on
+		"costs"			""			// Rage used up by each, such as "0 ; 25". Without enough rage, nothing happens
 		"text"			"RELOAD: %s"	// Shows the chosen one. Can use "text_en", etc.
 		"y"				"0.68"		// Height on the screen (0.0-1.0)
 		
@@ -370,6 +371,80 @@
 		
 		"plugin_name"	"ff2r_special_abilities"
 	}
+	
+	
+	"rage_hold_button"	// Waits until a button is let go, and activates slots by how long that took. Start it with a "special_button" on the same button
+	{
+		"slot"			"0"			// Ability slot
+		"button"		"0"			// Button (0=Attack, 11=Alt-fire, 13=Reload, 25=Special attack)
+		"low"			"10"		// Slot when it was short
+		"half"			"0.75"		// Time for the second one
+		"half low"		""			// Slot when it was at least that long. If left blank, the same as "low"
+		"full"			"2.0"		// Time for the third one
+		"full low"		""			// Slot when it was at least that long. If left blank, the same as "half low"
+		"maximum"		"0.0"		// After this time it counts as let go, 0.0 for no limit
+		"sound delay"	"1.0"		// Time until "sound_hold_button"
+		"loop delay"	"3.9"		// Time until "sound_hold_button_loop"
+		"loop interval"	"1.35"		// Time between those
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	"sound_hold_button"
+	{
+		"weapons/cow_mangler_over_charge.wav"	""
+	}
+	
+	"sound_hold_button_loop"
+	{
+		"weapons/cow_mangler_idle.wav"	""
+	}
+	
+	
+	"rage_class_damage"	// Changes how much the boss hurts each class, until it is used again
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"0.0"		// Duration, 0.0 for the rest of the round
+		"scout"			"1.0"		// How many times the damage. Classes that are not here get the usual damage
+		"heavy"			"2.0"		// Class names are "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy" and "engineer"
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"special_power"	// The boss gets power from every enemy who dies, from 0.0 to 1.0. Each level of power activates its own slot
+	{
+		"half"			"0.5"		// Part of the enemies that has to be dead for a power of 0.5
+		"full"			"0.85"		// Part of the enemies that has to be dead for a power of 1.0
+		"levels"		"0.0 ; 0.5 ; 1.0"	// Power of each level, up to 16 levels
+		"low"			"10"		// Slot of the first level, also used at the start. The next one has the slot after that, and so on
+		"text"			"Power: %d%"	// Text with the power. Also "text_en" and so on
+		"y"				"0.02"		// Height on the screen (0.0-1.0)
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"rage_power"	// Activates a slot by the power of "special_power", and uses power up
+	{
+		"slot"			"0"			// Ability slot
+		"levels"		"0.0 ; 0.5 ; 1.0"	// Power of each level
+		"low"			"20"		// Slot of the first level. The next one has the slot after that, and so on
+		"use"			"0.0"		// Part of the power that is used up (1.0=All)
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
+	
+	
+	"rage_change_setting"	// Changes a setting of another ability of the boss, for the rest of the round. Use more than one with other names
+	{
+		"slot"			"0"			// Ability slot
+		"ability"		"special_mobility"	// Name of the ability
+		"setting"		"options"	// Name of the setting. Only settings that are used while the round goes on make a difference
+		"value"			"2"			// New value
+		
+		"plugin_name"	"ff2r_special_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -518,6 +593,24 @@ char BallAbility[MAXTF2PLAYERS][64];
 bool HasAirblast[MAXTF2PLAYERS];
 bool HasBurningDamage[MAXTF2PLAYERS];
 
+float HoldSince[MAXTF2PLAYERS];	// 0.0 when no button is held
+float HoldSoundAt[MAXTF2PLAYERS];
+bool HoldLoops[MAXTF2PLAYERS];
+char HoldAbility[MAXTF2PLAYERS][64];
+
+bool HasDamageByClass[MAXTF2PLAYERS];
+float DamageByClassUntil[MAXTF2PLAYERS];
+float DamageByClass[MAXTF2PLAYERS][10];
+
+#define MAX_LEVELS	16
+
+bool HasPower[MAXTF2PLAYERS];
+int PowerDead[MAXTF2PLAYERS];	// Enemies who died
+float PowerUsed[MAXTF2PLAYERS];
+int PowerLevel[MAXTF2PLAYERS];
+float PowerAt[MAXTF2PLAYERS];
+Handle SyncPower;
+
 int TrappedCount[MAXTF2PLAYERS];
 bool TrapHurts;
 
@@ -549,6 +642,7 @@ public void OnPluginStart()
 {
 	SyncText = CreateHudSynchronizer();
 	SyncCountdown = CreateHudSynchronizer();
+	SyncPower = CreateHudSynchronizer();
 	for(int i; i < sizeof(SyncChoice); i++)
 	{
 		SyncChoice[i] = CreateHudSynchronizer();
@@ -658,6 +752,9 @@ void ForgetClient(int client)
 	DiveSince[client] = 0.0;
 	PierceUntil[client] = 0.0;
 	HasRope[client] = false;
+	HasPower[client] = false;
+	HasDamageByClass[client] = false;
+	HoldSince[client] = 0.0;
 	EndRope(client);
 	DebrisUntil[client] = 0.0;
 	RemoveBall(client);
@@ -732,6 +829,12 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	if(DiveSince[client])
 		EndDive(client, false);
 	
+	for(int boss = 1; boss <= MaxClients; boss++)
+	{
+		if(HasPower[boss] && boss != client && GetClientTeam(boss) != GetClientTeam(client))
+			PowerDead[boss]++;
+	}
+	
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
 	if(attacker && attacker != client && HasKillStreak[attacker] && GetClientTeam(attacker) != GetClientTeam(client))
 		CountKill(attacker);
@@ -757,6 +860,14 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	HasAirblast[client] = cfg.GetAbility("special_airblast").IsMyPlugin();
 	HasBurningDamage[client] = cfg.GetAbility("special_burning_damage").IsMyPlugin();
+	
+	HoldSince[client] = 0.0;
+	HasDamageByClass[client] = false;
+	HasPower[client] = cfg.GetAbility("special_power").IsMyPlugin();
+	PowerDead[client] = 0;
+	PowerUsed[client] = 0.0;
+	PowerLevel[client] = -1;
+	PowerAt[client] = 0.0;
 	
 	AbilityData ability = cfg.GetAbility("special_countdown");
 	if(ability.IsMyPlugin() && !CountdownBoss)
@@ -799,6 +910,9 @@ public void FF2R_OnBossRemoved(int client)
 	HasRope[client] = false;
 	HasAirblast[client] = false;
 	HasBurningDamage[client] = false;
+	HasDamageByClass[client] = false;
+	HasPower[client] = false;
+	HoldSince[client] = 0.0;
 	DebrisUntil[client] = 0.0;
 	RemoveBall(client);
 	
@@ -854,8 +968,11 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		{
 			if(StrEqual(ChoiceAbility[client][i], ability, false))
 			{
-				int slot = cfg.GetInt("low", 10) + ChoiceAt[client][i];
-				FF2R_DoBossSlot(client, slot, slot);
+				if(PayChoice(client, cfg, ChoiceAt[client][i]))
+				{
+					int slot = cfg.GetInt("low", 10) + ChoiceAt[client][i];
+					FF2R_DoBossSlot(client, slot, slot);
+				}
 				break;
 			}
 		}
@@ -897,6 +1014,52 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		else
 		{
 			Blink(client);
+		}
+	}
+	else if(!StrContains(ability, "rage_hold_button", false))
+	{
+		float time = GetGameTime();
+		HoldSince[client] = time;
+		HoldSoundAt[client] = time + cfg.GetFloat("sound delay", 1.0);
+		HoldLoops[client] = false;
+		strcopy(HoldAbility[client], sizeof(HoldAbility[]), ability);
+	}
+	else if(!StrContains(ability, "rage_class_damage", false))
+	{
+		float duration = cfg.GetFloat("duration");
+		HasDamageByClass[client] = true;
+		DamageByClassUntil[client] = duration > 0.0 ? GetGameTime() + duration : 0.0;
+		for(int i = 1; i < sizeof(ClassNames); i++)
+		{
+			DamageByClass[client][i] = cfg.GetFloat(ClassNames[i], 1.0);
+		}
+	}
+	else if(!StrContains(ability, "rage_power", false))
+	{
+		float power = GetPower(client);
+		float use = cfg.GetFloat("use");
+		if(use > 0.0)
+		{
+			PowerUsed[client] += GetPowerShare(client) * use;
+			PowerAt[client] = 0.0;
+		}
+		
+		int level = GetLevel(cfg, power);
+		if(level >= 0)
+		{
+			int slot = cfg.GetInt("low", 20) + level;
+			FF2R_DoBossSlot(client, slot, slot);
+		}
+	}
+	else if(!StrContains(ability, "rage_change_setting", false))
+	{
+		char name[64], setting[64], value[256];
+		BossData boss = FF2R_GetBossData(client);
+		if(boss && cfg.GetString("ability", name, sizeof(name)) && cfg.GetString("setting", setting, sizeof(setting)) && cfg.GetString("value", value, sizeof(value)))
+		{
+			AbilityData other = boss.GetAbility(name);
+			if(other)
+				other.Set(setting, value);
 		}
 	}
 }
@@ -982,6 +1145,12 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	if(HasRope[client])
 		RunRope(client, buttons);
 	
+	if(HoldSince[client])
+		RunHold(client, buttons);
+	
+	if(HasPower[client])
+		RunPower(client);
+	
 	if(BallRef[client] != INVALID_ENT_REFERENCE)
 	{
 		int pressed = buttons & ~BallButtons[client];
@@ -1040,6 +1209,12 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 		Pierce(attacker, victim);
 	
 	bool changed;
+	if(HasDamageByClass[attacker] && (!DamageByClassUntil[attacker] || DamageByClassUntil[attacker] > GetGameTime()))
+	{
+		damage *= DamageByClass[attacker][TF2_GetPlayerClass(victim)];
+		changed = true;
+	}
+	
 	if(HasBurningDamage[attacker] && TF2_IsPlayerInCondition(victim, TFCond_OnFire) && !(damagetype & DMG_BURN))
 	{
 		AbilityData cfg = GetSettings(attacker, "special_burning_damage");
@@ -2784,4 +2959,136 @@ void RemoveBall(int client)
 		RemoveEntity(BallRef[client]);
 	
 	BallRef[client] = INVALID_ENT_REFERENCE;
+}
+
+// Takes the rage for a line of "rage_choice". False when there isn't enough
+bool PayChoice(int client, ConfigData cfg, int choice)
+{
+	char buffer[128], buffers[16][12];
+	if(!cfg.GetString("costs", buffer, sizeof(buffer)))
+		return true;
+	
+	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	float cost = choice < count ? StringToFloat(buffers[choice]) : 0.0;
+	if(cost <= 0.0)
+		return true;
+	
+	BossData boss = FF2R_GetBossData(client);
+	float rage = boss.GetFloat("charge0") - cost;
+	if(rage < 0.0)
+	{
+		if(!FF2R_EmitBossSoundToClient(client, "sound_choice_empty", client))
+			ClientCommand(client, "playgamesound items/medshotno1.wav");
+		
+		return false;
+	}
+	
+	boss.SetFloat("charge0", rage);
+	return true;
+}
+
+void RunHold(int client, int buttons)
+{
+	AbilityData cfg = IsPlayerAlive(client) ? GetSettings(client, HoldAbility[client]) : null;
+	if(!cfg)
+	{
+		HoldSince[client] = 0.0;
+		return;
+	}
+	
+	float time = GetGameTime();
+	float held = time - HoldSince[client];
+	float maximum = cfg.GetFloat("maximum");
+	if((buttons & (1 << cfg.GetInt("button"))) && (maximum <= 0.0 || held < maximum))
+	{
+		if(time >= HoldSoundAt[client])
+		{
+			FF2R_EmitBossSoundToAll(HoldLoops[client] ? "sound_hold_button_loop" : "sound_hold_button", client, _, client, _, SNDLEVEL_NORMAL);
+			HoldSoundAt[client] = HoldLoops[client] ? time + cfg.GetFloat("loop interval", 1.35) : HoldSince[client] + cfg.GetFloat("loop delay", 3.9);
+			HoldLoops[client] = true;
+		}
+		return;
+	}
+	
+	HoldSince[client] = 0.0;
+	int slot = cfg.GetInt("low", 10);
+	if(held >= cfg.GetFloat("half", 0.75))
+		slot = cfg.GetInt("half low", slot);
+	
+	if(held >= cfg.GetFloat("full", 2.0))
+		slot = cfg.GetInt("full low", slot);
+	
+	FF2R_DoBossSlot(client, slot, slot);
+}
+
+// Part of the enemies who are dead, without what was used up
+float GetPowerShare(int client)
+{
+	int total = CountEnemies(client) + PowerDead[client];
+	return total ? float(PowerDead[client]) / float(total) - PowerUsed[client] : 0.0;
+}
+
+float GetPower(int client)
+{
+	AbilityData cfg = GetSettings(client, "special_power");
+	if(!cfg)
+		return 0.0;
+	
+	float share = GetPowerShare(client);
+	float half = cfg.GetFloat("half", 0.5);
+	float full = cfg.GetFloat("full", 0.85);
+	float power = share <= half ? (half > 0.0 ? 0.5 * share / half : 0.5) : (full > half ? 0.5 + 0.5 * (share - half) / (full - half) : 1.0);
+	return power < 0.0 ? 0.0 : power > 1.0 ? 1.0 : power;
+}
+
+// The highest one of "levels" for this much power, -1 for none
+int GetLevel(ConfigData cfg, float power)
+{
+	char buffer[256], buffers[MAX_LEVELS][12];
+	if(!cfg.GetString("levels", buffer, sizeof(buffer)))
+		strcopy(buffer, sizeof(buffer), "0.0 ; 0.5 ; 1.0");
+	
+	int level = -1;
+	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	for(int i; i < count; i++)
+	{
+		if(power + 0.0001 >= StringToFloat(buffers[i]))
+			level = i;
+	}
+	return level;
+}
+
+void RunPower(int client)
+{
+	float time = GetGameTime();
+	if(time < PowerAt[client] || !IsPlayerAlive(client))
+		return;
+	
+	AbilityData cfg = GetSettings(client, "special_power");
+	if(!cfg)
+		return;
+	
+	PowerAt[client] = time + 0.25;
+	
+	float power = GetPower(client);
+	int level = GetLevel(cfg, power);
+	if(level != PowerLevel[client])
+	{
+		PowerLevel[client] = level;
+		if(level >= 0)
+		{
+			int slot = cfg.GetInt("low", 10) + level;
+			FF2R_DoBossSlot(client, slot, slot);
+		}
+	}
+	
+	char text[256];
+	if(!(GetClientButtons(client) & IN_SCORE) && GetText(client, cfg, text, sizeof(text)))
+	{
+		char number[8];
+		IntToString(RoundToFloor(power * 100.0), number, sizeof(number));
+		ReplaceStringEx(text, sizeof(text), "%d", number);
+		SetHudTextParams(-1.0, cfg.GetFloat("y", 0.02), 0.4, 255, 255, 255, 255, _, _, 0.01, 0.1);
+		ShowSyncHudText(client, SyncPower, "%s", text);
+	}
 }

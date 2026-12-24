@@ -9221,6 +9221,12 @@
 					"type": "slot to activate"
 				},
 				{
+					"name": "costs",
+					"example": "",
+					"description": "Rage used up by each, such as \"0 ; 25\". Without enough rage, nothing happens",
+					"type": "text"
+				},
+				{
 					"name": "text",
 					"example": "RELOAD: %s",
 					"description": "Shows the chosen one. Can use \"text_en\", etc.",
@@ -9921,6 +9927,268 @@
 					"example": "true",
 					"description": "If only hits with a melee weapon count",
 					"type": "boolean"
+				}
+			]
+		},
+		{
+			"name": "rage_hold_button",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Waits until a button is let go, and activates slots by how long that took. Start it with a \"special_button\" on the same button",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "button",
+					"example": "0",
+					"description": "Button (0=Attack, 11=Alt-fire, 13=Reload, 25=Special attack)",
+					"options": [
+						{
+							"value": 0,
+							"text": "Attack"
+						},
+						{
+							"value": 11,
+							"text": "Alt-fire"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "Special attack"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Slot when it was short",
+					"type": "slot to activate"
+				},
+				{
+					"name": "half",
+					"example": "0.75",
+					"description": "Time for the second one",
+					"type": "number"
+				},
+				{
+					"name": "half low",
+					"example": "",
+					"description": "Slot when it was at least that long. If left blank, the same as \"low\"",
+					"type": "text"
+				},
+				{
+					"name": "full",
+					"example": "2.0",
+					"description": "Time for the third one",
+					"type": "number"
+				},
+				{
+					"name": "full low",
+					"example": "",
+					"description": "Slot when it was at least that long. If left blank, the same as \"half low\"",
+					"type": "text"
+				},
+				{
+					"name": "maximum",
+					"example": "0.0",
+					"description": "After this time it counts as let go, 0.0 for no limit",
+					"type": "number"
+				},
+				{
+					"name": "sound delay",
+					"example": "1.0",
+					"description": "Time until \"sound_hold_button\"",
+					"type": "number"
+				},
+				{
+					"name": "loop delay",
+					"example": "3.9",
+					"description": "Time until \"sound_hold_button_loop\"",
+					"type": "number"
+				},
+				{
+					"name": "loop interval",
+					"example": "1.35",
+					"description": "Time between those",
+					"type": "number"
+				}
+			],
+			"sounds": [
+				{
+					"name": "sound_hold_button",
+					"example": [
+						{
+							"name": "weapons/cow_mangler_over_charge.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				},
+				{
+					"name": "sound_hold_button_loop",
+					"example": [
+						{
+							"name": "weapons/cow_mangler_idle.wav",
+							"example": "",
+							"description": "",
+							"type": "text"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "rage_class_damage",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Changes how much the boss hurts each class, until it is used again",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "duration",
+					"example": "0.0",
+					"description": "Duration, 0.0 for the rest of the round",
+					"type": "number"
+				},
+				{
+					"name": "scout",
+					"example": "1.0",
+					"description": "How many times the damage. Classes that are not here get the usual damage",
+					"type": "number"
+				},
+				{
+					"name": "heavy",
+					"example": "2.0",
+					"description": "Class names are \"scout\", \"sniper\", \"soldier\", \"demoman\", \"medic\", \"heavy\", \"pyro\", \"spy\" and \"engineer\"",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "special_power",
+			"plugin": "ff2r_special_abilities",
+			"kind": "passive",
+			"description": "The boss gets power from every enemy who dies, from 0.0 to 1.0. Each level of power activates its own slot",
+			"settings": [
+				{
+					"name": "half",
+					"example": "0.5",
+					"description": "Part of the enemies that has to be dead for a power of 0.5",
+					"type": "number"
+				},
+				{
+					"name": "full",
+					"example": "0.85",
+					"description": "Part of the enemies that has to be dead for a power of 1.0",
+					"type": "number"
+				},
+				{
+					"name": "levels",
+					"example": "0.0 ; 0.5 ; 1.0",
+					"description": "Power of each level, up to 16 levels",
+					"type": "text"
+				},
+				{
+					"name": "low",
+					"example": "10",
+					"description": "Slot of the first level, also used at the start. The next one has the slot after that, and so on",
+					"type": "slot to activate"
+				},
+				{
+					"name": "text",
+					"example": "Power: %d%",
+					"description": "Text with the power. Also \"text_en\" and so on",
+					"type": "text"
+				},
+				{
+					"name": "y",
+					"example": "0.02",
+					"description": "Height on the screen (0.0-1.0)",
+					"type": "number"
+				}
+			]
+		},
+		{
+			"name": "rage_power",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Activates a slot by the power of \"special_power\", and uses power up",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "levels",
+					"example": "0.0 ; 0.5 ; 1.0",
+					"description": "Power of each level",
+					"type": "text"
+				},
+				{
+					"name": "low",
+					"example": "20",
+					"description": "Slot of the first level. The next one has the slot after that, and so on",
+					"type": "slot to activate"
+				},
+				{
+					"name": "use",
+					"example": "0.0",
+					"description": "Part of the power that is used up (1.0=All)",
+					"options": [
+						{
+							"value": 0,
+							"text": "All"
+						}
+					],
+					"type": "choice"
+				}
+			]
+		},
+		{
+			"name": "rage_change_setting",
+			"plugin": "ff2r_special_abilities",
+			"kind": "action",
+			"description": "Changes a setting of another ability of the boss, for the rest of the round. Use more than one with other names",
+			"settings": [
+				{
+					"name": "slot",
+					"example": "0",
+					"description": "Ability slot",
+					"type": "slot"
+				},
+				{
+					"name": "ability",
+					"example": "special_mobility",
+					"description": "Name of the ability",
+					"type": "text"
+				},
+				{
+					"name": "setting",
+					"example": "options",
+					"description": "Name of the setting. Only settings that are used while the round goes on make a difference",
+					"type": "text"
+				},
+				{
+					"name": "value",
+					"example": "2",
+					"description": "New value",
+					"type": "number"
 				}
 			]
 		},
