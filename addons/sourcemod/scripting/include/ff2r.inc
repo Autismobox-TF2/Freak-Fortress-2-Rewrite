@@ -563,7 +563,7 @@ methodmap BossData < ConfigData
 	// @return	Amount of charge, eg. 100% RAGE returns 100.0
 	public float GetCharge(int slot)
 	{
-		char buffer[8];
+		char buffer[16];
 		FormatEx(buffer, sizeof(buffer), "charge%d", slot);
 		return this.GetFloat(buffer);
 	}
@@ -574,7 +574,7 @@ methodmap BossData < ConfigData
 	// @param value	Amount of charge
 	public void SetCharge(int slot, float value)
 	{
-		char buffer[8];
+		char buffer[16];
 		FormatEx(buffer, sizeof(buffer), "charge%d", slot);
 		this.SetFloat(buffer, value);
 	}
