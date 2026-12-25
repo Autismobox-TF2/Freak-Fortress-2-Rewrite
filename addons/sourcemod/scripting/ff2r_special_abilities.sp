@@ -376,8 +376,15 @@
 	{
 		"slot"			"0"			// Ability slot
 		"duration"		"0.0"		// Duration, 0.0 for the rest of the round
-		"scout"			"1.0"		// How many times the damage. Classes that are not here get the usual damage
-		"heavy"			"2.0"		// Class names are "scout", "sniper", "soldier", "demoman", "medic", "heavy", "pyro", "spy" and "engineer"
+		"scout"			"1.0"		// How many times the damage to Scouts. Leave a class out for the usual damage
+		"sniper"		"1.0"		// How many times the damage to Snipers. Leave a class out for the usual damage
+		"soldier"		"1.0"		// How many times the damage to Soldiers. Leave a class out for the usual damage
+		"demoman"		"1.0"		// How many times the damage to Demomen. Leave a class out for the usual damage
+		"medic"			"1.0"		// How many times the damage to Medics. Leave a class out for the usual damage
+		"heavy"			"1.0"		// How many times the damage to Heavies. Leave a class out for the usual damage
+		"pyro"			"1.0"		// How many times the damage to Pyros. Leave a class out for the usual damage
+		"spy"			"1.0"		// How many times the damage to Spies. Leave a class out for the usual damage
+		"engineer"		"1.0"		// How many times the damage to Engineers. Leave a class out for the usual damage
 		
 		"plugin_name"	"ff2r_special_abilities"
 	}
