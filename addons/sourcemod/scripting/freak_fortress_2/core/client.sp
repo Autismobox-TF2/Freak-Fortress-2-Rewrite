@@ -665,7 +665,7 @@ methodmap Client
 	
 	public float GetCharge(int slot)
 	{
-		char buffer[8];
+		char buffer[16];
 		FormatEx(buffer, sizeof(buffer), "charge%d", slot);
 		
 		float value;
@@ -675,7 +675,7 @@ methodmap Client
 	
 	public void SetCharge(int slot, float value)
 	{
-		char buffer[8];
+		char buffer[16];
 		FormatEx(buffer, sizeof(buffer), "charge%d", slot);
 		
 		this.Cfg.SetFloat(buffer, value);
