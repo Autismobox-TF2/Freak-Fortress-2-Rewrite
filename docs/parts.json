@@ -10209,13 +10209,55 @@
 				{
 					"name": "scout",
 					"example": "1.0",
-					"description": "How many times the damage. Classes that are not here get the usual damage",
+					"description": "How many times the damage to Scouts. Leave a class out for the usual damage",
+					"type": "number"
+				},
+				{
+					"name": "sniper",
+					"example": "1.0",
+					"description": "How many times the damage to Snipers. Leave a class out for the usual damage",
+					"type": "number"
+				},
+				{
+					"name": "soldier",
+					"example": "1.0",
+					"description": "How many times the damage to Soldiers. Leave a class out for the usual damage",
+					"type": "number"
+				},
+				{
+					"name": "demoman",
+					"example": "1.0",
+					"description": "How many times the damage to Demomen. Leave a class out for the usual damage",
+					"type": "number"
+				},
+				{
+					"name": "medic",
+					"example": "1.0",
+					"description": "How many times the damage to Medics. Leave a class out for the usual damage",
 					"type": "number"
 				},
 				{
 					"name": "heavy",
-					"example": "2.0",
-					"description": "Class names are \"scout\", \"sniper\", \"soldier\", \"demoman\", \"medic\", \"heavy\", \"pyro\", \"spy\" and \"engineer\"",
+					"example": "1.0",
+					"description": "How many times the damage to Heavies. Leave a class out for the usual damage",
+					"type": "number"
+				},
+				{
+					"name": "pyro",
+					"example": "1.0",
+					"description": "How many times the damage to Pyros. Leave a class out for the usual damage",
+					"type": "number"
+				},
+				{
+					"name": "spy",
+					"example": "1.0",
+					"description": "How many times the damage to Spies. Leave a class out for the usual damage",
+					"type": "number"
+				},
+				{
+					"name": "engineer",
+					"example": "1.0",
+					"description": "How many times the damage to Engineers. Leave a class out for the usual damage",
 					"type": "number"
 				}
 			]
