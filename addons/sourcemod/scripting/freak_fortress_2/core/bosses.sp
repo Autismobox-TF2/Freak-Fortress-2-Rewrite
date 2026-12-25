@@ -1963,23 +1963,6 @@ void Bosses_Equip(int client)
 	CreateTimer(0.1, Bosses_EquipTimer, GetClientUserId(client), TIMER_FLAG_NO_MAPCHANGE);
 }
 
-// Equips everything at once, for a boss that is already in play
-void Bosses_EquipNow(int client, bool keepHealth)
-{
-	int health = GetClientHealth(client);
-	int lives = Client(client).Lives;
-	
-	EquipBoss(client, true);
-	
-	if(keepHealth)
-	{
-		SetEntityHealth(client, health);
-		Client(client).Lives = lives;
-		Bosses_SetSpeed(client);
-		Gamemode_UpdateHUD(GetClientTeam(client));
-	}
-}
-
 static Action Bosses_EquipTimer(Handle timer, int userid)
 {
 	int client = GetClientOfUserId(userid);
