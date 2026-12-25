@@ -408,6 +408,8 @@ Handle ColorTimer[MAXTF2PLAYERS];
 int DizzyBy[MAXTF2PLAYERS];
 int DizzyLife[MAXTF2PLAYERS];	// Counts up, so an old timer stops when a new one starts
 
+int BeamSprite;
+
 char GrabAbility[MAXTF2PLAYERS][64];
 int GrabHolds[MAXTF2PLAYERS];
 int GrabThrows[MAXTF2PLAYERS];
@@ -420,9 +422,18 @@ Handle WeightlessTimer[MAXTF2PLAYERS];
 int PropRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 Handle PropTimer[MAXTF2PLAYERS];
 
+enum struct AbductBeam
+{
+	int Boss;
+	int Life;
+	float Until;
+	float Pos[3];
+	char Ability[64];
+}
 ArrayList AbductBeams;
 Handle AbductTimer;
 bool Abducted[MAXTF2PLAYERS];
+float AbductHurtAt[MAXTF2PLAYERS];
 
 float ScrambleUntil[MAXTF2PLAYERS];
 float ScrambleChance[MAXTF2PLAYERS];
@@ -575,8 +586,6 @@ public void OnPluginStart()
 	CvarFriendlyFire = FindConVar("mp_friendlyfire");
 
 	HookEvent("player_death", OnPlayerDeath);
-	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
-	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	HookEvent("player_death", OnFrozenDeath);
 	HookEvent("player_spawn", OnPlayerSpawn);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
@@ -643,6 +652,8 @@ public void OnPluginEnd()
 
 public void OnMapStart()
 {
+	BeamSprite = PrecacheModel("materials/sprites/laserbeam.vmt");
+
 	StopBy = 0;
 	StoppedThings.Clear();
 	PrecacheSound("weapons/flame_thrower_dg_loop.wav");
@@ -807,6 +818,81 @@ public void FF2R_OnBossRemoved(int client)
 		StartTime();
 }
 
+public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
+{
+	if(!StrContains(ability, "rage_hold", false))
+		Rage_Hold(client, cfg);
+	else if(!StrContains(ability, "rage_grab", false))
+		Rage_Grab(client, ability, cfg);
+	else if(!StrContains(ability, "rage_dizzy", false))
+		Rage_Dizzy(client, cfg);
+	else if(!StrContains(ability, "rage_taunt", false))
+		Rage_Taunt(client, ability, cfg);
+	else if(!StrContains(ability, "rage_pull", false))
+		Rage_Pull(client, cfg);
+	else if(!StrContains(ability, "rage_abduct", false))
+		Rage_Abduct(client, ability, cfg);
+	else if(!StrContains(ability, "rage_scramble", false))
+		Rage_Scramble(client, cfg);
+	else if(!StrContains(ability, "rage_charm", false))
+		Rage_Charm(client, cfg);
+	else if(!StrContains(ability, "rage_prop", false))
+		Rage_Prop(client, ability, cfg);
+
+	if(!StrContains(ability, "rage_freeze", false))
+		Rage_Freeze(client, cfg);
+	else if(!StrContains(ability, "rage_reverse", false))
+		Rage_Reverse(client, cfg);
+
+	if(!StrContains(ability, "rage_swallow", false))
+	{
+		if(cfg.GetBool("end", false))
+		{
+			if(SwallowUntil[client])
+				EndSwallow(client);
+		}
+		else
+		{
+			StartSwallow(client, ability, cfg);
+		}
+	}
+	else if(!StrContains(ability, "rage_sky_dive", false))
+		StartDive(client, ability, cfg);
+	else if(!StrContains(ability, "rage_bad_pickups", false))
+		Rage_BadPickups(client, cfg);
+	else if(!StrContains(ability, "rage_lock_up", false))
+		Rage_Trap(client, ability, cfg);
+
+	if(!StrContains(ability, "rage_time_stop", false))
+		StopTime(client, ability, cfg);
+	else if(!StrContains(ability, "rage_drown", false))
+	{
+		float until = GetGameTime() + cfg.GetFloat("duration", 15.0);
+		int players[MAXTF2PLAYERS];
+		for(int group; group < Group_MAX; group++)
+		{
+			if(!IsChosen(cfg, group, Group_Enemies))
+				continue;
+			
+			int count = GetGroup(client, group, cfg, players);
+			for(int i; i < count; i++)
+			{
+				if(DrownUntil[players[i]] < until)
+					DrownUntil[players[i]] = until;
+			}
+		}
+	}
+	else if(!StrContains(ability, "rage_friendly_fire", false))
+	{
+		if(FriendlyTimer || !CvarFriendlyFire.BoolValue)	// Leave it alone when it is always on
+		{
+			delete FriendlyTimer;
+			SetFriendlyFire(true);
+			FriendlyTimer = CreateTimer(cfg.GetFloat("duration", 10.0), Timer_FriendlyFire);
+		}
+	}
+}
+
 public void OnLibraryAdded(const char[] name)
 {
 	Subplugin_LibraryAdded(name);
@@ -821,6 +907,10 @@ public void OnLibraryRemoved(const char[] name)
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
 {
+	if(HoldSwallowed(client, buttons, vel))
+		return Plugin_Changed;
+	
+	bool changed = ReverseKeys(client, buttons, vel);
 	if(CharmUntil[client] && Charmed(client, buttons, vel, angles))
 		return Plugin_Changed;
 	
@@ -832,7 +922,7 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 			return Plugin_Handled;
 	}
 
-	return Plugin_Continue;
+	return changed ? Plugin_Changed : Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)
@@ -863,6 +953,63 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
+void Rage_Hold(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 2.0);
+	bool attack = cfg.GetBool("attack", false);
+	
+	int color[4];
+	bool rings = GetColor(cfg, color);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], group == Group_Boss || group == Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			HoldPlayer(players[i], duration, attack);
+			FF2R_EmitBossSoundToAll("sound_hold", client, _, players[i], _, SNDLEVEL_TRAFFIC);
+			
+			if(rings)
+				DrawRings(players[i], color, duration);
+		}
+	}
+}
+
+void DrawRings(int client, const int color[4], float duration)
+{
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	for(int i; i < 3; i++)
+	{
+		pos[2] += 15.0;
+		TE_SetupBeamRingPoint(pos, 45.0, 44.0, BeamSprite, 0, 0, 15, duration, 5.0, 0.0, color, 10, 0);
+		TE_SendToAll();
+	}
+}
+
+void HoldPlayer(int client, float duration, bool attack = false)
+{
+	delete HoldTimer[client];
+	HoldTimer[client] = CreateTimer(duration, Timer_ReleaseHold, client);
+	
+	SetEntityMoveType(client, MOVETYPE_NONE);
+	if(!attack)
+		TF2Tools_AddCondition(client, TFCond_FreezeInput, duration);
+	
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
+}
+
+Action Timer_ReleaseHold(Handle timer, int client)
+{
+	HoldTimer[client] = null;
+	EndHold(client);
+	return Plugin_Continue;
+}
+
 void ReleaseHold(int client)
 {
 	if(HoldTimer[client])
@@ -882,6 +1029,82 @@ void EndHold(int client)
 	}
 }
 
+void Rage_Dizzy(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			DizzyBy[target] = client;
+			
+			DataPack pack;
+			CreateDataTimer(0.1, Timer_Dizzy, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+			pack.WriteCell(target);
+			pack.WriteCell(++DizzyLife[target]);
+			pack.WriteFloat(GetGameTime() + duration);
+			pack.WriteFloat(cfg.GetFloat("sway", 42.0));
+			pack.WriteFloat(cfg.GetFloat("tilt"));
+			pack.WriteCell(cfg.GetBool("aim", true));
+			pack.WriteCell(cfg.GetInt("fov", 160));
+			pack.WriteCell(cfg.GetBool("flash", true));
+			pack.WriteCell(0);
+		}
+	}
+}
+
+Action Timer_Dizzy(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = pack.ReadCell();
+	if(pack.ReadCell() != DizzyLife[client])
+		return Plugin_Stop;
+	
+	if(pack.ReadFloat() < GetGameTime())
+	{
+		UndoDizzy(client);
+		return Plugin_Stop;
+	}
+	
+	float sway = pack.ReadFloat();
+	float tilt = pack.ReadFloat();
+	bool aim = pack.ReadCell();
+	int fov = pack.ReadCell();
+	bool flash = pack.ReadCell();
+	
+	DataPackPos at = pack.Position;
+	int tick = pack.ReadCell();
+	pack.Position = at;
+	pack.WriteCell(tick + 1);
+	
+	// Once around in 5.6 seconds
+	float ang[3];
+	float time = DegToRad(tick * 360.0 / 56.0);
+	GetClientEyeAngles(client, ang);
+	ang[2] = tilt + Sine(time) * sway;
+	if(aim)
+	{
+		ang[0] = Sine(time + 2.36) * sway;
+		ang[1] = Cosine(time) * sway;
+	}
+	TeleportEntity(client, NULL_VECTOR, ang, NULL_VECTOR);
+	
+	if(fov > 0)
+		SetEntProp(client, Prop_Send, "m_iFOV", fov);
+	
+	if(flash && !(tick % 5))
+		FadeScreen(client, 0.3, GetURandomInt() % 256, GetURandomInt() % 256, GetURandomInt() % 256, 100);
+	
+	return Plugin_Continue;
+}
+
 void UndoDizzy(int client)
 {
 	if(DizzyBy[client])
@@ -897,6 +1120,22 @@ void UndoDizzy(int client)
 	}
 }
 
+void FadeScreen(int client, float duration, int red, int green, int blue, int alpha)
+{
+	BfWrite message = view_as<BfWrite>(StartMessageOne("Fade", client));
+	if(message)
+	{
+		message.WriteShort(RoundFloat(duration * 512.0));
+		message.WriteShort(0);
+		message.WriteShort(0x0001|0x0010);	// Fade away, and replace the last one
+		message.WriteByte(red);
+		message.WriteByte(green);
+		message.WriteByte(blue);
+		message.WriteByte(alpha);
+		EndMessage();
+	}
+}
+
 // The gravity a player has when nothing is changing it
 float GetSpecialGravity(int client)
 {
@@ -908,6 +1147,13 @@ float GetSpecialGravity(int client)
 			return cfg.GetFloat("gravity", 1.0);
 	}
 	return 1.0;
+}
+
+Action Timer_UndoColor(Handle timer, int client)
+{
+	ColorTimer[client] = null;
+	UndoColor(client);
+	return Plugin_Continue;
 }
 
 void UndoColor(int client, bool removed = false)
@@ -971,14 +1217,77 @@ void SetAlpha(int entity, int alpha)
 	SetEntityRenderColor(entity, red, green, blue, alpha);
 }
 
-Action OnKillIcon(Event event, const char[] name, bool dontBroadcast)
+void Rage_Taunt(int client, const char[] ability, ConfigData cfg)
 {
-	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	BossData boss;
-	if(attacker)
-		boss = FF2R_GetBossData(attacker);
+	int count = cfg.GetInt("repeat");
+	if(count > 0)
+	{
+		DataPack pack;
+		CreateDataTimer(cfg.GetFloat("interval", 3.0), Timer_RepeatTaunt, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(BossLife[client]);
+		pack.WriteString(ability);
+		pack.WriteCell(count);
+	}
+	
+	DoTaunt(client, cfg);
+}
 
+Action Timer_RepeatTaunt(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg)
+		return Plugin_Stop;
+	
+	DataPackPos position = pack.Position;
+	int left = pack.ReadCell() - 1;
+	DoTaunt(client, cfg);
+	if(left < 1)
+		return Plugin_Stop;
+	
+	pack.Position = position;
+	pack.WriteCell(left);
 	return Plugin_Continue;
+}
+
+void DoTaunt(int client, ConfigData cfg)
+{
+	bool uber = cfg.GetBool("through uber", false);
+	bool thriller = cfg.GetBool("thriller", false);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			if(!uber && TF2_IsPlayerInCondition(players[i], TFCond_Ubercharged))
+				continue;
+			
+			if(thriller)
+			{
+				TF2Tools_RemoveCondition(players[i], TFCond_Taunting);
+				TF2Tools_AddCondition(players[i], TFCond_HalloweenThriller, 3.0);
+			}
+			
+			FakeClientCommand(players[i], "taunt");
+		}
+	}
 }
 
 void UndoChanges(int client)
@@ -1009,6 +1318,74 @@ float AngleBetween(float to, float from)
 	return angle;
 }
 
+void KillAfter(int entity, float time)
+{
+	char buffer[64];
+	FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", time);
+	SetVariantString(buffer);
+	AcceptEntityInput(entity, "AddOutput");
+	AcceptEntityInput(entity, "FireUser1");
+}
+
+void Rage_Pull(int client, ConfigData cfg)
+{
+	float multiply = cfg.GetFloat("multiply", 1.5);
+	float speed = cfg.GetFloat("speed");
+	float upward = cfg.GetFloat("upward", 300.0);
+	float weightless = cfg.GetFloat("weightless", 0.25);
+	
+	char beam[PLATFORM_MAX_PATH];
+	int sprite = cfg.GetString("beam", beam, sizeof(beam)) ? PrecacheModel(beam) : 0;
+	
+	float pos1[3], pos2[3], vel[3];
+	GetClientAbsOrigin(client, pos1);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group = Group_Target; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			GetClientAbsOrigin(target, pos2);
+			SubtractVectors(pos1, pos2, vel);
+			float distance = GetVectorLength(vel);
+			ScaleVector(vel, multiply + (distance > 1.0 ? speed / distance : 0.0));
+			vel[2] += upward;
+			
+			SetEntPropEnt(target, Prop_Send, "m_hGroundEntity", -1);
+			TeleportEntity(target, _, _, vel);
+			
+			if(weightless > 0.0)
+			{
+				SetEntityGravity(target, 0.001);
+				delete WeightlessTimer[target];
+				WeightlessTimer[target] = CreateTimer(weightless, Timer_NormalGravity, target);
+			}
+			
+			if(sprite)
+			{
+				float start[3];
+				start = pos1;
+				start[2] += 50.0;
+				pos2[2] += 40.0;
+				TE_SetupBeamPoints(start, pos2, sprite, 0, 0, 3, 0.25, 7.5, 7.5, 1, 5.0, {255, 255, 255, 255}, 0);
+				TE_SendToAll();
+			}
+		}
+	}
+}
+
+Action Timer_NormalGravity(Handle timer, int client)
+{
+	WeightlessTimer[client] = null;
+	SetEntityGravity(client, GetSpecialGravity(client));
+	return Plugin_Continue;
+}
+
 void NormalGravity(int client)
 {
 	if(WeightlessTimer[client] || Abducted[client])
@@ -1016,6 +1393,199 @@ void NormalGravity(int client)
 		delete WeightlessTimer[client];
 		Abducted[client] = false;
 		SetEntityGravity(client, GetSpecialGravity(client));
+	}
+}
+
+void Rage_Abduct(int client, const char[] ability, ConfigData cfg)
+{
+	DataPack pack;
+	CreateDataTimer(cfg.GetFloat("interval", 0.25), Timer_AbductBeam, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteString(ability);
+	pack.WriteCell(cfg.GetInt("count", 15));
+}
+
+Action Timer_AbductBeam(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	AbductBeam beam;
+	pack.ReadString(beam.Ability, sizeof(beam.Ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(beam.Ability);
+	
+	if(!cfg)
+		return Plugin_Stop;
+	
+	DataPackPos position = pack.Position;
+	int left = pack.ReadCell() - 1;
+	pack.Position = position;
+	pack.WriteCell(left);
+	
+	float distance = cfg.GetFloat("distance", 600.0);
+	GetClientAbsOrigin(client, beam.Pos);
+	beam.Pos[0] += GetRandomFloat(-distance, distance);
+	beam.Pos[1] += GetRandomFloat(-distance, distance);
+	beam.Pos[2] += 40.0;
+	
+	TR_TraceRayFilter(beam.Pos, view_as<float>({90.0, 0.0, 0.0}), MASK_SOLID, RayType_Infinite, TraceRay_NoPlayers);
+	if(TR_DidHit())
+		TR_GetEndPosition(beam.Pos);
+	
+	beam.Boss = client;
+	beam.Life = BossLife[client];
+	beam.Until = GetGameTime() + cfg.GetFloat("duration", 8.0);
+	
+	if(!AbductBeams)
+		AbductBeams = new ArrayList(sizeof(AbductBeam));
+	
+	AbductBeams.PushArray(beam);
+	if(!AbductTimer)
+		AbductTimer = CreateTimer(0.1, Timer_Abduct, _, TIMER_REPEAT);
+	
+	char particle[64];
+	cfg.GetString("particle", particle, sizeof(particle), "teleported_mvm_bot");
+	int entity = CreateEntityByName("info_particle_system");
+	if(entity != -1)
+	{
+		TeleportEntity(entity, beam.Pos);
+		DispatchKeyValue(entity, "effect_name", particle);
+		DispatchSpawn(entity);
+		ActivateEntity(entity);
+		AcceptEntityInput(entity, "Start");
+		KillAfter(entity, cfg.GetFloat("duration", 8.0));
+		FF2R_EmitBossSoundToAll("sound_abduct", client, _, entity, _, SNDLEVEL_TRAFFIC);
+	}
+	
+	return left > 0 ? Plugin_Continue : Plugin_Stop;
+}
+
+Action Timer_Abduct(Handle timer)
+{
+	float time = GetGameTime();
+	bool lifted[MAXTF2PLAYERS];
+	
+	for(int i = AbductBeams.Length - 1; i >= 0; i--)
+	{
+		AbductBeam beam;
+		AbductBeams.GetArray(i, beam);
+		int boss = beam.Boss;
+		
+		AbilityData cfg;
+		if(time < beam.Until && beam.Life == BossLife[boss] && IsClientInGame(boss) && IsPlayerAlive(boss) && FF2R_GetBossData(boss))
+			cfg = FF2R_GetBossData(boss).GetAbility(beam.Ability);
+		
+		if(!cfg)
+		{
+			AbductBeams.Erase(i);
+			continue;
+		}
+		
+		float width = cfg.GetFloat("width", 100.0) / 2.0 + 24.0;	// Half a player too
+		float height = cfg.GetFloat("height", 1000.0);
+		float speed = cfg.GetFloat("speed", 30.0);
+		int team = GetClientTeam(boss);
+		
+		for(int client = 1; client <= MaxClients; client++)
+		{
+			if(lifted[client] || !IsClientInGame(client) || !IsPlayerAlive(client) || GetClientTeam(client) == team)
+				continue;
+			
+			float pos[3];
+			GetClientAbsOrigin(client, pos);
+			float up = pos[2] - beam.Pos[2];
+			if(FloatAbs(pos[0] - beam.Pos[0]) > width || FloatAbs(pos[1] - beam.Pos[1]) > width || up < -72.0 || up > height)
+				continue;
+			
+			lifted[client] = true;
+			Abducted[client] = true;
+			SetEntityGravity(client, 0.001);
+			
+			// Players stick to the ground below 250
+			float vel[3];
+			vel[2] = (GetEntityFlags(client) & FL_ONGROUND) ? 300.0 : speed;
+			TeleportEntity(client, _, _, vel);
+			
+			if(AbductHurtAt[client] > time)
+				continue;
+			
+			AbductHurtAt[client] = time + 1.0;
+			float stun = cfg.GetFloat("stun", 2.0);
+			if(stun > 0.0)
+				TF2_StunPlayer(client, stun, 0.0, TF_STUNFLAG_BONKSTUCK|TF_STUNFLAG_NOSOUNDOREFFECT, boss);
+			
+			float part = up > 0.0 ? up / height : 0.0;
+			float kill = cfg.GetFloat("kill", 0.95);
+			float damage = (kill > 0.0 && part >= kill) ? 9001.0 : cfg.GetFloat("damage", 12.0) * part;
+			if(damage > 0.0)
+				SDKHooks_TakeDamage(client, boss, boss, damage, DMG_SHOCK|DMG_PREVENT_PHYSICS_FORCE);
+		}
+	}
+	
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(Abducted[client] && !lifted[client])
+		{
+			Abducted[client] = false;
+			if(IsClientInGame(client) && !WeightlessTimer[client])
+				SetEntityGravity(client, 1.0);
+		}
+	}
+	
+	if(AbductBeams.Length)
+		return Plugin_Continue;
+	
+	AbductTimer = null;
+	return Plugin_Stop;
+}
+
+void Rage_Scramble(int client, ConfigData cfg)
+{
+	float until = GetGameTime() + cfg.GetFloat("duration", 8.0);
+	float chance = cfg.GetFloat("chance", 0.5);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group = Group_Target; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			ScrambleUntil[players[i]] = until;
+			ScrambleChance[players[i]] = chance;
+		}
+	}
+}
+
+void Rage_Charm(int client, ConfigData cfg)
+{
+	float until = GetGameTime() + cfg.GetFloat("duration", 5.0);
+	bool walk = cfg.GetBool("walk", true);
+	bool free = !walk && cfg.GetBool("free", false);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group = Group_Target; group <= Group_Enemies; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			CharmUntil[players[i]] = until;
+			CharmBy[players[i]] = GetClientUserId(client);
+			CharmWalk[players[i]] = walk;
+			CharmFree[players[i]] = free;
+		}
 	}
 }
 
@@ -1058,6 +1628,112 @@ bool Charmed(int client, int &buttons, float vel[3], float angles[3])
 	return true;
 }
 
+void Rage_Prop(int client, const char[] ability, ConfigData cfg)
+{
+	char model[PLATFORM_MAX_PATH], particle[64];
+	cfg.GetString("model", model, sizeof(model));
+	cfg.GetString("particle", particle, sizeof(particle));
+	bool image = StrEqual(model, "player", false);
+	if(!image && (!model[0] || !PrecacheModel(model)))
+	{
+		LogError("[Boss] '%s' is missing 'model', or the file can't be used: '%s'", ability, model);
+		return;
+	}
+	
+	float duration = cfg.GetFloat("duration", 5.0);
+	bool hide = cfg.GetBool("hide", false);
+	
+	int color[4];
+	bool colored = GetColor(cfg, color);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			RemoveProp(target);
+			
+			int prop = CreateEntityByName("prop_dynamic_override");
+			if(prop == -1)
+				return;
+			
+			float pos[3], ang[3];
+			GetClientAbsOrigin(target, pos);
+			GetClientEyeAngles(target, ang);
+			ang[0] = 0.0;
+			ang[2] = 0.0;
+			pos[2] += cfg.GetFloat("height");
+			
+			int skin = cfg.GetInt("skin");
+			float scale = cfg.GetFloat("scale", 1.0);
+			if(image)
+			{
+				GetEntPropString(target, Prop_Send, "m_iszCustomModel", model, sizeof(model));
+				if(!model[0])
+					GetClientModel(target, model, sizeof(model));
+				
+				skin = GetClientTeam(target) - 2;
+				scale *= GetEntPropFloat(target, Prop_Send, "m_flModelScale");
+			}
+			
+			DispatchKeyValue(prop, "model", model);
+			DispatchKeyValue(prop, "solid", "0");
+			DispatchKeyValueFloat(prop, "modelscale", scale);
+			DispatchSpawn(prop);
+			TeleportEntity(prop, pos, ang, NULL_VECTOR);
+			SetEntProp(prop, Prop_Send, "m_nSkin", skin);
+			if(image)
+				SetEntProp(prop, Prop_Send, "m_nSequence", GetEntProp(target, Prop_Send, "m_nSequence"));
+			
+			if(particle[0])
+				FollowParticle(prop, particle);
+			
+			char animation[64];
+			if((!(GetEntityFlags(target) & FL_ONGROUND) && cfg.GetString("animation air", animation, sizeof(animation))) || cfg.GetString("animation", animation, sizeof(animation)))
+			{
+				SetVariantString(animation);
+				AcceptEntityInput(prop, "SetAnimation");
+			}
+			
+			if(colored)
+			{
+				SetEntityRenderMode(prop, color[3] == 255 ? RENDER_NORMAL : RENDER_TRANSCOLOR);
+				SetEntityRenderColor(prop, color[0], color[1], color[2], color[3]);
+			}
+			
+			if(cfg.GetBool("follow", false))
+			{
+				SetVariantString("!activator");
+				AcceptEntityInput(prop, "SetParent", target);
+			}
+			
+			if(hide)
+			{
+				ColorBy[target] = client;
+				delete ColorTimer[target];
+				ColorTimer[target] = CreateTimer(duration, Timer_UndoColor, target);
+				SetColor(target, 255, 255, 255, 0);
+			}
+			
+			PropRef[target] = EntIndexToEntRef(prop);
+			PropTimer[target] = CreateTimer(duration, Timer_RemoveProp, target);
+			FF2R_EmitBossSoundToAll("sound_prop", client, _, target, _, SNDLEVEL_TRAFFIC);
+		}
+	}
+}
+
+Action Timer_RemoveProp(Handle timer, int client)
+{
+	PropTimer[client] = null;
+	RemoveProp(client);
+	return Plugin_Continue;
+}
+
 void RemoveProp(int client)
 {
 	delete PropTimer[client];
@@ -1069,6 +1745,16 @@ void RemoveProp(int client)
 		
 		PropRef[client] = INVALID_ENT_REFERENCE;
 	}
+}
+
+void Rage_Grab(int client, const char[] ability, ConfigData cfg)
+{
+	strcopy(GrabAbility[client], sizeof(GrabAbility[]), ability);
+	GrabHolds[client] = cfg.GetInt("holds", 4);
+	GrabThrows[client] = cfg.GetInt("throws", 4);
+	GrabTarget[client] = 0;
+	GrabButtons[client] = GetClientButtons(client);
+	GrabTextAt[client] = 0.0;
 }
 
 void EndGrab(int client)
@@ -1290,7 +1976,7 @@ public void OnGameFrame()
 		StopThings("tf_projectile_*", cfg);
 }
 
-Action ReverseKeys(int client, int &buttons, int &impulse, float vel[3])
+bool ReverseKeys(int client, int &buttons, float vel[3])
 {
 	if(ReversedUntil[client] > GetGameTime() && IsPlayerAlive(client))
 	{
@@ -1311,9 +1997,9 @@ Action ReverseKeys(int client, int &buttons, int &impulse, float vel[3])
 		if(keys & IN_MOVERIGHT)
 			buttons |= IN_MOVELEFT;
 		
-		return Plugin_Changed;
+		return true;
 	}
-	return Plugin_Continue;
+	return false;
 }
 
 Action WaterTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
@@ -1339,6 +2025,80 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 {
 	if(FrozenBy[victim])
 		HurtFrozen(victim, attacker, damagetype);
+}
+
+void Rage_Freeze(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			Freeze(client, players[i], cfg);
+		}
+	}
+}
+
+void Freeze(int client, int target, ConfigData cfg)
+{
+	int breaks = cfg.GetInt("breaks");
+	if((breaks & BREAK_UBER) && IsUbered(target))
+		return;
+	
+	float duration = cfg.GetFloat("duration", 7.5);
+	if(TF2_GetPlayerClass(target) == TFClass_Medic)
+		duration = cfg.GetFloat("medic duration", duration);
+	
+	float time = GetGameTime();
+	bool already = FrozenBy[target] != 0;
+	FrozenBy[target] = client;
+	FrozenUntil[target] = time + duration;
+	FrozenBreaks[target] = breaks;
+	FrozenPresses[target] = cfg.GetInt("presses");
+	FrozenKeys[target] = GetClientButtons(target);
+	if(already)
+		return;
+	
+	FrozenSince[target] = time;
+	FrozenLanded[target] = false;
+	FrozenHasModel[target] = false;
+	FrozenRef[target] = INVALID_ENT_REFERENCE;
+	FF2R_EmitBossSoundToAll("sound_freeze", client, _, target, _, SNDLEVEL_TRAFFIC);
+	
+	char model[PLATFORM_MAX_PATH];
+	if(!cfg.GetString("model", model, sizeof(model)) || !PrecacheModel(model))
+		return;
+	
+	int entity = CreateEntityByName("prop_physics_override");
+	if(entity == -1)
+		return;
+	
+	float pos[3];
+	GetClientAbsOrigin(target, pos);
+	DispatchKeyValue(entity, "model", model);
+	TeleportEntity(entity, pos);
+	DispatchSpawn(entity);
+	SetEntityMoveType(entity, MOVETYPE_NONE);
+	
+	int health = cfg.GetInt("health", 350);
+	SetEntProp(entity, Prop_Data, "m_takedamage", health > 0 ? 2 : 0);
+	if(health > 0)
+	{
+		SetEntProp(entity, Prop_Data, "m_iMaxHealth", health);
+		SetEntProp(entity, Prop_Data, "m_iHealth", health);
+	}
+	
+	// Bullets hit it, players walk through it
+	SetEntProp(entity, Prop_Send, "m_CollisionGroup", 2);
+	SetEntityRenderMode(entity, RENDER_TRANSCOLOR);
+	SetEntityRenderColor(entity, 255, 255, 255, cfg.GetInt("alpha", 90));
+	
+	FrozenRef[target] = EntIndexToEntRef(entity);
+	FrozenHasModel[target] = true;
 }
 
 bool IsUbered(int client)
@@ -1428,6 +2188,23 @@ void Unfreeze(int client)
 	
 	if(FrozenLanded[client] && IsClientInGame(client) && IsPlayerAlive(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
 		SetEntityMoveType(client, MOVETYPE_WALK);
+}
+
+void Rage_Reverse(int client, ConfigData cfg)
+{
+	float until = GetGameTime() + cfg.GetFloat("duration", 5.0);
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			ReversedUntil[players[i]] = until;
+		}
+	}
 }
 
 void SetOverlay(int client, const char[] overlay)
@@ -1826,15 +2603,15 @@ void OnSwallowedDeath(Event event, const char[] name, bool dontBroadcast)
 		EndDive(client, false);
 }
 
-Action HoldSwallowed(int client, int &buttons, int &impulse, float vel[3])
+bool HoldSwallowed(int client, int &buttons, float vel[3])
 {
 	if(!SwallowedBy[client])
-		return Plugin_Continue;
+		return false;
 	
 	buttons = 0;
 	vel[0] = 0.0;
 	vel[1] = 0.0;
-	return Plugin_Changed;
+	return true;
 }
 
 // The settings of an ability that goes on, or null when it is not there anymore
@@ -1907,6 +2684,17 @@ Action PlayerTakeDamageAlive(int victim, int &attacker, int &inflictor, float &d
 	StartDoom(attacker, victim, cfg);
 	damage = 0.0;
 	return Plugin_Handled;
+}
+
+void StartSwallow(int client, const char[] ability, ConfigData cfg)
+{
+	float time = GetGameTime();
+	float duration = cfg.GetFloat("duration", 5.0);
+	SwallowUntil[client] = time + (duration > 0.0 ? duration : 9999.0);
+	SwallowPullAt[client] = time;
+	SwallowSoundAt[client] = time;
+	GetClientAbsOrigin(client, SwallowPos[client]);
+	strcopy(SwallowAbility[client], sizeof(SwallowAbility[]), ability);
 }
 
 void RunSwallow(int client, float time)
@@ -2117,6 +2905,55 @@ void FinishDoom(int victim)
 	HasLateKill[client] = late;
 }
 
+void StartDive(int client, const char[] ability, ConfigData cfg)
+{
+	if(DiveSince[client])
+		return;
+	
+	if(SwallowUntil[client])
+		EndSwallow(client);
+	
+	float time = GetGameTime();
+	delete DiveSafeTimer[client];
+	DiveSince[client] = time;
+	DiveHitAt[client] = time + cfg.GetFloat("duration", 10.0);
+	DiveArmed[client] = false;
+	DiveHeld[client] = true;
+	DiveTextAt[client] = 0.0;
+	strcopy(DiveAbility[client], sizeof(DiveAbility[]), ability);
+	
+	float ang[3];
+	GetClientAbsOrigin(client, DiveBack[client]);
+	GetClientEyeAngles(client, ang);
+	DivePos[client] = DiveBack[client];
+	DivePos[client][2] += cfg.GetFloat("height", 5000.0);
+	
+	char model[PLATFORM_MAX_PATH];
+	if(cfg.GetString("decoy", model, sizeof(model)) && PrecacheModel(model))
+	{
+		int entity = CreateEntityByName("prop_dynamic_override");
+		if(entity != -1)
+		{
+			ang[0] = 0.0;
+			DispatchKeyValue(entity, "model", model);
+			DispatchKeyValue(entity, "solid", "0");
+			TeleportEntity(entity, DiveBack[client], ang);
+			DispatchSpawn(entity);
+			DiveDecoy[client] = EntIndexToEntRef(entity);
+		}
+	}
+	
+	SetEntityMoveType(client, MOVETYPE_NONE);
+	SetEntProp(client, Prop_Send, "m_CollisionGroup", 1);	// Debris
+	ShowViewModel(client, false);
+	
+	ang[0] = 89.0;
+	TeleportEntity(client, DivePos[client], ang, {0.0, 0.0, 0.0});
+	
+	if(cfg.GetBool("outline", true))
+		OutlineEnemies(client, true);
+}
+
 void RunDive(int client, int buttons)
 {
 	AbilityData cfg = GetSettings(client, DiveAbility[client]);
@@ -2302,6 +3139,43 @@ bool GetText(int client, ConfigData cfg, char[] text, int length)
 	return cfg.GetString(key, text, length) || cfg.GetString("text", text, length) || cfg.GetString("text_en", text, length);
 }
 
+void Rage_BadPickups(int client, ConfigData cfg)
+{
+	static const char Packs[][] = { "item_ammopack_small", "item_healthkit_small", "item_healthkit_medium", "item_healthkit_full" };
+	ArrayList list = new ArrayList();
+	for(int i; i < sizeof(Packs); i++)
+	{
+		int entity = -1;
+		while((entity = FindEntityByClassname(entity, Packs[i])) != -1)
+		{
+			if(PickupList.FindValue(EntIndexToEntRef(entity), Pickup::ref) == -1)
+				list.Push(entity);
+		}
+	}
+	
+	int color[4] = { 0, 0, 0, 255 };
+	GetColor(cfg, color);
+	
+	Pickup pickup;
+	float duration = cfg.GetFloat("duration", 8.0);
+	pickup.client = GetClientUserId(client);
+	pickup.until = duration > 0.0 ? GetGameTime() + duration : 0.0;
+	pickup.health = cfg.GetFloat("health", 1.0);
+	pickup.ammo = cfg.GetFloat("ammo", 1.0);
+	for(int count = cfg.GetInt("count", 8); count > 0 && list.Length; count--)
+	{
+		int index = GetRandomInt(0, list.Length - 1);
+		int entity = list.Get(index);
+		list.Erase(index);
+		
+		SetEntityRenderMode(entity, RENDER_TRANSCOLOR);
+		SetEntityRenderColor(entity, color[0], color[1], color[2], color[3]);
+		pickup.ref = EntIndexToEntRef(entity);
+		PickupList.PushArray(pickup);
+	}
+	delete list;
+}
+
 void EndPickup(int index)
 {
 	int entity = EntRefToEntIndex(PickupList.Get(index, Pickup::ref));
@@ -2352,6 +3226,24 @@ void OnPickup(const char[] output, int caller, int activator, float delay)
 	float part = StrEqual(classname, "item_healthkit_small") ? 0.2 : StrEqual(classname, "item_healthkit_medium") ? 0.5 : 1.0;
 	float damage = float(GetEntProp(activator, Prop_Data, "m_iMaxHealth")) * part * pickup.health;
 	SDKHooks_TakeDamage(activator, client, client, ConfigDamage(client, damage), DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
+}
+
+void Rage_Trap(int client, const char[] ability, ConfigData cfg)
+{
+	Trap trap;
+	GetClientEyePosition(client, trap.pos);
+	GetClientEyeAngles(client, trap.ang);
+	trap.pos[2] -= 20.0;
+	
+	trap.ref = CreateTrapModel(cfg, "model", trap.pos, trap.ang);
+	if(trap.ref == INVALID_ENT_REFERENCE)
+		return;
+	
+	trap.client = GetClientUserId(client);
+	trap.life = BossLife[client];
+	trap.until = GetGameTime() + cfg.GetFloat("duration", 20.0);
+	strcopy(trap.ability, sizeof(trap.ability), ability);
+	TrapList.PushArray(trap);
 }
 
 int CreateTrapModel(ConfigData cfg, const char[] key, const float pos[3], const float ang[3])
@@ -2608,6 +3500,57 @@ AbilityData GetStopConfig()
 	return cfg;
 }
 
+void StopTime(int client, const char[] ability, ConfigData cfg)
+{
+	if(StopBy)
+		StartTime();
+	
+	StopBy = client;
+	StopLife = BossLife[client];
+	StopUntil = GetGameTime() + cfg.GetFloat("duration", 4.0);
+	strcopy(StopAbility, sizeof(StopAbility), ability);
+	
+	char buffer[128], buffers[32][8];
+	int conditions;
+	if(cfg.GetString("conditions", buffer, sizeof(buffer)))
+		conditions = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	
+	float distance = cfg.GetFloat("distance");
+	int players[MAXTF2PLAYERS];
+	for(int group = Group_Enemies; group <= Group_Allies; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, distance > 0.0 ? cfg : null, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			bool skip = target == client;
+			for(int a; a < conditions && !skip; a++)
+			{
+				skip = TF2_IsPlayerInCondition(target, view_as<TFCond>(StringToInt(buffers[a])));
+			}
+			
+			if(skip)
+				continue;
+			
+			Stopped[target] = true;
+			StoredDamage[target] = 0.0;
+			StoppedMove[target] = GetEntityMoveType(target);
+			GetEntPropVector(target, Prop_Data, "m_vecVelocity", StoppedVel[target]);
+			TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, {0.0, 0.0, 0.0});
+			SetEntityMoveType(target, MOVETYPE_NONE);
+			SetEntityFlags(target, GetEntityFlags(target) | FL_FROZEN);
+		}
+	}
+	
+	if(cfg.GetBool("buildings", true))
+		StopThings("obj_*", cfg);
+	
+	FF2R_EmitBossSoundToAll("sound_time_stop", client);
+}
+
 // Stops everything of a kind that isn't stopped yet
 void StopThings(const char[] classname, ConfigData cfg)
 {
@@ -2801,6 +3744,13 @@ void SetFriendlyFire(bool enable)
 	CvarFriendlyFire.Flags = flags & ~FCVAR_NOTIFY;
 	CvarFriendlyFire.BoolValue = enable;
 	CvarFriendlyFire.Flags = flags;
+}
+
+Action Timer_FriendlyFire(Handle timer)
+{
+	FriendlyTimer = null;
+	SetFriendlyFire(false);
+	return Plugin_Continue;
 }
 
 void EndFriendlyFire()

@@ -562,6 +562,7 @@ float RerollDamage[MAXTF2PLAYERS];
 bool RerollHeld[MAXTF2PLAYERS];
 Handle SyncDice;
 
+#define MAXMARKS	8
 int Mark[MAXTF2PLAYERS];	// 0 for none
 int MarkBy[MAXTF2PLAYERS];	// Boss who gave the mark
 float MarkUntil[MAXTF2PLAYERS];
@@ -592,8 +593,6 @@ public void OnPluginStart()
 
 	SyncDice = CreateHudSynchronizer();
 
-	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
-	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 	HookEvent("arena_round_start", OnArenaStart, EventHookMode_PostNoCopy);
 	HookEvent("player_death", OnPlayerDeath);
@@ -765,6 +764,68 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_choice", false))
+	{
+		for(int i; i < ChoiceCount[client]; i++)
+		{
+			if(StrEqual(ChoiceAbility[client][i], ability, false))
+			{
+				if(PayChoice(client, cfg, ChoiceAt[client][i]))
+				{
+					int slot = cfg.GetInt("low", 10) + ChoiceAt[client][i];
+					FF2R_DoBossSlot(client, slot, slot);
+				}
+				break;
+			}
+		}
+	}
+	else if(!StrContains(ability, "rage_hold_button", false))
+	{
+		float time = GetGameTime();
+		HoldSince[client] = time;
+		HoldSoundAt[client] = time + cfg.GetFloat("sound delay", 1.0);
+		HoldLoops[client] = false;
+		strcopy(HoldAbility[client], sizeof(HoldAbility[]), ability);
+	}
+	else if(!StrContains(ability, "rage_power", false))
+	{
+		float power = GetPower(client);
+		int level = GetLevel(cfg, power);
+		if(level >= 0)
+		{
+			float use = cfg.GetFloat("use");
+			if(use > 0.0)
+			{
+				PowerUsed[client] += GetPowerShare(client) * use;
+				PowerAt[client] = 0.0;
+			}
+			
+			int slot = cfg.GetInt("low", 20) + level;
+			FF2R_DoBossSlot(client, slot, slot);
+		}
+	}
+	else if(!StrContains(ability, "rage_change_setting", false))
+	{
+		char name[64], setting[64], value[256];
+		BossData boss = FF2R_GetBossData(client);
+		if(boss && cfg.GetString("ability", name, sizeof(name)) && cfg.GetString("setting", setting, sizeof(setting)) && cfg.GetString("value", value, sizeof(value)))
+		{
+			AbilityData other = boss.GetAbility(name);
+			if(other)
+				other.Set(setting, value);
+		}
+	}
+
+	if(!StrContains(ability, "rage_dice", false))
+		Rage_Dice(client, ability, cfg);
+	else if(!StrContains(ability, "rage_mark", false))
+		Rage_Mark(client, ability, cfg);
+	else if(!StrContains(ability, "rage_gaze", false))
+	{
+		strcopy(GazeAbility[client], sizeof(GazeAbility[]), ability);
+		GazeUntil[client] = GetGameTime() + cfg.GetFloat("duration", 15.0);
+	}
+
 	if(!StrContains(ability, "rage_target_class", false))
 	{
 		if(cfg.GetBool("closest", false))
@@ -788,8 +849,28 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_target_aim", false))
 		Rage_TargetAim(client, cfg);
-	else
-		Rage_Shuffle(client, cfg);
+	else if(!StrContains(ability, "rage_target_near", false))
+		Rage_TargetNear(client, cfg);
+	else if(!StrContains(ability, "rage_button_uses", false))
+		Rage_ButtonUses(client, cfg);
+	else if(!StrContains(ability, "rage_check", false))
+		Rage_Check(client, cfg);
+	else if(!StrContains(ability, "rage_command", false))
+		Rage_Command(client, cfg);
+	else if(!StrContains(ability, "rage_next_hit", false))
+	{
+		strcopy(NextHitAbility[client], sizeof(NextHitAbility[]), ability);
+		if(!NextHitUntil[client] || NextHitUntil[client] < GetGameTime() || !cfg.GetBool("add"))
+			NextHitsLeft[client] = 0;
+		
+		NextHitsLeft[client] += cfg.GetInt("hits", 1);
+		float duration = cfg.GetFloat("duration", 10.0);
+		NextHitUntil[client] = duration > 0.0 ? GetGameTime() + duration : 999999999.0;
+	}
+	else if(!StrContains(ability, "rage_sequence", false))
+		Rage_Sequence(client, cfg);
+	else if(!StrContains(ability, "rage_delay", false))
+		Rage_Delay(client, ability, cfg);
 }
 
 public void OnLibraryAdded(const char[] name)
@@ -885,59 +966,50 @@ public void FF2R_OnAliveChanged2(const int[] alive, const int[] total, int teams
 	}
 }
 
-void Rage_Shuffle(int client, ConfigData cfg)
+void Rage_TargetNear(int client, ConfigData cfg)
 {
-	int players[MAXTF2PLAYERS], all[MAXTF2PLAYERS], total;
-	for(int group; group < Group_MAX; group++)
+	int players[MAXTF2PLAYERS];
+	int count = GetGroup(client, Group_Enemies, cfg, players);
+	if(!count)
 	{
-		if(group == Group_Target || !IsChosen(cfg, group, Group_Enemies))
-			continue;
-		
-		int count = GetGroup(client, group, cfg, players);
-		for(int i; i < count; i++)
-		{
-			all[total++] = players[i];
-		}
+		DoSlots(client, cfg, "miss_low", "miss_high");
+		return;
 	}
 	
-	if(total < 2)
-		return;
+	bool random = cfg.GetBool("random", false);
+	float pos1[3], pos2[3];
+	GetClientAbsOrigin(client, pos1);
 	
-	SortIntegers(all, total, Sort_Random);
-	bool keep = cfg.GetBool("keep speed", true);
-	
-	char effect[64];
-	cfg.GetString("particle", effect, sizeof(effect));
-	
-	// Everyone goes to the place of the next one
-	float first[3], firstAng[3], firstVel[3];
-	GetPlace(all[0], first, firstAng, firstVel);
-	for(int i; i < total; i++)
+	for(int left = cfg.GetInt("count", 1); left > 0 && count > 0; left--)
 	{
-		float pos[3], ang[3], vel[3];
-		if(i == total - 1)
+		int best;
+		if(random)
 		{
-			pos = first;
-			ang = firstAng;
-			vel = firstVel;
+			best = GetURandomInt() % count;
 		}
 		else
 		{
-			GetPlace(all[i + 1], pos, ang, vel);
+			float nearest;
+			for(int i; i < count; i++)
+			{
+				GetClientAbsOrigin(players[i], pos2);
+				float distance = GetVectorDistance(pos1, pos2);
+				if(!i || distance < nearest)
+				{
+					best = i;
+					nearest = distance;
+				}
+			}
 		}
 		
-		MoveDucked(all[i], pos);
-		TeleportEntity(all[i], NULL_VECTOR, ang, keep ? vel : {0.0, 0.0, 0.0});
-		if(effect[0])
-			AttachParticle(all[i], effect, 1.0, 75.0);
+		int target = players[best];
+		players[best] = players[--count];
+		if(!IsPlayerAlive(target))	// What the slots did to another one can kill too
+			continue;
+		
+		SetTarget(client, target);
+		DoSlots(client, cfg, "low", "high");
 	}
-}
-
-void GetPlace(int client, float pos[3], float ang[3], float vel[3])
-{
-	GetClientAbsOrigin(client, pos);
-	GetClientEyeAngles(client, ang);
-	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
 }
 
 void Rage_TargetAim(int client, ConfigData cfg)
@@ -955,12 +1027,128 @@ void Rage_TargetAim(int client, ConfigData cfg)
 	}
 }
 
-// Crouching first avoids getting stuck where the other player was crouching
-void MoveDucked(int client, const float pos[3])
+void Rage_Sequence(int client, ConfigData cfg)
 {
-	SetEntProp(client, Prop_Send, "m_bDucked", true);
-	SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
-	TeleportEntity(client, pos, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
+	char buffer[128], buffers[24][8];
+	cfg.GetString("slots", buffer, sizeof(buffer));
+	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	
+	int next = cfg.GetInt("next");
+	if(next >= count)
+		next = cfg.GetBool("repeat", true) ? 0 : count - 1;
+	
+	cfg.SetInt("next", next + 1);
+	
+	int slot = StringToInt(buffers[next]);
+	FF2R_DoBossSlot(client, slot, slot);
+}
+
+void Rage_Delay(int client, const char[] ability, ConfigData cfg)
+{
+	// Counts uses, so an older wait can tell that a newer one replaced it
+	int uses = cfg.GetInt("uses") + 1;
+	cfg.SetInt("uses", uses);
+	
+	float delay = cfg.GetFloat("delay", 2.0) + cfg.GetFloat("add") * (uses - 1);
+	
+	char text[4];
+	if(cfg.GetString("text", text, sizeof(text)))
+		ShowDelay(client, uses, GetGameTime() + delay, ability);
+	
+	DataPack pack;
+	CreateDataTimer(delay, Timer_Delay, pack, TIMER_FLAG_NO_MAPCHANGE);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteCell(uses);
+	pack.WriteString(ability);
+}
+
+void ShowDelay(int client, int uses, float until, const char[] ability)
+{
+	DataPack pack;
+	CreateDataTimer(0.2, Timer_ShowDelay, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteCell(uses);
+	pack.WriteFloat(until);
+	pack.WriteString(ability);
+}
+
+Action Timer_ShowDelay(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Stop;
+	
+	int uses = pack.ReadCell();
+	int left = RoundToCeil(pack.ReadFloat() - GetGameTime());
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg || left <= 0 || cfg.GetInt("uses") != uses)
+		return Plugin_Stop;
+	
+	char text[256], buffer[16];
+	cfg.GetString("text", text, sizeof(text));
+	IntToString(left, buffer, sizeof(buffer));
+	ReplaceString(text, sizeof(text), "%d", buffer);
+	FormatEx(buffer, sizeof(buffer), "%d:%02d", left / 60, left % 60);
+	ReplaceString(text, sizeof(text), "%t", buffer);
+	
+	bool everyone = cfg.GetBool("everyone", false);
+	SetHudTextParams(-1.0, 0.25, 0.35, left <= 30 ? 255 : 0, left > 10 ? 255 : 0, 0, 255, _, _, 0.01, 0.1);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target == client || (everyone && IsClientInGame(target)))
+			ShowSyncHudText(target, SyncDelay, "%s", text);
+	}
+	return Plugin_Continue;
+}
+
+Action Timer_Delay(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Continue;
+	
+	int uses = pack.ReadCell();
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return Plugin_Continue;
+	
+	AbilityData cfg = boss.GetAbility(ability);
+	if(cfg && (!cfg.GetBool("restart", true) || cfg.GetInt("uses") == uses))
+		DoSlots(client, cfg, "low", "high");
+	
+	return Plugin_Continue;
+}
+
+void Rage_ButtonUses(int client, ConfigData cfg)
+{
+	char ability[64];
+	cfg.GetString("ability", ability, sizeof(ability));
+	for(int i; i < ButtonCount[client]; i++)
+	{
+		if(!StrEqual(ability, ButtonAbility[client][i], false))
+			continue;
+		
+		int uses = cfg.GetInt("uses", 1);
+		ButtonUses[client][i] = cfg.GetBool("add", false) ? ButtonUses[client][i] + uses : uses;
+		ButtonTextAt[client] = 0.0;
+		return;
+	}
+	
+	LogError("[Boss] rage_button_uses found no button called '%s'", ability);
 }
 
 Action HazardTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
@@ -986,6 +1174,42 @@ Action PlayerTakeDamageRest(int victim, int attacker, bool player, float &damage
 	bool block = cfg.GetBool("block", false);
 	DoSlots(victim, cfg, "low", "high");
 	return block ? Plugin_Handled : Plugin_Continue;
+}
+
+void Rage_Check(int client, ConfigData cfg)
+{
+	bool right = true;
+	int condition = cfg.GetInt("condition", -1);
+	if(condition >= 0 && !TF2_IsPlayerInCondition(client, view_as<TFCond>(condition)))
+		right = false;
+	
+	condition = cfg.GetInt("without", -1);
+	if(condition >= 0 && TF2_IsPlayerInCondition(client, view_as<TFCond>(condition)))
+		right = false;
+	
+	condition = cfg.GetInt("target condition", -1);
+	if(condition >= 0)
+	{
+		int target = GetTarget(client);
+		if(target < 1 || target > MaxClients || !IsClientInGame(target) || !TF2_IsPlayerInCondition(target, view_as<TFCond>(condition)))
+			right = false;
+	}
+	
+	int lives = cfg.GetInt("lives");
+	if(lives > 0 && FF2R_GetBossData(client).Lives != lives)
+		right = false;
+	
+	if(cfg.GetBool("ground") && !(GetEntityFlags(client) & FL_ONGROUND))
+		right = false;
+	
+	if(right)
+	{
+		DoSlots(client, cfg, "low", "high");
+	}
+	else
+	{
+		DoSlots(client, cfg, "else low", "else high");
+	}
 }
 
 void OnArenaStart(Event event, const char[] name, bool dontBroadcast)
@@ -1329,13 +1553,84 @@ void Frame_NextHit(DataPack pack)
 		DoSlots(client, cfg, "low", "high");
 }
 
-Action OnKillIcon(Event event, const char[] name, bool dontBroadcast)
+void Rage_Command(int client, ConfigData cfg)
 {
-	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	BossData boss;
-	if(attacker)
-		boss = FF2R_GetBossData(attacker);
+	char command[256], ending[256];
+	cfg.GetString("command", command, sizeof(command));
+	cfg.GetString("end", ending, sizeof(ending));
+	bool asPlayer = cfg.GetBool("as player", false);
+	float duration = cfg.GetFloat("duration");
+	
+	bool anyone;
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], false))
+			continue;
+		
+		anyone = true;
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			RunCommand(players[i], command, asPlayer);
+			if(ending[0])
+				RunCommandLater(players[i], ending, asPlayer, duration);
+		}
+	}
+	
+	if(!anyone)
+	{
+		RunCommand(0, command, false);
+		if(ending[0])
+			RunCommandLater(0, ending, false, duration);
+	}
+}
 
+void RunCommand(int client, const char[] command, bool asPlayer)
+{
+	if(!command[0])
+		return;
+	
+	char buffer[256], player[16];
+	strcopy(buffer, sizeof(buffer), command);
+	if(client)
+	{
+		FormatEx(player, sizeof(player), "#%d", GetClientUserId(client));
+		ReplaceString(buffer, sizeof(buffer), "{player}", player);
+	}
+	
+	if(asPlayer && client)
+	{
+		FakeClientCommand(client, "%s", buffer);
+	}
+	else
+	{
+		ServerCommand("%s", buffer);
+	}
+}
+
+void RunCommandLater(int client, const char[] command, bool asPlayer, float delay)
+{
+	// Also runs when the boss is gone, so nothing stays on
+	DataPack pack;
+	CreateDataTimer(delay, Timer_Command, pack);
+	pack.WriteCell(client ? GetClientUserId(client) : 0);
+	pack.WriteCell(asPlayer);
+	pack.WriteString(command);
+}
+
+Action Timer_Command(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int userid = pack.ReadCell();
+	int client = userid ? GetClientOfUserId(userid) : 0;
+	if(userid && !client)
+		return Plugin_Continue;
+	
+	bool asPlayer = pack.ReadCell();
+	char command[256];
+	pack.ReadString(command, sizeof(command));
+	RunCommand(client, command, asPlayer);
 	return Plugin_Continue;
 }
 
@@ -1896,6 +2191,32 @@ void OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
+// Takes the rage for a line of "rage_choice". False when there isn't enough
+bool PayChoice(int client, ConfigData cfg, int choice)
+{
+	char buffer[128], buffers[16][12];
+	if(!cfg.GetString("costs", buffer, sizeof(buffer)))
+		return true;
+	
+	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
+	float cost = choice < count ? StringToFloat(buffers[choice]) : 0.0;
+	if(cost <= 0.0)
+		return true;
+	
+	BossData boss = FF2R_GetBossData(client);
+	float rage = boss.GetFloat("charge0") - cost;
+	if(rage < 0.0)
+	{
+		if(!FF2R_EmitBossSoundToClient(client, "sound_choice_empty", client))
+			ClientCommand(client, "playgamesound items/medshotno1.wav");
+		
+		return false;
+	}
+	
+	boss.SetFloat("charge0", rage);
+	return true;
+}
+
 void RunHold(int client, int buttons)
 {
 	AbilityData cfg = IsPlayerAlive(client) ? GetSettings(client, HoldAbility[client]) : null;
@@ -2042,6 +2363,58 @@ bool GetListPart(ConfigData cfg, const char[] key, int part, char[] buffer, int 
 	return view_as<bool>(buffer[0]);
 }
 
+void Rage_Dice(int client, const char[] ability, ConfigData cfg)
+{
+	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+	int high = cfg.GetInt("high", low);
+	bool everyone;
+	
+	for(int group = Group_Enemies; group <= Group_Allies; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], false))
+			continue;
+		
+		everyone = true;
+		int before = GetTarget(client);
+		int players[MAXTF2PLAYERS];
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			if(!IsPlayerAlive(players[i]))	// A roll before this one can kill
+				continue;
+			
+			int slot = GetRandomInt(low, high);
+			char name[128];
+			if(GetListPart(cfg, "names", slot - low, name, sizeof(name)))
+				PrintToChat(players[i], "%s", name);
+			
+			SetTarget(client, players[i]);
+			FF2R_DoBossSlot(client, slot, slot);
+		}
+		SetTarget(client, before);
+	}
+	
+	if(everyone)
+		return;
+	
+	if(DiceAbility[client][0])	// The roll before this one counts now
+		EndDice(client);
+	
+	strcopy(DiceAbility[client], sizeof(DiceAbility[]), ability);
+	DiceSlot[client] = GetRandomInt(low, high);
+	
+	AbilityData rerolls = GetRerolls(client);
+	if(!rerolls || Rerolls[client] < 1 || GetGameTime() < RerollAt[client])
+	{
+		EndDice(client);
+		return;
+	}
+	
+	DiceUntil[client] = GetGameTime() + rerolls.GetFloat("time", 4.0);
+	RerollHeld[client] = true;	// The button has to be pressed again when it is also the one that rolled
+	ShowDice(client, cfg, rerolls);
+}
+
 AbilityData GetRerolls(int client)
 {
 	BossData boss = FF2R_GetBossData(client);
@@ -2050,6 +2423,28 @@ AbilityData GetRerolls(int client)
 	
 	AbilityData cfg = boss.GetAbility("special_rerolls");
 	return cfg.IsMyPlugin() ? cfg : null;
+}
+
+void ShowDice(int client, ConfigData cfg, ConfigData rerolls)
+{
+	char text[256], buffer[128];
+	GetLanguageInfo(GetClientLanguage(client), buffer, sizeof(buffer));
+	Format(buffer, sizeof(buffer), "text_%s", buffer);
+	if(!rerolls.GetString(buffer, text, sizeof(text)))
+		rerolls.GetString("text", text, sizeof(text), "{result}. Press RELOAD to roll again ({left} left)");
+	
+	ReplaceString(text, sizeof(text), "\\n", "\n");
+	
+	int low = cfg.GetInt("low", cfg.GetInt("high", 10));
+	if(!GetListPart(cfg, "names", DiceSlot[client] - low, buffer, sizeof(buffer)))
+		IntToString(DiceSlot[client] - low + 1, buffer, sizeof(buffer));
+	
+	ReplaceString(text, sizeof(text), "{result}", buffer);
+	IntToString(Rerolls[client], buffer, sizeof(buffer));
+	ReplaceString(text, sizeof(text), "{left}", buffer);
+	
+	SetHudTextParams(-1.0, 0.3, DiceUntil[client] - GetGameTime(), 255, 200, 60, 255);
+	ShowSyncHudText(client, SyncDice, "%s", text);
 }
 
 void CheckDice(int client, int buttons)
@@ -2121,6 +2516,54 @@ void GainRerolls(int client, float damage)
 		if(Rerolls[client] < maximum)
 			Rerolls[client]++;
 	}
+}
+
+void Rage_Mark(int client, const char[] ability, ConfigData cfg)
+{
+	strcopy(MarkAbility[client], sizeof(MarkAbility[]), ability);
+	MarkAt[client] = GetGameTime() + 1.0;
+	
+	int marks = cfg.GetInt("marks", 2);
+	if(marks > MAXMARKS)
+		marks = MAXMARKS;
+	
+	float duration = cfg.GetFloat("duration", 20.0);
+	int players[MAXTF2PLAYERS];
+	int count = GetGroup(client, Group_Enemies, cfg, players);
+	char buffer[128];
+	for(int i; i < count; i++)
+	{
+		int target = players[i];
+		EndMark(target);
+		Mark[target] = GetRandomInt(1, marks);
+		MarkBy[target] = client;
+		MarkUntil[target] = duration > 0.0 ? GetGameTime() + duration : 0.0;
+		MarkDamage[target] = GetListPart(cfg, "damage", Mark[target] - 1, buffer, sizeof(buffer)) ? StringToFloat(buffer) : 1.0;
+		
+		if(GetListPart(cfg, "texts", Mark[target] - 1, buffer, sizeof(buffer)))
+			PrintToChat(target, "%s", buffer);
+		
+		if(GetListPart(cfg, "particles", Mark[target] - 1, buffer, sizeof(buffer)))
+			MarkEffect[target] = MarkParticle(target, buffer);
+	}
+}
+
+int MarkParticle(int client, const char[] effect)
+{
+	int entity = CreateEntityByName("info_particle_system");
+	if(entity == -1)
+		return INVALID_ENT_REFERENCE;
+	
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	TeleportEntity(entity, pos);
+	DispatchKeyValue(entity, "effect_name", effect);
+	DispatchSpawn(entity);
+	SetVariantString("!activator");
+	AcceptEntityInput(entity, "SetParent", client);
+	ActivateEntity(entity);
+	AcceptEntityInput(entity, "Start");
+	return EntIndexToEntRef(entity);
 }
 
 void EndMark(int client)

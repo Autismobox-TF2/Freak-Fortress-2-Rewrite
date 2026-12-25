@@ -154,8 +154,6 @@ public Plugin myinfo =
 public void OnPluginStart()
 {
 	HookEvent("player_death", OnPlayerDeath);
-	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
-	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 
 	TF2Tools_PluginStart();
@@ -248,6 +246,20 @@ public void FF2R_OnBossRemoved(int client)
 	Rolls[client] = false;
 }
 
+public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
+{
+	if(!StrContains(ability, "rage_target_boss", false))
+	{
+		int target = GetTarget(client);
+		if(target)
+			Rage_TargetBoss(client, target, ability, cfg);
+	}
+	else if(!StrContains(ability, "rage_switch_team", false))
+		Rage_SwitchTeam(client, cfg);
+	else if(!StrContains(ability, "rage_revive_boss", false))
+		Rage_ReviveBoss(client, cfg);
+}
+
 public void OnLibraryAdded(const char[] name)
 {
 	Subplugin_LibraryAdded(name);
@@ -278,6 +290,22 @@ void MoveDucked(int client, const float pos[3])
 	SetEntProp(client, Prop_Send, "m_bDucked", true);
 	SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
 	TeleportEntity(client, pos, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
+}
+
+void Rage_TargetBoss(int client, int target, const char[] ability, ConfigData cfg)
+{
+	if(!cfg.GetBool("allow bosses") && FF2R_GetBossData(target))
+		return;
+	
+	ConfigData character = cfg.GetSection("character");
+	if(!character)
+	{
+		LogError("[Boss] '%s' is missing 'character'", ability);
+		return;
+	}
+	
+	FF2R_SetClientMinion(target, cfg.GetBool("minion"));
+	FF2R_CreateBoss(target, character, GetClientTeam(client));
 }
 
 // If a boss lets its enemies come back, starts the wait for a player who died
@@ -420,16 +448,6 @@ Action Timer_Respawn(Handle timer, DataPack pack)
 	return Plugin_Continue;
 }
 
-Action OnKillIcon(Event event, const char[] name, bool dontBroadcast)
-{
-	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	BossData boss;
-	if(attacker)
-		boss = FF2R_GetBossData(attacker);
-
-	return Plugin_Continue;
-}
-
 void DropReviveMarker(int client)
 {
 	RoundState state = GameRules_GetRoundState();
@@ -492,6 +510,60 @@ void KillAfter(int entity, float time)
 	AcceptEntityInput(entity, "FireUser1");
 }
 
+void Rage_SwitchTeam(int client, ConfigData cfg)
+{
+	if(cfg.GetBool("back", false))
+	{
+		for(int target = 1; target <= MaxClients; target++)
+		{
+			if(SwitchedBy[target] == client)
+				SwitchBack(target);
+		}
+		return;
+	}
+	
+	float duration = cfg.GetFloat("duration", 8.0);
+	float uber = cfg.GetFloat("uber", 1.0);
+	int team = GetClientTeam(client);
+	
+	int left;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
+			left++;
+	}
+	
+	int players[MAXTF2PLAYERS];
+	for(int group = Group_Target; group <= Group_Enemies; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count && left > 1; i++)
+		{
+			int target = players[i];
+			if(FF2R_GetBossData(target) || GetClientTeam(target) == team || TF2_IsPlayerInCondition(target, TFCond_Ubercharged))
+				continue;
+			
+			if(!SwitchedBy[target])
+				SwitchedFrom[target] = GetClientTeam(target);
+			
+			SwitchedBy[target] = client;
+			delete SwitchTimer[target];
+			if(duration > 0.0)
+				SwitchTimer[target] = CreateTimer(duration, Timer_SwitchBack, target);
+			
+			SetTeamAlive(target, team);
+			left--;
+			if(uber > 0.0)
+				TF2Tools_AddCondition(target, TFCond_Ubercharged, uber);
+			
+			FF2R_EmitBossSoundToAll("sound_switch_team", client, _, target, _, SNDLEVEL_TRAFFIC);
+		}
+	}
+}
+
 // The game kills players who change teams, unless they are dead already
 void SetTeamAlive(int client, int team)
 {
@@ -499,6 +571,13 @@ void SetTeamAlive(int client, int team)
 	SetEntProp(client, Prop_Send, "m_lifeState", 2);
 	ChangeClientTeam(client, team);
 	SetEntProp(client, Prop_Send, "m_lifeState", state);
+}
+
+Action Timer_SwitchBack(Handle timer, int client)
+{
+	SwitchTimer[client] = null;
+	SwitchBack(client);
+	return Plugin_Continue;
 }
 
 void SwitchBack(int client)
@@ -510,6 +589,49 @@ void SwitchBack(int client)
 	delete SwitchTimer[client];
 	if(GetClientTeam(client) > TFTeam_Spectator && GetClientTeam(client) != SwitchedFrom[client] && !FF2R_GetBossData(client))
 		SetTeamAlive(client, SwitchedFrom[client]);
+}
+
+void Rage_ReviveBoss(int client, ConfigData cfg)
+{
+	int team = GetClientTeam(client);
+	int players[MAXTF2PLAYERS], count;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target != client && IsClientInGame(target) && !IsPlayerAlive(target) && GetClientTeam(target) == team && FF2R_GetBossData(target) && !FF2R_GetClientMinion(target))
+			players[count++] = target;
+	}
+	
+	SortIntegers(players, count, Sort_Random);
+	
+	float pos[3], ang[3];
+	GetClientAbsOrigin(client, pos);
+	GetClientEyeAngles(client, ang);
+	ang[0] = 0.0;
+	
+	int amount = cfg.GetInt("amount", 1);
+	for(int i; i < count && i < amount; i++)
+	{
+		TF2Tools_RespawnPlayer(players[i]);
+		TeleportEntity(players[i], pos, ang, NULL_VECTOR);
+		
+		DataPack pack;
+		CreateDataTimer(0.3, Timer_RevivedHealth, pack, TIMER_FLAG_NO_MAPCHANGE);	// After the boss got their weapons
+		pack.WriteCell(GetClientUserId(players[i]));
+		pack.WriteFloat(cfg.GetFloat("health", 0.2));
+	}
+}
+
+Action Timer_RevivedHealth(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	BossData boss = client ? FF2R_GetBossData(client) : null;
+	if(boss && IsPlayerAlive(client))
+	{
+		int health = RoundFloat(boss.MaxHealth * pack.ReadFloat());
+		SetEntityHealth(client, health > 1 ? health : 1);
+	}
+	return Plugin_Continue;
 }
 
 Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)

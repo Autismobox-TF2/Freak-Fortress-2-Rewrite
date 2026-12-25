@@ -321,6 +321,7 @@ int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timer
 int SpeedBy[MAXTF2PLAYERS];
 float SpeedValue[MAXTF2PLAYERS];
 float SpeedUntil[MAXTF2PLAYERS];
+float SpeedBase[MAXTF2PLAYERS];	// What it was before
 bool HasSpecialSpeed[MAXTF2PLAYERS];
 bool SpeedHooked[MAXTF2PLAYERS];
 float WatchedAt[MAXTF2PLAYERS];	// When "special_speed" last counted who looks at the boss
@@ -417,8 +418,6 @@ public void OnPluginStart()
 	SyncFlight = CreateHudSynchronizer();
 
 	HookEvent("player_death", OnPlayerDeath);
-	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
-	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	HookEvent("object_deflected", OnAirblast);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 
@@ -587,6 +586,31 @@ public void FF2R_OnBossRemoved(int client)
 	ForgetBoss(client);
 }
 
+public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
+{
+	if(!StrContains(ability, "rage_shuffle", false))
+		Rage_Shuffle(client, cfg);
+	else if(!StrContains(ability, "rage_target_swap", false))
+	{
+		int target = GetTarget(client);
+		if(target)
+			SwapPlaces(client, target);
+	}
+	else if(!StrContains(ability, "rage_speed", false))
+		Rage_Speed(client, cfg);
+	else if(!StrContains(ability, "rage_lunge", false))
+		Rage_Lunge(client, ability, cfg);
+	else if(!StrContains(ability, "rage_slam", false))
+		Rage_Slam(client, ability, cfg);
+	else if(!StrContains(ability, "rage_gravity", false))
+		Rage_Gravity(client, cfg);
+	else if(!StrContains(ability, "rage_noclip", false))
+		Rage_Noclip(client, cfg);
+
+	if(!StrContains(ability, "rage_place", false))
+		Rage_Place(client, ability, cfg);
+}
+
 Handle PrepSetSpeed()
 {
 	GameData gamedata = new GameData("ff2");
@@ -653,6 +677,79 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
+void Rage_Shuffle(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS], all[MAXTF2PLAYERS], total;
+	for(int group; group < Group_MAX; group++)
+	{
+		if(group == Group_Target || !IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			all[total++] = players[i];
+		}
+	}
+	
+	if(total < 2)
+		return;
+	
+	SortIntegers(all, total, Sort_Random);
+	bool keep = cfg.GetBool("keep speed", true);
+	
+	char effect[64];
+	cfg.GetString("particle", effect, sizeof(effect));
+	
+	// Everyone goes to the place of the next one
+	float first[3], firstAng[3], firstVel[3];
+	GetPlace(all[0], first, firstAng, firstVel);
+	for(int i; i < total; i++)
+	{
+		float pos[3], ang[3], vel[3];
+		if(i == total - 1)
+		{
+			pos = first;
+			ang = firstAng;
+			vel = firstVel;
+		}
+		else
+		{
+			GetPlace(all[i + 1], pos, ang, vel);
+		}
+		
+		MoveDucked(all[i], pos);
+		TeleportEntity(all[i], NULL_VECTOR, ang, keep ? vel : {0.0, 0.0, 0.0});
+		if(effect[0])
+			AttachParticle(all[i], effect, 1.0, 75.0);
+	}
+}
+
+void GetPlace(int client, float pos[3], float ang[3], float vel[3])
+{
+	GetClientAbsOrigin(client, pos);
+	GetClientEyeAngles(client, ang);
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+}
+
+void SwapPlaces(int client, int target)
+{
+	float pos1[3], pos2[3];
+	GetEntPropVector(client, Prop_Data, "m_vecOrigin", pos1);
+	GetEntPropVector(target, Prop_Data, "m_vecOrigin", pos2);
+	
+	MoveDucked(client, pos2);
+	MoveDucked(target, pos1);
+}
+
+// Crouching first avoids getting stuck where the other player was crouching
+void MoveDucked(int client, const float pos[3])
+{
+	SetEntProp(client, Prop_Send, "m_bDucked", true);
+	SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
+	TeleportEntity(client, pos, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
+}
+
 void SetConditions(int client, ConfigData cfg, bool on, const char[] key = "always")
 {
 	char list[256], buffers[32][8];
@@ -671,6 +768,48 @@ void SetConditions(int client, ConfigData cfg, bool on, const char[] key = "alwa
 		else
 		{
 			TF2Tools_RemoveCondition(client, condition);
+		}
+	}
+}
+
+void Rage_Speed(int client, ConfigData cfg)
+{
+	float until = GetGameTime() + cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		char value[32];
+		cfg.GetString(GroupNames[group], value, sizeof(value));
+		TrimString(value);
+		
+		bool relative = value[0] == '*' || value[0] == '+';
+		float amount = StringToFloat(value[relative ? 1 : 0]);
+		if(amount <= 0.0)
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			float speed = amount;
+			if(relative)
+			{
+				// Another change that still runs doesn't add up
+				if(SpeedUntil[target] < GetGameTime() || SpeedBase[target] <= 0.0)
+					SpeedBase[target] = GetEntPropFloat(target, Prop_Send, "m_flMaxspeed");
+				
+				speed = value[0] == '*' ? SpeedBase[target] * amount : SpeedBase[target] + amount;
+			}
+			else if(SpeedUntil[target] < GetGameTime())
+			{
+				SpeedBase[target] = GetEntPropFloat(target, Prop_Send, "m_flMaxspeed");
+			}
+			
+			HookSpeed(target);
+			SpeedBy[target] = client;
+			SpeedValue[target] = speed;
+			SpeedUntil[target] = until;
 		}
 	}
 }
@@ -823,6 +962,15 @@ bool CanSeeFrom(int client, int target)
 	return clear;
 }
 
+void StartMove(int client, const char[] ability, ConfigData cfg, int state)
+{
+	EndMove(client);
+	strcopy(MoveAbility[client], sizeof(MoveAbility[]), ability);
+	MoveSince[client] = GetGameTime();
+	MoveState[client] = state;
+	SetConditions(client, cfg, true, "conditions");
+}
+
 void EndMove(int client, bool land = false)
 {
 	int state = MoveState[client];
@@ -872,6 +1020,49 @@ void LungeAngles(int client, ConfigData cfg, float ang[3])
 	limit = cfg.GetFloat("down", 45.0);
 	if(ang[0] > limit)
 		ang[0] = limit;
+}
+
+void Rage_Lunge(int client, const char[] ability, ConfigData cfg)
+{
+	StartMove(client, ability, cfg, Move_Lunge);
+	
+	float ang[3];
+	LungeAngles(client, cfg, ang);
+	MoveAngles[client] = ang;
+	
+	float vel[3];
+	GetAngleVectors(ang, vel, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(vel, cfg.GetFloat("speed", 1100.0));
+	if(cfg.GetFloat("upward"))
+		vel[2] = cfg.GetFloat("upward");
+	else if(!(GetEntityFlags(client) & FL_ONGROUND) && !GetEntProp(client, Prop_Send, "m_nWaterLevel"))
+	{
+		vel[2] += 50.0;
+	}
+	else if(vel[2] < 310.0)
+	{
+		vel[2] = 310.0;	// Enough to get off the ground
+	}
+	
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
+	FF2R_EmitBossSoundToAll("sound_lunge", client, _, client, _, SNDLEVEL_TRAFFIC);
+}
+
+void Rage_Slam(int client, const char[] ability, ConfigData cfg)
+{
+	StartMove(client, ability, cfg, Move_SlamFreeze);
+	
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, {0.0, 0.0, 0.0});
+	SetEntityMoveType(client, MOVETYPE_NONE);
+	
+	if(cfg.GetBool("thirdperson", true) && !GetEntProp(client, Prop_Send, "m_nForceTauntCam"))
+	{
+		MoveThirdPerson[client] = true;
+		SetVariantInt(1);
+		AcceptEntityInput(client, "SetForcedTauntCam");
+	}
+	
+	FF2R_EmitBossSoundToAll("sound_slam", client, _, client, _, SNDLEVEL_TRAFFIC);
 }
 
 void CheckMove(int client)
@@ -961,6 +1152,40 @@ void CheckMove(int client)
 	}
 }
 
+void Rage_Gravity(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		char buffer[16];
+		if(!cfg.GetString(GroupNames[group], buffer, sizeof(buffer)))
+			continue;
+		
+		float gravity = StringToFloat(buffer);
+		if(gravity <= 0.0)
+			gravity = 0.001;	// The game takes zero for normal
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			GravityBy[target] = client;
+			delete GravityTimer[target];
+			GravityTimer[target] = CreateTimer(duration, Timer_UndoGravity, target);
+			SetEntityGravity(target, gravity);
+		}
+	}
+}
+
+Action Timer_UndoGravity(Handle timer, int client)
+{
+	GravityTimer[client] = null;
+	UndoGravity(client);
+	return Plugin_Continue;
+}
+
 void UndoGravity(int client, bool removed = false)
 {
 	if(GravityBy[client])
@@ -982,16 +1207,6 @@ float GetSpecialGravity(int client)
 			return cfg.GetFloat("gravity", 1.0);
 	}
 	return 1.0;
-}
-
-Action OnKillIcon(Event event, const char[] name, bool dontBroadcast)
-{
-	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	BossData boss;
-	if(attacker)
-		boss = FF2R_GetBossData(attacker);
-
-	return Plugin_Continue;
 }
 
 void UndoChanges(int client)
@@ -1294,6 +1509,29 @@ void Glide(int client, int buttons)
 		velocity[2] = lowest;
 		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, velocity);
 	}
+}
+
+void Rage_Noclip(int client, ConfigData cfg)
+{
+	ConVar speed = FindConVar("sv_noclipspeed");
+	ConVar accelerate = FindConVar("sv_noclipaccelerate");
+	if(speed && accelerate)
+	{
+		if(!NoclipOldSpeed)
+		{
+			NoclipOldSpeed = speed.FloatValue;
+			NoclipOldAccelerate = accelerate.FloatValue;
+		}
+		
+		speed.FloatValue = cfg.GetFloat("speed", 2.0);
+		accelerate.FloatValue = cfg.GetFloat("acceleration", 10.0);
+	}
+	
+	if(!NoclipUntil[client])
+		GetClientAbsOrigin(client, NoclipFree[client]);
+	
+	NoclipUntil[client] = GetGameTime() + cfg.GetFloat("duration", 10.0);
+	SetEntityMoveType(client, MOVETYPE_NOCLIP);
 }
 
 void CheckNoclip(int client)
@@ -1691,6 +1929,36 @@ void ForgetBoss(int client)
 	HasFlight[client] = false;
 	Flying[client] = false;
 	HasPlaces[client] = false;
+}
+
+void Rage_Place(int client, const char[] ability, ConfigData cfg)
+{
+	char action[16];
+	cfg.GetString("action", action, sizeof(action), "go");
+	if(StrEqual(action, "mark", false))
+	{
+		GetClientAbsOrigin(client, Places[client][Place[client]]);
+	}
+	else if(StrEqual(action, "next", false))
+	{
+		int places = cfg.GetInt("places", 1);
+		if(places > MAXPLACES)
+			places = MAXPLACES;
+		
+		Place[client] = Place[client] + 1 < places ? Place[client] + 1 : 0;
+	}
+	else if(StrEqual(action, "go", false))
+	{
+		float vel[3];
+		if(cfg.GetBool("keep speed", false))
+			GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+		
+		TeleportEntity(client, Places[client][Place[client]], NULL_VECTOR, vel);
+	}
+	else
+	{
+		LogError("[Boss] '%s' has no action called '%s'", ability, action);
+	}
 }
 
 void Fly(int client, int buttons)

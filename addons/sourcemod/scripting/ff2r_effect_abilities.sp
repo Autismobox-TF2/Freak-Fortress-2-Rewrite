@@ -248,6 +248,7 @@
 #include <sdkhooks>
 #include <sdktools>
 #include <tf2_stocks>
+#include <morecolors>
 #include <cfgmap>
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
@@ -461,6 +462,52 @@ public void FF2R_OnBossRemoved(int client)
 	ActionSoundsUntil[client] = 0.0;
 }
 
+public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
+{
+	if(!StrContains(ability, "rage_target_sound", false))
+	{
+		int target = GetTarget(client);
+		if(target)
+		{
+			char slot[12];
+			IntToString(cfg.GetInt("slot"), slot, sizeof(slot));
+			
+			int count = cfg.GetInt("count", 1);
+			for(int i; i < count; i++)
+			{
+				FF2R_EmitBossSoundToAll("sound_target", client, slot, target, _, SNDLEVEL_TRAFFIC);
+			}
+		}
+	}
+	else if(!StrContains(ability, "rage_text", false))
+		Rage_Text(client, cfg);
+	else if(!StrContains(ability, "rage_music", false))
+		Rage_Music(client, ability, cfg);
+	else if(!StrContains(ability, "rage_color", false))
+		Rage_Color(client, cfg);
+	else if(!StrContains(ability, "rage_fog", false))
+		Rage_Fog(client, cfg);
+	else if(!StrContains(ability, "rage_model", false))
+		Rage_Model(client, ability, cfg);
+	else if(!StrContains(ability, "rage_scale", false))
+		Rage_Scale(client, cfg);
+	else if(!StrContains(ability, "rage_outline", false))
+		Rage_Outline(client, cfg);
+	else if(!StrContains(ability, "rage_particle", false))
+		Rage_Particle(client, cfg);
+	else if(!StrContains(ability, "rage_disguise", false))
+		Rage_Disguise(client, ability, cfg);
+	else if(!StrContains(ability, "rage_skin", false))
+		Rage_Skin(client, cfg);
+
+	if(!StrContains(ability, "rage_action_sounds", false))
+	{
+		ActionSoundsUntil[client] = GetGameTime() + cfg.GetFloat("duration", 8.0);
+		LastButtons[client] = GetClientButtons(client);
+		LastAttack[client] = 0.0;
+	}
+}
+
 public void OnLibraryAdded(const char[] name)
 {
 	Subplugin_LibraryAdded(name);
@@ -480,6 +527,76 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 
 	if(MakesActionSounds(client))
 		CheckActionSounds(client, buttons);
+}
+
+void Rage_Text(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!cfg.GetBool(GroupNames[group], group != Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			ShowText(client, players[i], cfg);
+		}
+	}
+	
+	if(!cfg.GetBool("dead", true))
+		return;
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target != client && IsClientInGame(target) && !IsPlayerAlive(target))
+			ShowText(client, target, cfg);
+	}
+}
+
+void ShowText(int client, int target, ConfigData cfg)
+{
+	if(IsFakeClient(target))
+		return;
+	
+	char lang[8], key[16], text[256], type[8], name[64];
+	GetLanguageInfo(GetClientLanguage(target), lang, sizeof(lang));
+	FormatEx(key, sizeof(key), "text_%s", lang);
+	if(!cfg.GetString(key, text, sizeof(text)) && !cfg.GetString("text", text, sizeof(text)) && !cfg.GetString("text_en", text, sizeof(text)))
+		return;
+	
+	GetClientName(client, name, sizeof(name));
+	ReplaceString(text, sizeof(text), "{boss}", name, false);
+	int other = GetTarget(client);
+	if(other)
+	{
+		GetClientName(other, name, sizeof(name));
+		ReplaceString(text, sizeof(text), "{target}", name, false);
+	}
+	
+	cfg.GetString("type", type, sizeof(type), "hud");
+	if(StrEqual(type, "chat", false))
+	{
+		CPrintToChat(target, "%s", text);
+		return;
+	}
+	
+	ReplaceString(text, sizeof(text), "\\n", "\n");
+	if(StrEqual(type, "center", false))
+	{
+		PrintCenterText(target, "%s", text);
+	}
+	else if(StrEqual(type, "hint", false))
+	{
+		PrintHintText(target, "%s", text);
+	}
+	else
+	{
+		int color[4] = {255, 255, 255, 255};
+		GetColor(cfg, color);
+		SetHudTextParams(cfg.GetFloat("x", -1.0), cfg.GetFloat("y", 0.3), cfg.GetFloat("duration", 5.0), color[0], color[1], color[2], color[3], _, _, 0.1, 0.5);
+		ShowSyncHudText(target, SyncText, "%s", text);
+	}
 }
 
 void DrawHudText(int client)
@@ -538,6 +655,42 @@ public Action FF2R_OnMusicStart(int client, FF2RMusicInfo info)
 	return Plugin_Changed;
 }
 
+void Rage_Music(int client, const char[] ability, ConfigData cfg)
+{
+	FF2RMusicInfo info;
+	if(!cfg.GetString("path", info.path, sizeof(info.path)) || !PrecacheSound(info.path))
+	{
+		LogError("[Boss] '%s' is missing 'path', or the file can't be used: '%s'", ability, info.path);
+		return;
+	}
+	
+	info.duration = cfg.GetFloat("time", 60.0);
+	cfg.GetString("name", info.name, sizeof(info.name));
+	cfg.GetString("artist", info.artist, sizeof(info.artist));
+	
+	FF2R_StopMusic();
+	Music = info;
+	MusicBy = client;
+	FF2R_PlayMusic();
+	
+	delete MusicTimer;
+	float duration = cfg.GetFloat("duration");
+	if(duration > 0.0)
+		MusicTimer = CreateTimer(duration, Timer_EndMusic);
+}
+
+Action Timer_EndMusic(Handle timer)
+{
+	MusicTimer = null;
+	if(MusicBy)
+	{
+		FF2R_StopMusic();
+		MusicBy = 0;
+		FF2R_PlayMusic();
+	}
+	return Plugin_Continue;
+}
+
 // The round is over, so FF2 takes care of what plays next
 void EndMusic(int client)
 {
@@ -548,11 +701,56 @@ void EndMusic(int client)
 	}
 }
 
+void Rage_Model(int client, const char[] ability, ConfigData cfg)
+{
+	char model[PLATFORM_MAX_PATH];
+	if(!cfg.GetString("model", model, sizeof(model)) || !PrecacheModel(model))
+	{
+		LogError("[Boss] '%s' is missing 'model', or the file can't be used: '%s'", ability, model);
+		return;
+	}
+	
+	float duration = cfg.GetFloat("duration", 10.0);
+	bool animations = cfg.GetBool("animations", true);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			if(!ModelBy[target])
+			{
+				GetEntPropString(target, Prop_Send, "m_iszCustomModel", ModelOld[target], sizeof(ModelOld[]));
+				ModelOldAnims[target] = view_as<bool>(GetEntProp(target, Prop_Send, "m_bUseClassAnimations"));
+			}
+			
+			ModelBy[target] = client;
+			delete ModelTimer[target];
+			if(duration > 0.0)
+				ModelTimer[target] = CreateTimer(duration, Timer_UndoModel, target);
+			
+			SetModel(target, model, animations);
+		}
+	}
+}
+
 void SetModel(int client, const char[] model, bool animations)
 {
 	SetVariantString(model);
 	AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
 	SetEntProp(client, Prop_Send, "m_bUseClassAnimations", animations);
+}
+
+Action Timer_UndoModel(Handle timer, int client)
+{
+	ModelTimer[client] = null;
+	UndoModel(client);
+	return Plugin_Continue;
 }
 
 void UndoModel(int client)
@@ -563,6 +761,36 @@ void UndoModel(int client)
 		delete ModelTimer[client];
 		SetModel(client, ModelOld[client], ModelOldAnims[client]);
 	}
+}
+
+void Rage_Scale(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		float scale = cfg.GetFloat(GroupNames[group]);
+		if(scale <= 0.0)
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			ScaleBy[target] = client;
+			delete ScaleTimer[target];
+			ScaleTimer[target] = CreateTimer(duration, Timer_UndoScale, target);
+			SetEntPropFloat(target, Prop_Send, "m_flModelScale", scale);
+		}
+	}
+}
+
+Action Timer_UndoScale(Handle timer, int client)
+{
+	ScaleTimer[client] = null;
+	UndoScale(client);
+	return Plugin_Continue;
 }
 
 void UndoScale(int client, bool removed = false)
@@ -588,6 +816,35 @@ float GetSpecialScale(int client)
 	return 1.0;
 }
 
+void Rage_Outline(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 8.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Enemies))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			OutlineBy[target] = client;
+			delete OutlineTimer[target];
+			OutlineTimer[target] = CreateTimer(duration, Timer_UndoOutline, target);
+			SetEntProp(target, Prop_Send, "m_bGlowEnabled", true);
+		}
+	}
+}
+
+Action Timer_UndoOutline(Handle timer, int client)
+{
+	OutlineTimer[client] = null;
+	UndoOutline(client);
+	return Plugin_Continue;
+}
+
 void UndoOutline(int client)
 {
 	if(OutlineBy[client])
@@ -596,6 +853,67 @@ void UndoOutline(int client)
 		delete OutlineTimer[client];
 		SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
 	}
+}
+
+void Rage_Particle(int client, ConfigData cfg)
+{
+	char effect[64];
+	if(!cfg.GetString("particle", effect, sizeof(effect)))
+		return;
+	
+	float duration = cfg.GetFloat("duration", 3.0);
+	float height = cfg.GetFloat("height", 40.0);
+	
+	char attachment[64];
+	cfg.GetString("attachment", attachment, sizeof(attachment));
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			AttachParticle(players[i], effect, duration, height, attachment);
+		}
+	}
+}
+
+void Rage_Color(int client, ConfigData cfg)
+{
+	int color[4];
+	if(!GetColor(cfg, color))
+		return;
+	
+	float duration = cfg.GetFloat("duration", 10.0);
+	
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			int target = players[i];
+			ColorBy[target] = client;
+			delete ColorTimer[target];
+			if(duration > 0.0)
+				ColorTimer[target] = CreateTimer(duration, Timer_UndoColor, target);
+			
+			SetColor(target, color[0], color[1], color[2], color[3]);
+		}
+	}
+}
+
+Action Timer_UndoColor(Handle timer, int client)
+{
+	ColorTimer[client] = null;
+	UndoColor(client);
+	return Plugin_Continue;
 }
 
 void UndoColor(int client, bool removed = false)
@@ -666,6 +984,59 @@ void SetAlpha(int entity, int alpha)
 	
 	SetEntityRenderMode(entity, alpha == 255 ? RENDER_NORMAL : RENDER_TRANSCOLOR);
 	SetEntityRenderColor(entity, red, green, blue, alpha);
+}
+
+void Rage_Fog(int client, ConfigData cfg)
+{
+	EndFog();
+	
+	int color[4] = { 255, 255, 255, 255 };
+	GetColor(cfg, color);
+	
+	int fog = CreateEntityByName("env_fog_controller");
+	if(fog == -1)
+		return;
+	
+	char buffer[32];
+	FormatEx(buffer, sizeof(buffer), "%d %d %d", color[0], color[1], color[2]);
+	DispatchKeyValue(fog, "targetname", "ff2r_fog");
+	DispatchKeyValue(fog, "fogenable", "1");
+	DispatchKeyValue(fog, "fogcolor", buffer);
+	DispatchKeyValue(fog, "fogcolor2", buffer);
+	DispatchKeyValueFloat(fog, "fogstart", cfg.GetFloat("start", 64.0));
+	DispatchKeyValueFloat(fog, "fogend", cfg.GetFloat("end", 384.0));
+	DispatchKeyValueFloat(fog, "fogmaxdensity", cfg.GetFloat("density", 1.0));
+	DispatchSpawn(fog);
+	AcceptEntityInput(fog, "TurnOn");
+	
+	FogRef = EntIndexToEntRef(fog);
+	FogBy = client;
+	
+	float duration = cfg.GetFloat("duration", 8.0);
+	if(duration > 0.0)
+		FogTimer = CreateTimer(duration, Timer_EndFog);
+	
+	bool boss = cfg.GetBool("boss", true);
+	bool enemies = cfg.GetBool("enemies", true);
+	bool allies = cfg.GetBool("allies", true);
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || !(target == client ? boss : GetClientTeam(target) == team ? allies : enemies))
+			continue;
+		
+		int before = GetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl");
+		FogBefore[target] = before == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(before);
+		FogOn[target] = true;
+		SetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl", fog);
+	}
+}
+
+Action Timer_EndFog(Handle timer)
+{
+	FogTimer = null;
+	EndFog();
+	return Plugin_Continue;
 }
 
 void EndFog()
@@ -762,6 +1133,89 @@ void KillAfter(int entity, float time)
 	AcceptEntityInput(entity, "FireUser1");
 }
 
+void Rage_Disguise(int client, const char[] ability, ConfigData cfg)
+{
+	float delay = cfg.GetFloat("delay");
+	if(delay <= 0.0)
+	{
+		Disguise(client, cfg);
+		return;
+	}
+	
+	TF2Tools_AddCondition(client, TFCond_Disguising, delay, client);
+	DataPack pack;
+	CreateDataTimer(delay, Timer_Disguise, pack, TIMER_FLAG_NO_MAPCHANGE);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(BossLife[client]);
+	pack.WriteString(ability);
+}
+
+Action Timer_Disguise(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	if(!client || pack.ReadCell() != BossLife[client] || !IsPlayerAlive(client))
+		return Plugin_Continue;
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(cfg)
+		Disguise(client, cfg);
+	
+	return Plugin_Continue;
+}
+
+void Disguise(int client, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	int count = GetGroup(client, Group_Enemies, null, players);
+	if(!count)
+		return;
+	
+	int target = players[GetURandomInt() % count];
+	TFClassType class;
+	char buffer[16];
+	cfg.GetString("class", buffer, sizeof(buffer), "random");
+	if(StrEqual(buffer, "target", false))
+	{
+		target = GetTarget(client);
+		if(!target)
+			return;
+	}
+	else if(!StrEqual(buffer, "random", false))
+	{
+		class = TF2_GetClass(buffer);
+	}
+	
+	if(class == TFClass_Unknown)
+		class = TF2_GetPlayerClass(target);
+	
+	float duration = cfg.GetFloat("duration", 10.0);
+	
+	// A custom model would still show through the disguise
+	if(!ModelBy[client])
+	{
+		GetEntPropString(client, Prop_Send, "m_iszCustomModel", ModelOld[client], sizeof(ModelOld[]));
+		ModelOldAnims[client] = view_as<bool>(GetEntProp(client, Prop_Send, "m_bUseClassAnimations"));
+	}
+	ModelBy[client] = client;
+	delete ModelTimer[client];
+	SetModel(client, "", true);
+	
+	TF2_AddCondition(client, TFCond_Disguised, duration > 0.0 ? duration : TFCondDuration_Infinite);
+	SetEntProp(client, Prop_Send, "m_nDisguiseTeam", GetClientTeam(target));
+	SetEntProp(client, Prop_Send, "m_nDisguiseClass", class);
+	SetEntPropEnt(client, Prop_Send, "m_hDisguiseTarget", target);
+	SetEntProp(client, Prop_Send, "m_iDisguiseHealth", GetClientHealth(target));
+	Disguised[client] = true;
+}
+
 public void TF2_OnConditionRemoved(int client, TFCond condition)
 {
 	if(condition == TFCond_Disguised && Disguised[client])
@@ -769,6 +1223,28 @@ public void TF2_OnConditionRemoved(int client, TFCond condition)
 		Disguised[client] = false;
 		UndoModel(client);
 	}
+}
+
+void Rage_Skin(int client, ConfigData cfg)
+{
+	char buffer[16];
+	cfg.GetString("skin", buffer, sizeof(buffer), "1");
+	int skin = StrEqual(buffer, "random", false) ? GetURandomInt() % cfg.GetInt("count", 2) : StringToInt(buffer);
+	SetEntProp(client, Prop_Send, "m_bForcedSkin", true);
+	SetEntProp(client, Prop_Send, "m_nForcedSkin", skin);
+	HasSkin[client] = true;
+	
+	delete SkinTimer[client];
+	float duration = cfg.GetFloat("duration");
+	if(duration > 0.0)
+		SkinTimer[client] = CreateTimer(duration, Timer_UndoSkin, client);
+}
+
+Action Timer_UndoSkin(Handle timer, int client)
+{
+	SkinTimer[client] = null;
+	UndoSkin(client);
+	return Plugin_Continue;
 }
 
 void UndoSkin(int client)
