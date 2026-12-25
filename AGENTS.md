@@ -25,6 +25,7 @@ Freak Fortress 2 Rewrite (FF2R) is a SourceMod plugin for Team Fortress 2 in whi
 ## Rules
 
 - Open an issue first, then make the smallest pull request that solves it, with `Fixes #number` in its text. One bug or feature per pull request. See "Issues and pull requests" in `CONTRIBUTING.md`.
+- Give every issue and pull request about something players can see a `## Proof` section with screenshots or a video from the game. See "Proof" in `CONTRIBUTING.md`.
 - Search the ability plugins before writing a new ability. Many old abilities already exist under the same name.
 - Put a new ability in an ability plugin. Change the core only when a plugin cannot do the job.
 - When a port needs an engine change, add it to `docs/porting-todo.md` with the boss's name. Do not work around it silently in the boss.
@@ -32,5 +33,5 @@ Freak Fortress 2 Rewrite (FF2R) is a SourceMod plugin for Team Fortress 2 in whi
 - Start the body of everything you write on GitHub with 🤖 and say an agent wrote it. Keep the emoji out of titles, which start with a tag such as `[Porting]`. Never claim a human reviewed it unless one did. The rules are under "Titles" and "Working with agents" in `CONTRIBUTING.md`.
 - For every bug you fix, check whether the original project's `main` has it too. If it does, also prepare an issue and a pull request for that repository.
 - Post nothing on the original project's repository until the owner has read and approved that exact text. See "Sending changes to the original project" in `CONTRIBUTING.md`.
-- Do not say something works unless it ran on a server. Compiling is not a test.
+- Check every boss ability, and every addition or change to a plugin, on a server before you call a pull request ready. Compiling is not a test, and "not tested" is not a result. See "Testing on a server" in `CONTRIBUTING.md`.
 - This repository is public. Do not commit server addresses, credentials, or files from bosses that have not been approved for publishing.
