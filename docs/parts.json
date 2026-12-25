@@ -9857,6 +9857,18 @@
 									"type": "number"
 								},
 								{
+									"name": "ondeath",
+									"example": "0.0",
+									"description": "Gain when any player dies, whoever killed them",
+									"type": "number"
+								},
+								{
+									"name": "onallydeath",
+									"example": "0.0",
+									"description": "Gain when a teammate of the boss dies",
+									"type": "number"
+								},
+								{
 									"name": "onbossdeath",
 									"example": "0.0",
 									"description": "Gain when a boss dies",
