@@ -9431,6 +9431,12 @@
 					"example": "ALT-FIRE: up   CROUCH: down   JUMP: let go",
 					"description": "Text on the rope",
 					"type": "text"
+				},
+				{
+					"name": "y",
+					"example": "0.92",
+					"description": "Vertical position of both texts",
+					"type": "number"
 				}
 			],
 			"single": true,
@@ -9516,8 +9522,8 @@
 				},
 				{
 					"name": "y",
-					"example": "0.8",
-					"description": "Vertical position of the text",
+					"example": "0.92",
+					"description": "Vertical position of the text. The rage text is at 0.78 and the jump text at 0.88",
 					"type": "number"
 				},
 				{

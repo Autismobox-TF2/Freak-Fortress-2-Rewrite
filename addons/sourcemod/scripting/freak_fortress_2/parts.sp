@@ -224,12 +224,42 @@ stock int AttachParticle(int client, const char[] effect, float duration, float 
 	ActivateEntity(entity);
 	AcceptEntityInput(entity, "Start");
 	
-	char buffer[64];
-	FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", duration);
-	SetVariantString(buffer);
-	AcceptEntityInput(entity, "AddOutput");
-	AcceptEntityInput(entity, "FireUser1");
+	if(IsEndlessEffect(effect))
+	{
+		EndParticle(entity, duration);
+	}
+	else
+	{
+		char buffer[64];
+		FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", duration);
+		SetVariantString(buffer);
+		AcceptEntityInput(entity, "AddOutput");
+		AcceptEntityInput(entity, "FireUser1");
+	}
 	return entity;
+}
+
+// Effects of taunts and hats are made to last, and players keep seeing them when only the entity is removed
+stock bool IsEndlessEffect(const char[] effect)
+{
+	return !StrContains(effect, "utaunt_") || !StrContains(effect, "unusual_") || !StrContains(effect, "superrare_") || !StrContains(effect, "community_sparkle");
+}
+
+// Ends an effect that would stay on the players' screens. A game client only forgets such an effect when its entity is
+// removed after it was out of sight for about 8 seconds, so it goes far below the map first
+stock void EndParticle(int entity, float delay = 0.0)
+{
+	static const char steps[][] = { "Stop:", "ClearParent:", "AddOutput:origin 0 0 -15000", "Kill:" };
+	static const float times[] = { 0.0, 1.0, 1.1, 14.0 };
+	
+	char buffer[96];
+	for(int i; i < sizeof(steps); i++)
+	{
+		FormatEx(buffer, sizeof(buffer), "OnUser2 !self:%s:%.1f:1", steps[i], delay + times[i]);
+		SetVariantString(buffer);
+		AcceptEntityInput(entity, "AddOutput");
+	}
+	AcceptEntityInput(entity, "FireUser2");
 }
 
 // Reads "red ; green ; blue ; alpha"
