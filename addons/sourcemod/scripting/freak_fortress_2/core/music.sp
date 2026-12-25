@@ -234,7 +234,15 @@ void Music_PlaySong(const int[] clients, int numClients, SoundEnum sound = {}, i
 		float time = sound.Time;
 		char sample2[PLATFORM_MAX_PATH];
 		strcopy(sample2, sizeof(sample2), sound.Sound);
-		ForwardOld_OnMusic(sample2, time, songName, songArtist, clients[0]);
+		if(ForwardOld_OnMusic(sample2, time, songName, songArtist, clients[0]))
+		{
+			for(int i; i < numClients; i++)
+			{
+				CurrentTheme[clients[i]][0] = 0;
+				NextThemeAt[clients[i]] = FAR_FUTURE;
+			}
+			return;
+		}
 
 		int count = RoundToCeil(sound.Volume);
 		float vol = sound.Volume / float(count);

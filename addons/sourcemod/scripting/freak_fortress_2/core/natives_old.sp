@@ -68,7 +68,7 @@ void NativeOld_PluginLoad()
 	CreateNative("FF2_SetClientShield", NativeOld_SetClientShield);
 	CreateNative("FF2_RemoveClientShield", NativeOld_RemoveClientShield);
 	CreateNative("FF2_LogError", NativeOld_LogError);
-	CreateNative("FF2_ReportError", NativeOld_LogError);
+	CreateNative("FF2_ReportError", NativeOld_ReportError);
 	CreateNative("FF2_Debug", NativeOld_Debug);
 	CreateNative("FF2_SetCheats", NativeOld_SetCheats);
 	CreateNative("FF2_GetCheats", NativeOld_GetCheats);
@@ -427,6 +427,11 @@ static any NativeOld_DoAbility(Handle plugin, int params)
 		char plugi[64], ability[64];
 		GetNativeString(2, plugi, sizeof(plugi));
 		GetNativeString(3, ability, sizeof(ability));
+		
+		int pos = FindCharInString(plugi, '.', true);
+		if(pos != -1)
+			plugi[pos] = '\0';
+		
 		Bosses_UseAbility(client, plugi, ability, GetNativeCell(4), GetNativeCell(5));
 	}
 	
@@ -850,18 +855,19 @@ static any NativeOld_SetClientGlow(Handle plugin, int params)
 	int client = GetNativeCell(1);
 	if(client >= 0 && client < MAXTF2PLAYERS)
 	{
+		// time2 sets the duration, otherwise time1 is added to it
+		float gameTime = GetGameTime();
 		float duration = GetNativeCell(3);
 		if(duration >= 0.0)
 		{
-			Client(client).GlowFor = GetGameTime() + duration;
+			Client(client).GlowFor = gameTime + duration;
 		}
 		else
 		{
-			float gameTime = GetGameTime();
 			if(Client(client).GlowFor < gameTime)
 				Client(client).GlowFor = gameTime;
 			
-			Client(client).GlowFor += duration;
+			Client(client).GlowFor += view_as<float>(GetNativeCell(2));
 		}
 	}
 	
@@ -923,7 +929,26 @@ static any NativeOld_LogError(Handle plugin, int params)
 {
 	char buffer[256];
 	FormatNativeString(0, 1, 2, sizeof(buffer), _, buffer);
-	LogError(buffer);
+	LogError("%s", buffer);
+	return 0;
+}
+
+static any NativeOld_ReportError(Handle plugin, int params)
+{
+	char buffer[256];
+	FormatNativeString(0, 2, 3, sizeof(buffer), _, buffer);
+	
+	int client = FindClientOfBossIndex(GetNativeCell(1));
+	if(client != -1 && Client(client).IsBoss)
+	{
+		char name[64];
+		Bosses_GetBossNameCfg(Client(client).Cfg, name, sizeof(name));
+		LogError("[Boss] '%s': %s", name, buffer);
+	}
+	else
+	{
+		LogError("%s", buffer);
+	}
 	return 0;
 }
 

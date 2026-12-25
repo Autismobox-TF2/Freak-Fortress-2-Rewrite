@@ -38,12 +38,7 @@ Old boss options with no FF2R equivalent found by the same key name. Before star
 
 ## Known bugs in the compatibility layer
 
-Ported bosses do not use this code, so these come after the features above. They were found by reading the code. Only those marked **confirmed** have been reproduced on a server.
-
-- [ ] **`FF2_SetClientGlow` ignores `time1`.** `FF2_SetClientGlow(client, 5.0)` shortens the glow by one second and does not add five. Fix: add `time1`, then let `time2` override it when it is 0 or more.
-- [ ] **`FF2_ReportError` reads the wrong parameter.** It shares a handler with `FF2_LogError`, which takes the message from parameter 1. Here parameter 1 is the boss index and the message is parameter 2. Fix: give it its own handler.
-- [ ] **`FF2_DoAbility` does nothing when the plugin name ends in `.smx`** and the config sets `plugin_name`. Old plugins pass `this_plugin_name`, which has that ending. Fix: strip it, as `FF2_HasAbility` does.
-- [ ] **Boss index `-1` can resolve to a player who is not a boss**, because -1 is also the "no boss" value. Fix: make `FindClientOfBossIndex` return -1 for negative indexes, after checking its other callers.
+None open. Ported bosses do not use this code, so bugs here come after the features above. Add a bug only after reproducing it on a server.
 
 ## Not planned
 

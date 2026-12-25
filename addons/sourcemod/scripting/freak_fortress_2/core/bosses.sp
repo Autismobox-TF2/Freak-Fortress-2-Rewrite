@@ -289,7 +289,7 @@ void Bosses_BuildPacks(int &charset, const char[] mapname)
 					if(!cfgSub)
 						continue;
 					
-					cfg.Get("name", packname, sizeof(packname));
+					cfgSub.Get("name", packname, sizeof(packname));
 					if(StrEqual(packname, name, false))
 					{
 						charset = pack;
@@ -683,16 +683,19 @@ static bool LoadCharacter(const char[] character, int charset, const char[] map,
 						if(size > length)
 							continue;
 						
-						char[] mapname = new char[length];
-						snap.GetKey(i, mapname, length);
-						cfgsub.GetArray(mapname, val, sizeof(val));
+						char[] key = new char[length];
+						snap.GetKey(i, key, length);
+						cfgsub.GetArray(key, val, sizeof(val));
 						if(val.tag != KeyValType_Value)
 							continue;
+						
+						char[] mapname = new char[length];
+						strcopy(mapname, length, key);
 						
 						int amount = ReplaceString(mapname, length, "*", NULL_STRING);
 						if(StrEqual(map, mapname, false) || (amount == 1 && !StrContains(map, mapname, false)) || (amount > 1 && StrContains(map, mapname, false) != -1))
 						{
-							cfgsub.GetBool(val.data, precache, false);
+							cfgsub.GetBool(key, precache, false);
 							size = length;
 						}
 					}
@@ -2376,7 +2379,7 @@ void Bosses_PlayerRunCmd(int client, int buttons)
 						
 						if(rage < ragemin || Client(client).RageMode == 2)
 						{
-							ShowSyncHudText(client, PlayerHud, buffer);
+							ShowSyncHudText(client, PlayerHud, "%s", buffer);
 						}
 						else
 						{
@@ -2386,7 +2389,7 @@ void Bosses_PlayerRunCmd(int client, int buttons)
 					else if(buffer[1])
 					{
 						SetHudTextParams(-1.0, 0.78, 0.35, 255, 255, 255, 255, _, _, 0.01, 0.5);
-						ShowSyncHudText(client, PlayerHud, buffer);
+						ShowSyncHudText(client, PlayerHud, "%s", buffer);
 					}
 				}
 			}
@@ -3268,7 +3271,14 @@ static bool IsSubpluginLoaded(const char[] name)
 	{
 		Handle plugin = ReadPlugin(iter);
 		GetPluginFilename(plugin, filename, sizeof(filename));
-		if(StrContains(filename, name, false) != -1)
+		
+		// Compare without the folder, Windows uses backslashes, Linux uses forward slashes
+		int pos = FindCharInString(filename, '/', true);
+		int pos2 = FindCharInString(filename, '\\', true);
+		if(pos2 > pos)
+			pos = pos2;
+		
+		if(StrEqual(filename[pos + 1], name, false))
 		{
 			delete iter;
 			return true;
@@ -3335,7 +3345,7 @@ static void DisableSubplugins()
 
 static bool IsNotExtraArg(const char[] key)
 {
-	if(StrContains(key, "time") == 0 || StrContains(key, "name") != -1 || StrContains(key, "artist") != -1 || StrContains(key, "vo") == 0 || StrContains(key, "slot") == 0)
+	if(StrContains(key, "time") == 0 || StrContains(key, "name") != -1 || StrContains(key, "artist") != -1 || StrContains(key, "vo") == 0 || StrContains(key, "slot") == 0 || StrContains(key, "_overlay") != -1)
 	{
 		if(StrContains(key, "/") == -1 && StrContains(key, "\\") == -1 && StrContains(key, ".") == -1)
 			return false;

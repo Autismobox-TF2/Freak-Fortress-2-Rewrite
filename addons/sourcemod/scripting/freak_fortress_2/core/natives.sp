@@ -102,7 +102,7 @@ static any Native_SetBossData(Handle plugin, int params)
 
 	if(forwards && Client(client).Cfg)
 	{
-		Forward_OnBossCreated(client, cfg, GetRoundStatus() == 1);
+		Forward_OnBossCreated(client, cfg, GetRoundStatus() != 1);
 		VScript_CreateBoss(client);
 	}
 

@@ -585,6 +585,9 @@ static void VScriptPushBossKey(ScriptContext context)
 		else if(type == ScriptField_HScript)
 		{
 			ConfigMap cfg = Client(client).Cfg.GetSection(key);
+			if(!cfg)
+				cfg = Client(client).Cfg.SetSection(key);
+			
 			ScriptHandle table = context.GetArgHScript(2);
 
 			TableToCfg(cfg, table);
@@ -771,7 +774,7 @@ static void VScriptDoBossSlot(ScriptContext context)
 	{
 		int low = context.GetArgInt(1);
 		int high = context.ArgCount > 2 ? context.GetArgInt(2) : low;
-		if(high > low)
+		if(high < low)
 			high = low;
 		
 		Bosses_UseSlot(client, low, high);
