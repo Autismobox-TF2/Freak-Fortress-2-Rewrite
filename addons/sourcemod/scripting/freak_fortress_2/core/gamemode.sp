@@ -287,34 +287,32 @@ void Gamemode_RoundSetup()
 					
 					Bosses_CreateFromSpecial(boss[0], special, team);
 					Client(boss[0]).Queue = 0;
-				}
-				else
-				{
-					char buffer[64];
-					Bosses_GetCharsetName(Charset, buffer, sizeof(buffer));
-					LogError("[!!!] Failed to find a valid boss in %s (#%d)", buffer, Charset);
-				}
-				
-				int count;
-				int[] players = new int[MaxClients];
-				for(int client = 1; client <= MaxClients; client++)
-				{
-					if(!Client(client).IsBoss && IsClientInGame(client) && GetClientTeam(client) > TFTeam_Spectator)
-						players[count++] = client;
-				}
-				
-				MercTeam = TFTeam_Red + (GetTime() % (Configs_TeamCount() - 1));
-				if(MercTeam >= team)
-					MercTeam++;
-				
-				for(int i; i < count; i++)
-				{
-					SetEntProp(players[i], Prop_Send, "m_lifeState", 2);
-					ChangeClientTeam(players[i], MercTeam);
-					TF2Tools_RespawnPlayer(players[i]);
-				}
+					
+					int count;
+					int[] players = new int[MaxClients];
+					for(int client = 1; client <= MaxClients; client++)
+					{
+						if(!Client(client).IsBoss && IsClientInGame(client) && GetClientTeam(client) > TFTeam_Spectator)
+							players[count++] = client;
+					}
+					
+					MercTeam = TFTeam_Red + (GetTime() % (Configs_TeamCount() - 1));
+					if(MercTeam >= team)
+						MercTeam++;
+					
+					for(int i; i < count; i++)
+					{
+						SetEntProp(players[i], Prop_Send, "m_lifeState", 2);
+						ChangeClientTeam(players[i], MercTeam);
+						TF2Tools_RespawnPlayer(players[i]);
+					}
 
-				return;
+					return;
+				}
+				
+				char buffer[64];
+				Bosses_GetCharsetName(Charset, buffer, sizeof(buffer));
+				LogError("[!!!] Failed to find a valid boss in %s (#%d)", buffer, Charset);
 			}
 			
 			// No boss, normal Arena time
