@@ -611,10 +611,11 @@ void Frame_SentryShoot(DataPack pack)
 	int entity = EntRefToEntIndex(pack.ReadCell());
 	int client = GetClientOfUserId(pack.ReadCell());
 	delete pack;
-	if(entity == INVALID_ENT_REFERENCE)
-		return;
 	
-	RemoveEntity(entity);
+	// Close to an enemy it has already exploded
+	if(entity != INVALID_ENT_REFERENCE)
+		RemoveEntity(entity);
+	
 	if(client && IsPlayerAlive(client))
 		DoSentrySlots(client, "shoot low", "shoot high");
 }
