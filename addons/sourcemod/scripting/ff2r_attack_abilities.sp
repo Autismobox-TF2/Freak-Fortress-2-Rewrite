@@ -628,6 +628,7 @@ int LightningSprite;
 
 float AttackUntil[MAXTF2PLAYERS];	// 0.0 when the boss attacks by hand
 bool AttackAlternate[MAXTF2PLAYERS];
+bool AttackSecond[MAXTF2PLAYERS];
 float AttackLast[MAXTF2PLAYERS];
 
 bool HasDamageLimit[MAXTF2PLAYERS];
@@ -1126,6 +1127,25 @@ public void OnLibraryRemoved(const char[] name)
 	TF2Tools_LibraryRemoved(name);
 }
 
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
+{
+	bool changed = AttackUntil[client] && AttackAlone(client, buttons);
+
+	return changed ? Plugin_Changed : Plugin_Continue;
+
+	if(!DebrisUntil[client])
+		return Plugin_Continue;
+	
+	AbilityData cfg = GetSettings(client, DebrisAbility[client]);
+	if(!cfg || !cfg.GetBool("hold", false))
+		return Plugin_Continue;
+	
+	buttons &= ~IN_JUMP;
+	vel[0] = 0.0;
+	vel[1] = 0.0;
+	return Plugin_Changed;
+}
+
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	if(BeamAt[client] && GetGameTime() >= BeamAt[client])
@@ -1146,6 +1166,36 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 		if(button >= 0 && (pressed & (1 << button)))
 			Blink(client);
 	}
+}
+
+// Presses the button whenever the weapon is ready, so other uses of the button are not in the way
+bool AttackAlone(int client, int &buttons)
+{
+	float time = GetGameTime();
+	if(time > AttackUntil[client] || !IsPlayerAlive(client))
+	{
+		AttackUntil[client] = 0.0;
+		return false;
+	}
+	
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if(weapon == -1)
+		return false;
+	
+	float next = GetEntPropFloat(weapon, Prop_Send, "m_flNextPrimaryAttack");
+	if(next > AttackLast[client])
+	{
+		AttackSecond[client] = !AttackSecond[client];
+		AttackLast[client] = next;
+	}
+	
+	if(time < next)
+		return false;
+	
+	char classname[36];
+	GetEntityClassname(weapon, classname, sizeof(classname));
+	buttons |= (AttackAlternate[client] && AttackSecond[client] && StrEqual(classname, "tf_weapon_fists")) ? IN_ATTACK2 : IN_ATTACK;
+	return true;
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -4656,21 +4706,6 @@ void ForgetClient(int client)
 	HasDamageByClass[client] = false;
 	DebrisUntil[client] = 0.0;
 	RemoveBall(client);
-}
-
-public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3])
-{
-	if(!DebrisUntil[client])
-		return Plugin_Continue;
-	
-	AbilityData cfg = GetSettings(client, DebrisAbility[client]);
-	if(!cfg || !cfg.GetBool("hold", false))
-		return Plugin_Continue;
-	
-	buttons &= ~IN_JUMP;
-	vel[0] = 0.0;
-	vel[1] = 0.0;
-	return Plugin_Changed;
 }
 
 // The settings of an ability that goes on, or null when it is not there anymore

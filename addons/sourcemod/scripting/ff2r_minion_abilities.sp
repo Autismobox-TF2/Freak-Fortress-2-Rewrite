@@ -634,6 +634,25 @@ Action Timer_RevivedHealth(Handle timer, DataPack pack)
 	return Plugin_Continue;
 }
 
+public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3])
+{
+	if(Rolls[client] && IsPlayerAlive(client) && Roll(client, buttons, vel))
+		return Plugin_Changed;
+	
+	return Plugin_Continue;
+}
+
+float NormalAngle(float angle)
+{
+	while(angle > 180.0)
+		angle -= 360.0;
+	
+	while(angle < -180.0)
+		angle += 360.0;
+	
+	return angle;
+}
+
 Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
 	Action action = Plugin_Continue;
@@ -671,4 +690,118 @@ void StartRolling(int client, ConfigData cfg)
 	{
 		RollHitAt[client][target] = 0.0;
 	}
+}
+
+// Turns the keys into a roll. Swimming works as usual
+bool Roll(int client, int &buttons, float vel[3])
+{
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_rolling");
+	
+	if(!cfg || GetEntProp(client, Prop_Send, "m_nWaterLevel") > 1 || GetEntityMoveType(client) != MOVETYPE_WALK)
+		return false;
+	
+	// The keys turn it, and so does the mouse
+	float most = cfg.GetFloat("turn", 120.0) * GetTickInterval();
+	float ang[3];
+	GetClientEyeAngles(client, ang);
+	float turn = NormalAngle(ang[1] - RollLook[client]);
+	RollLook[client] = ang[1];
+	if(buttons & IN_MOVELEFT)
+		turn += most;
+	
+	if(buttons & IN_MOVERIGHT)
+		turn -= most;
+	
+	if(turn > most)
+		turn = most;
+	
+	if(turn < -most)
+		turn = -most;
+	
+	RollYaw[client] = NormalAngle(RollYaw[client] + turn);
+	
+	bool ground = (GetEntityFlags(client) & FL_ONGROUND) != 0;
+	if(ground && !RollGround[client])
+		FF2R_EmitBossSoundToAll("sound_rolling_land", client, _, client, _, SNDLEVEL_TRAFFIC);
+	
+	RollGround[client] = ground;
+	
+	float speed = ground ? RollSpeed[client] : RollSpeed[client] * 0.5;
+	float push[3], now[3];
+	ang[0] = 0.0;
+	ang[1] = RollYaw[client];
+	ang[2] = 0.0;
+	GetAngleVectors(ang, push, NULL_VECTOR, NULL_VECTOR);
+	ScaleVector(push, speed);
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", now);
+	push[2] = now[2];
+	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, push);
+	
+	RollOver(client, cfg, speed);
+	
+	buttons = 0;
+	vel[0] = 0.0;
+	vel[1] = 0.0;
+	return true;
+}
+
+void RollOver(int client, ConfigData cfg, float speed)
+{
+	float pos[3], other[3];
+	GetClientAbsOrigin(client, pos);
+	float reach = cfg.GetFloat("reach", 70.0);
+	float height = cfg.GetFloat("height", 103.0);
+	float time = GetGameTime();
+	int team = GetClientTeam(client);
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) == team || time < RollHitAt[client][target])
+			continue;
+		
+		GetClientAbsOrigin(target, other);
+		if(!RollReaches(pos, other, reach, height))
+			continue;
+		
+		RollHitAt[client][target] = time + cfg.GetFloat("interval", 12.0);
+		
+		float vec[3];
+		SubtractVectors(other, pos, vec);
+		NormalizeVector(vec, vec);
+		ScaleVector(vec, speed * cfg.GetFloat("push", 3.0));
+		if(vec[2] < 300.0)
+			vec[2] = 300.0;
+		
+		TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, vec);
+		
+		char particle[64];
+		if(cfg.GetString("particle", particle, sizeof(particle)))
+			AttachParticle(target, particle, 1.0, 41.5);
+		
+		FF2R_EmitBossSoundToAll("sound_rolling_hit", client, _, target, _, SNDLEVEL_TRAFFIC);
+		SDKHooks_TakeDamage(target, client, client, cfg.GetFloat("damage", 40.0), DMG_GENERIC|DMG_PREVENT_PHYSICS_FORCE);
+	}
+	
+	if(!cfg.GetBool("buildings", true))
+		return;
+	
+	int entity = -1;
+	while((entity = FindEntityByClassname(entity, "obj_*")) != -1)
+	{
+		if(!HasEntProp(entity, Prop_Send, "m_bPlacing") || GetEntProp(entity, Prop_Send, "m_bPlacing") || GetEntProp(entity, Prop_Send, "m_iTeamNum") == team)
+			continue;
+		
+		GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", other);
+		if(RollReaches(pos, other, reach, height))
+			SDKHooks_TakeDamage(entity, client, client, 9999.0, DMG_GENERIC);
+	}
+}
+
+// If the feet or the head of something are in the box around who rolls
+bool RollReaches(const float pos[3], const float other[3], float reach, float height)
+{
+	return FloatAbs(pos[0] - other[0]) <= reach && FloatAbs(pos[1] - other[1]) <= reach && other[2] + 63.0 >= pos[2] - 20.0 && other[2] <= pos[2] + height;
 }

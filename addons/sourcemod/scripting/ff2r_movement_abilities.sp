@@ -337,6 +337,8 @@ float NoclipOldSpeed;	// 0.0 when the server has its own settings
 float NoclipOldAccelerate;
 
 bool HasBhop[MAXTF2PLAYERS];
+float BhopSpeed[MAXTF2PLAYERS];	// Speed in the air, 0.0 when it was used up
+bool BhopJumped[MAXTF2PLAYERS];
 
 bool HasSteady[MAXTF2PLAYERS];
 
@@ -609,7 +611,10 @@ public void OnLibraryRemoved(const char[] name)
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
 {
 	bool changed;
-
+	
+	if(HasBhop[client] && Bhop(client, buttons))
+		changed = true;
+	
 	if(HasClimb[client] && Climb(client, buttons))
 		changed = true;
 
@@ -1552,6 +1557,58 @@ bool IsStuck(int client)
 	GetClientMaxs(client, maxs);
 	TR_TraceHullFilter(pos, pos, mins, maxs, MASK_PLAYERSOLID, TraceRay_NoPlayers);
 	return TR_DidHit() || TR_PointOutsideWorld(pos);
+}
+
+// Lets go of jump in the air, so that landing counts as a new press, and gives back the speed the game takes away
+bool Bhop(int client, int &buttons)
+{
+	if(!(buttons & IN_JUMP) || !IsPlayerAlive(client) || GetEntityMoveType(client) != MOVETYPE_WALK || GetEntProp(client, Prop_Data, "m_nWaterLevel") > 1)
+	{
+		BhopSpeed[client] = 0.0;
+		BhopJumped[client] = false;
+		return false;
+	}
+	
+	if(GetEntityFlags(client) & FL_ONGROUND)
+	{
+		BhopJumped[client] = true;
+		return false;
+	}
+	
+	float vel[3];
+	GetEntPropVector(client, Prop_Data, "m_vecVelocity", vel);
+	float speed = SquareRoot(vel[0] * vel[0] + vel[1] * vel[1]);
+	
+	if(BhopJumped[client])
+	{
+		BhopJumped[client] = false;
+		BossData boss = FF2R_GetBossData(client);
+		AbilityData cfg;
+		if(boss)
+			cfg = boss.GetAbility("special_bhop");
+		
+		if(cfg && speed > 1.0)
+		{
+			float wanted = BhopSpeed[client] * cfg.GetFloat("keep", 1.0) + cfg.GetFloat("add");
+			float maximum = cfg.GetFloat("maximum");
+			if(maximum > 0.0 && wanted > maximum)
+				wanted = maximum;
+			
+			if(wanted > speed)
+			{
+				vel[0] *= wanted / speed;
+				vel[1] *= wanted / speed;
+				TeleportEntity(client, _, _, vel);
+				speed = wanted;
+			}
+		}
+	}
+	
+	BhopSpeed[client] = speed;
+	
+	// A Scout still needs the button for the second jump
+	buttons &= ~IN_JUMP;
+	return true;
 }
 
 public Action TF2_CalcIsAttackCritical(int client, int weapon, char[] classname, bool &result)
