@@ -282,6 +282,36 @@
 		"plugin_name"	"ff2r_control_abilities"
 	}
 	
+	"rage_sky_dive"	// The boss falls from high above the map as a bomb it can steer, and comes back after the hit
+	{
+		"slot"			"0"			// Ability slot
+		"height"		"5000.0"	// How high it starts, through ceilings
+		"duration"		"10.0"		// Longest time until it hits
+		"speed"			"600.0"		// Speed at the start
+		"end speed"		"950.0"		// Speed at the end
+		"angle"			"60.0"		// How far it can turn from straight down (0-90)
+		"button"		"11"		// Button to hit (11=M2, 13=Reload, 25=M3)
+		"arm"			"1.0"		// Time from the button to the hit
+		"airblast"		"true"		// If an airblast makes it hit right away
+		"safe"			"1.0"		// Time the boss can't be hurt after it is back
+		"outline"		"true"		// If the boss sees enemies through walls
+		"decoy"			""			// Model that stands where the boss was
+		"decoy push"	"100.0"		// Speed at which it pushes enemies away
+		"decoy radius"	"100.0"		// How close enemies have to be for that
+		"text"			"Look to steer, ALT-FIRE to hit"	// Text shown to the boss. Can use "text_en", etc.
+		"low"			"10"		// Lowest slot to activate at the hit, such as with "rage_strike". If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate at the hit. If left blank, "low" is used
+		"end_low"		""			// Lowest slot to activate when the boss is back. If left blank, "end_high" is used
+		"end_high"		""			// Highest slot to activate when the boss is back. If left blank, "end_low" is used
+		
+		"plugin_name"	"ff2r_control_abilities"
+	}
+
+	"sound_dive_arm"
+	{
+		"weapons/sentry_spot.wav"	""
+	}
+	
 	"rage_time_stop"	// Time stands still for enemies, projectiles and buildings. Use "rage_overlay" for a look
 	{
 		"slot"			"0"			// Ability slot

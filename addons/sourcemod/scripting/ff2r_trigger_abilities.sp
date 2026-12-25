@@ -1154,10 +1154,10 @@ void Rage_ButtonUses(int client, ConfigData cfg)
 Action HazardTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
 	bool player = attacker > 0 && attacker <= MaxClients;
-	return PlayerTakeDamageRest(victim, attacker, player, damage, damagetype, weapon);
+	return PlayerTakeDamageRest(victim, attacker, player, damage, damagetype);
 }
 
-Action PlayerTakeDamageRest(int victim, int attacker, bool player, float &damage, int damagetype, int weapon)
+Action PlayerTakeDamageRest(int victim, int attacker, bool player, float &damage, int damagetype)
 {
 	if(player || !HasHazard[victim] || HazardReadyAt[victim] > GetGameTime() || (!attacker && (damagetype & DMG_FALL)))
 		return Plugin_Continue;

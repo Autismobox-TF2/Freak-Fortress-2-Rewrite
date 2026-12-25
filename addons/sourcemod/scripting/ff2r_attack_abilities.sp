@@ -1423,10 +1423,10 @@ int PickShare(int[] players, int count, float share)
 Action LimitTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
 	bool player = attacker > 0 && attacker <= MaxClients;
-	return PlayerTakeDamageRest(victim, attacker, player, damage, damagetype, weapon);
+	return PlayerTakeDamageRest(victim, attacker, player, damage, weapon);
 }
 
-Action PlayerTakeDamageRest(int victim, int attacker, bool player, float &damage, int damagetype, int weapon)
+Action PlayerTakeDamageRest(int victim, int attacker, bool player, float &damage, int weapon)
 {
 	if(player && attacker != victim && HasDamageLimit[attacker])
 	{
