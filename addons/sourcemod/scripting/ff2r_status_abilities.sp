@@ -272,6 +272,7 @@ bool ConditionsOn[MAXTF2PLAYERS][MAX_CONDITIONS];
 float ConditionsAt[MAXTF2PLAYERS][MAX_CONDITIONS];	// When they were last checked
 float ConditionsReadyAt[MAXTF2PLAYERS][MAX_CONDITIONS];
 bool ConditionsHeld[MAXTF2PLAYERS][MAX_CONDITIONS];	// If the button was down at the last check
+int ConditionsButtons[MAXTF2PLAYERS];
 
 int ImmuneCount[MAXTF2PLAYERS];
 int ImmuneWhile[MAXTF2PLAYERS];	// Condition the boss needs for it, -1 for always
@@ -510,10 +511,12 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
+	// One frame late, so an ability of another plugin on the same button takes its rage first
 	for(int i; i < ConditionsCount[client]; i++)
 	{
-		HoldConditions(client, i, buttons);
+		HoldConditions(client, i, ConditionsButtons[client]);
 	}
+	ConditionsButtons[client] = buttons;
 	
 	for(int i; i < ImmuneCount[client]; i++)
 	{
