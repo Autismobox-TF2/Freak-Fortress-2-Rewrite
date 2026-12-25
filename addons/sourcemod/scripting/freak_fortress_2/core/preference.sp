@@ -1808,6 +1808,8 @@ static Action Preference_ForceBossCmd(int client, int args)
 		if(name[0] == '#')
 		{
 			special = StringToInt(name[1]);
+			if(!Bosses_GetConfig(special))
+				special = -1;
 		}
 		else
 		{
