@@ -5327,8 +5327,8 @@
 				},
 				{
 					"name": "distance",
-					"example": "0.0",
-					"description": "How far away it reaches. It reaches nobody when left out",
+					"example": "9999.0",
+					"description": "How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody",
 					"type": "number"
 				},
 				{
@@ -5649,8 +5649,8 @@
 				},
 				{
 					"name": "distance",
-					"example": "0.0",
-					"description": "How far away it reaches. It reaches nobody when left out",
+					"example": "9999.0",
+					"description": "How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody",
 					"type": "number"
 				},
 				{
