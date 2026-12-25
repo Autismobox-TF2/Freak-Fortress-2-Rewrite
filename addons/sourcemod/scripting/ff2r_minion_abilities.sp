@@ -1,0 +1,483 @@
+/*
+	Parts for minions, and for bringing players back.
+	The other parts are in the other ff2r_..._abilities plugins. Together they build an ability, whichever plugin they are from.
+	
+	The "rage_target_..." abilities pick the boss's target, and other parts work on it.
+	Abilities in the same slot activate in no particular order. Use different slots when the order matters.
+	
+	Parts that affect players have a setting for each group: "boss", "target", "enemies" and "allies".
+	Groups that are left out are not affected. The boss is not one of the allies.
+	"distance" is how close to the boss enemies and allies have to be. If left blank, there is no limit.
+	
+	"rage_target_boss"	// Turns the target into a boss on the same team as this boss
+	{
+		"slot"			"0"		// Ability slot
+		"minion"		"false"	// If the new boss doesn't have to die for the round to end
+		"allow bosses"	"false"	// If this works on a target that is already a boss
+		
+		"character"
+		{
+			// Boss Config
+		}
+		
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+	
+	"special_respawn"	// Enemies come back after they die, a few times. The round still ends when all of them are dead
+	{
+		"lives"			"2"			// How often every enemy can come back
+		"delay"			"10.0"		// Time before they do
+		"place"			"2"			// Where (0=Where they died, 1=At a random teammate, 2=At their spawn)
+		"uber"			"5.0"		// How long they are invulnerable after
+		"model"			"models/props_mvm/mvm_revive_tombstone.mdl"	// Model that stands where they died until then
+		"text"			"You will be back in %d seconds. Lives left: %d"	// Shown to the player who died
+		
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+	"sound_respawn"
+	{
+		"mvm/mvm_revive.wav"	""
+	}
+	
+	"special_revive_markers"	// Enemies leave a marker when they die, which a Medic can heal to bring them back
+	{
+		"duration"		"30.0"		// How long a marker stays, 0 to keep it
+		"enemies"		"true"		// If enemies leave one
+		"allies"		"false"		// If the boss's minions leave one
+		"limit"			"0"			// How often the same player leaves one in a round (0=Always)
+		
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+	
+	"rage_revive_boss"	// Brings back dead bosses of the same team
+	{
+		"slot"			"0"			// Ability slot
+		"amount"		"1"			// How many
+		"health"		"0.2"		// Part of their full health
+		
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+	
+	"rage_switch_team"	// Players fight for the boss for a while. Whoever dies goes back at once. The last enemy never switches
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"8.0"		// How long they stay on the boss's team, 0 for the rest of the round
+		"uber"			"1.0"		// How long they are invulnerable after switching
+		"target"		"false"		// If the target switches
+		"enemies"		"true"		// If enemies switch
+		"distance"		"800.0"		// Max distance of enemies
+		"back"			"false"		// If everyone who switched goes back instead
+		
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+	"sound_switch_team"
+	{
+		"ambient/halloween/mysterious_perc_01.wav"	""
+	}
+	
+	"special_rolling"	// Rolls forward all the time, such as a minion that is a rock. A and D or the mouse turn it, and it hurts who it rolls over
+	{
+		"minimum speed"	"440.0"		// Slowest speed on the ground, half of it in midair. Everyone gets a random one
+		"maximum speed"	"600.0"		// Fastest speed on the ground
+		"turn"			"120.0"		// Degrees it can turn every second
+		"damage"		"40.0"		// Damage to enemies
+		"push"			"3.0"		// How hard it throws enemies away, multiplies its speed
+		"interval"		"12.0"		// Time before it can hurt the same enemy again
+		"reach"			"70.0"		// How close to the middle it hurts enemies
+		"height"		"103.0"		// How high it reaches
+		"buildings"		"true"		// If it destroys buildings
+		"max damage"	"50.0"		// The most damage it takes from one hit. 0 for no limit
+		"particle"		""			// Particle effect on enemies it hits
+		
+		"plugin_name"	"ff2r_minion_abilities"
+	}
+
+	"sound_rolling_hit"
+	{
+		"weapons/fist_hit_world1.wav"	""
+	}
+
+	"sound_rolling_land"
+	{
+		"player/taunt_launcher_hit.wav"	""
+	}
+*/
+
+#include <sourcemod>
+#include <sdkhooks>
+#include <sdktools>
+#include <tf2_stocks>
+#include <cfgmap>
+#undef REQUIRE_EXTENSIONS
+#undef REQUIRE_PLUGIN
+#include <ff2r>
+
+#pragma semicolon 1
+#pragma newdecls required
+
+#define PLUGIN_VERSION	"Custom"
+
+#define MAXTF2PLAYERS	MAXPLAYERS+1
+
+#include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/subplugin.sp"
+#include "freak_fortress_2/tf2tools.sp"
+
+int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
+
+int MarkersLeft[MAXTF2PLAYERS];	// Revive markers this round
+int LivesUsed[MAXTF2PLAYERS];
+
+int SwitchedBy[MAXTF2PLAYERS];
+int SwitchedFrom[MAXTF2PLAYERS];
+Handle SwitchTimer[MAXTF2PLAYERS];
+
+bool Rolls[MAXTF2PLAYERS];
+bool RollGround[MAXTF2PLAYERS];
+
+float RollSpeed[MAXTF2PLAYERS];
+float RollYaw[MAXTF2PLAYERS];
+float RollLook[MAXTF2PLAYERS];
+float RollHitAt[MAXTF2PLAYERS][MAXTF2PLAYERS];
+
+public void OnPluginEnd()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+			SwitchBack(client);
+	}
+}
+
+public void OnMapEnd()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		SwitchedBy[client] = 0;
+		delete SwitchTimer[client];
+	}
+}
+
+public void OnClientDisconnect(int client)
+{
+	LivesUsed[client] = 0;
+	MarkersLeft[client] = 0;
+	SwitchedBy[client] = 0;
+	delete SwitchTimer[client];
+}
+
+void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		LivesUsed[client] = 0;
+		MarkersLeft[client] = 0;
+	}
+}
+
+public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
+{
+	AbilityData ability = cfg.GetAbility("special_rolling");
+	Rolls[client] = false;
+	if(ability.IsMyPlugin())
+		StartRolling(client, ability);
+}
+
+public void FF2R_OnBossRemoved(int client)
+{
+	BossLife[client]++;
+
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target))
+			continue;
+
+		if(SwitchedBy[target] == client)
+			SwitchBack(target);
+	}
+
+	Rolls[client] = false;
+}
+
+void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if(client && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	{
+		SwitchBack(client);
+		
+		DropReviveMarker(client);
+		StartRespawn(client);
+	}
+}
+
+// Crouching first avoids getting stuck where the other player was crouching
+void MoveDucked(int client, const float pos[3])
+{
+	SetEntProp(client, Prop_Send, "m_bDucked", true);
+	SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
+	TeleportEntity(client, pos, NULL_VECTOR, view_as<float>({0.0, 0.0, 0.0}));
+}
+
+// If a boss lets its enemies come back, starts the wait for a player who died
+void StartRespawn(int client)
+{
+	RoundState state = GameRules_GetRoundState();
+	if(FF2R_GetBossData(client) || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
+		return;
+	
+	AbilityData cfg;
+	int lives, by;
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target) || !IsPlayerAlive(target) || GetClientTeam(target) == team)
+			continue;
+		
+		BossData boss = FF2R_GetBossData(target);
+		if(!boss)
+			continue;
+		
+		AbilityData ability = boss.GetAbility("special_respawn");
+		if(ability.IsMyPlugin() && ability.GetInt("lives", 2) > lives)
+		{
+			cfg = ability;
+			lives = ability.GetInt("lives", 2);
+			by = target;
+		}
+	}
+	
+	if(!by || LivesUsed[client] >= lives)
+		return;
+	
+	LivesUsed[client]++;
+	float delay = cfg.GetFloat("delay", 10.0);
+	
+	char buffer[PLATFORM_MAX_PATH];
+	cfg.GetString("text", buffer, sizeof(buffer), "You will be back in %d seconds. Lives left: %d");
+	if(buffer[0])
+	{
+		ReplaceStringEx(buffer, sizeof(buffer), "%d", "{1}");
+		ReplaceStringEx(buffer, sizeof(buffer), "%d", "{2}");
+		
+		char number[12];
+		IntToString(RoundToCeil(delay), number, sizeof(number));
+		ReplaceString(buffer, sizeof(buffer), "{1}", number);
+		IntToString(lives - LivesUsed[client], number, sizeof(number));
+		ReplaceString(buffer, sizeof(buffer), "{2}", number);
+		PrintHintText(client, "%s", buffer);
+	}
+	
+	float pos[3];
+	GetClientAbsOrigin(client, pos);
+	if(cfg.GetString("model", buffer, sizeof(buffer)) && PrecacheModel(buffer))
+	{
+		int entity = CreateEntityByName("prop_dynamic_override");
+		if(entity != -1)
+		{
+			DispatchKeyValue(entity, "model", buffer);
+			DispatchKeyValue(entity, "solid", "0");
+			DispatchSpawn(entity);
+			TeleportEntity(entity, pos);
+			
+			FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", delay);
+			SetVariantString(buffer);
+			AcceptEntityInput(entity, "AddOutput");
+			AcceptEntityInput(entity, "FireUser1");
+		}
+	}
+	
+	DataPack pack;
+	CreateDataTimer(delay, Timer_Respawn, pack, TIMER_FLAG_NO_MAPCHANGE);
+	pack.WriteCell(GetClientUserId(client));
+	pack.WriteCell(GetClientUserId(by));
+	pack.WriteCell(BossLife[by]);
+	pack.WriteCell(team);
+	pack.WriteFloatArray(pos, sizeof(pos));
+}
+
+Action Timer_Respawn(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	int by = GetClientOfUserId(pack.ReadCell());
+	RoundState state = GameRules_GetRoundState();
+	if(!client || !by || pack.ReadCell() != BossLife[by] || !IsPlayerAlive(by) || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
+		return Plugin_Continue;
+	
+	// Something else can have brought them back already
+	int team = pack.ReadCell();
+	if(IsPlayerAlive(client) || GetClientTeam(client) != team || FF2R_GetBossData(client))
+		return Plugin_Continue;
+	
+	AbilityData cfg;
+	BossData boss = FF2R_GetBossData(by);
+	if(boss)
+		cfg = boss.GetAbility("special_respawn");
+	
+	if(!cfg)
+		return Plugin_Continue;
+	
+	TF2_RespawnPlayer(client);
+	if(!IsPlayerAlive(client))
+		return Plugin_Continue;
+	
+	float pos[3];
+	switch(cfg.GetInt("place", 2))
+	{
+		case 0:
+		{
+			pack.ReadFloatArray(pos, sizeof(pos));
+			TeleportEntity(client, pos);
+		}
+		case 1:
+		{
+			int players[MAXTF2PLAYERS], count;
+			for(int target = 1; target <= MaxClients; target++)
+			{
+				if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) == team)
+					players[count++] = target;
+			}
+			
+			if(count)
+			{
+				int target = players[GetURandomInt() % count];
+				GetClientAbsOrigin(target, pos);
+				if(GetEntityFlags(target) & FL_DUCKING)
+					MoveDucked(client, pos);
+				else
+					TeleportEntity(client, pos);
+			}
+		}
+	}
+	
+	float uber = cfg.GetFloat("uber", 5.0);
+	if(uber > 0.0)
+		TF2_AddCondition(client, TFCond_UberchargedCanteen, uber);
+	
+	FF2R_EmitBossSoundToAll("sound_respawn", by, _, client, _, SNDLEVEL_TRAFFIC);
+	return Plugin_Continue;
+}
+
+void DropReviveMarker(int client)
+{
+	RoundState state = GameRules_GetRoundState();
+	if(FF2R_GetBossData(client) && !FF2R_GetClientMinion(client) || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
+		return;
+	
+	int team = GetClientTeam(client);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target))
+			continue;
+		
+		BossData boss = FF2R_GetBossData(target);
+		if(!boss)
+			continue;
+		
+		AbilityData cfg = boss.GetAbility("special_revive_markers");
+		if(!cfg.IsMyPlugin() || !(GetClientTeam(target) == team ? cfg.GetBool("allies", false) : cfg.GetBool("enemies", true)))
+			continue;
+		
+		int limit = cfg.GetInt("limit");
+		if(limit > 0 && MarkersLeft[client] >= limit)
+			continue;
+		
+		MarkersLeft[client]++;
+		int entity = CreateEntityByName("entity_revive_marker");
+		if(entity == -1)
+			return;
+
+		float pos[3], ang[3];
+		GetClientAbsOrigin(client, pos);
+		GetClientAbsAngles(client, ang);
+		pos[2] += 50.0;
+		TeleportEntity(entity, pos, ang);
+		SetEntPropEnt(entity, Prop_Send, "m_hOwner", client);
+		SetEntProp(entity, Prop_Send, "m_iTeamNum", team);
+		SetEntProp(entity, Prop_Send, "m_nBody", GetEntProp(client, Prop_Send, "m_iClass") - 1);
+		DispatchSpawn(entity);
+		
+		static int offset;
+		if(!offset)
+			offset = FindSendPropInfo("CTFPlayer", "m_nForcedSkin");
+		
+		SetEntDataEnt2(client, offset + 4, entity);	// m_hReviveMarker
+		
+		float duration = cfg.GetFloat("duration", 30.0);
+		if(duration > 0.0)
+			KillAfter(entity, duration);
+		
+		return;
+	}
+}
+
+void KillAfter(int entity, float time)
+{
+	char buffer[64];
+	FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", time);
+	SetVariantString(buffer);
+	AcceptEntityInput(entity, "AddOutput");
+	AcceptEntityInput(entity, "FireUser1");
+}
+
+// The game kills players who change teams, unless they are dead already
+void SetTeamAlive(int client, int team)
+{
+	int state = GetEntProp(client, Prop_Send, "m_lifeState");
+	SetEntProp(client, Prop_Send, "m_lifeState", 2);
+	ChangeClientTeam(client, team);
+	SetEntProp(client, Prop_Send, "m_lifeState", state);
+}
+
+void SwitchBack(int client)
+{
+	if(!SwitchedBy[client])
+		return;
+	
+	SwitchedBy[client] = 0;
+	delete SwitchTimer[client];
+	if(GetClientTeam(client) > TFTeam_Spectator && GetClientTeam(client) != SwitchedFrom[client] && !FF2R_GetBossData(client))
+		SetTeamAlive(client, SwitchedFrom[client]);
+}
+
+Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	Action action = Plugin_Continue;
+
+	if(Rolls[victim] && action != Plugin_Handled)
+	{
+		BossData boss = FF2R_GetBossData(victim);
+		AbilityData cfg;
+		if(boss)
+			cfg = boss.GetAbility("special_rolling");
+		
+		float most = cfg ? cfg.GetFloat("max damage", 50.0) : 0.0;
+		if(most > 0.0 && damage > most)
+		{
+			damage = most;
+			damagetype &= ~DMG_CRIT;
+			action = Plugin_Changed;
+		}
+	}
+	return action;
+}
+
+void StartRolling(int client, ConfigData cfg)
+{
+	Rolls[client] = true;
+	RollSpeed[client] = GetRandomFloat(cfg.GetFloat("minimum speed", 440.0), cfg.GetFloat("maximum speed", 600.0));
+	RollGround[client] = true;
+	
+	float ang[3];
+	GetClientEyeAngles(client, ang);
+	RollYaw[client] = ang[1];
+	RollLook[client] = ang[1];
+	
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		RollHitAt[client][target] = 0.0;
+	}
+}
