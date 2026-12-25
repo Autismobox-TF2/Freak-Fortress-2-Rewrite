@@ -2589,6 +2589,8 @@ int MarkParticle(int client, const char[] effect)
 	AcceptEntityInput(entity, "SetParent", client);
 	ActivateEntity(entity);
 	AcceptEntityInput(entity, "Start");
+	if(IsEndlessEffect(effect))
+		WatchParticle(entity, client, 600.0, 0.0, true);
 	return EntIndexToEntRef(entity);
 }
 

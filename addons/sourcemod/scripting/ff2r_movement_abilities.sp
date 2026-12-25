@@ -207,7 +207,7 @@
 		"width"			"1.0"		// Width of the rope
 		"text"			"Rope: ALT-FIRE in midair"	// Text while it can be thrown. Also "text_en" and so on
 		"rope text"		"ALT-FIRE: up   CROUCH: down   JUMP: let go"	// Text on the rope
-		"y"				"0.92"		// Vertical position of both texts
+		"y"				"0.7"		// Vertical position of both texts. The rage text is at 0.78, and button texts at 0.62
 		
 		"plugin_name"	"ff2r_movement_abilities"
 	}
@@ -226,7 +226,7 @@
 		"delay"			"3.0"		// Time after flying before it fills up again
 		"start"			"1.0"		// How full the tank is at the start (0.0 to 1.0)
 		"text"			"Fuel: %d%% (JUMP)"	// Shown to the boss. Can use "text_en", etc.
-		"y"				"0.92"		// Vertical position of the text. The rage text is at 0.78 and the jump text at 0.88
+		"y"				"0.7"		// Vertical position of the text. The rage text is at 0.78, the jump text at 0.88 and button texts at 0.62. Lower than 0.9 is the game's own health, ammo and icons
 		"sound"			"weapons/flame_thrower_dg_loop.wav"	// Sound while flying
 		"end sound"		"weapons/flame_thrower_end.wav"		// Sound after flying
 		
@@ -1782,7 +1782,7 @@ void RunRope(int client, int buttons)
 			if(!ready)
 				Format(text, sizeof(text), "%s (%.0f)", text, float(RoundToCeil(RopeReadyAt[client] - time)));
 			
-			SetHudTextParams(-1.0, cfg.GetFloat("y", 0.92), 0.35, 255, ready ? 255 : 64, ready ? 255 : 64, 255, _, _, 0.01, 0.1);
+			SetHudTextParams(-1.0, cfg.GetFloat("y", 0.7), 0.35, 255, ready ? 255 : 64, ready ? 255 : 64, 255, _, _, 0.01, 0.1);
 			ShowSyncHudText(client, SyncText, "%s", text);
 		}
 	}
@@ -2093,7 +2093,7 @@ void Fly(int client, int buttons)
 	ReplaceString(text, sizeof(text), "%%", "%");
 	
 	int low = RoundToFloor(Fuel[client] * 255.0);
-	SetHudTextParams(-1.0, cfg.GetFloat("y", 0.92), 0.25, 255, low, low, 255, _, _, 0.01, 0.1);
+	SetHudTextParams(-1.0, cfg.GetFloat("y", 0.7), 0.25, 255, low, low, 255, _, _, 0.01, 0.1);
 	ShowSyncHudText(client, SyncFlight, "%s", text);
 }
 

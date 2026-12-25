@@ -9434,8 +9434,8 @@
 				},
 				{
 					"name": "y",
-					"example": "0.92",
-					"description": "Vertical position of both texts",
+					"example": "0.7",
+					"description": "Vertical position of both texts. The rage text is at 0.78, and button texts at 0.62",
 					"type": "number"
 				}
 			],
@@ -9522,8 +9522,8 @@
 				},
 				{
 					"name": "y",
-					"example": "0.92",
-					"description": "Vertical position of the text. The rage text is at 0.78 and the jump text at 0.88",
+					"example": "0.7",
+					"description": "Vertical position of the text. The rage text is at 0.78, the jump text at 0.88 and button texts at 0.62. Lower than 0.9 is the game's own health, ammo and icons",
 					"type": "number"
 				},
 				{
