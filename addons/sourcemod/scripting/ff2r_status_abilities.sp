@@ -272,7 +272,7 @@ bool ConditionsOn[MAXTF2PLAYERS][MAX_CONDITIONS];
 float ConditionsAt[MAXTF2PLAYERS][MAX_CONDITIONS];	// When they were last checked
 float ConditionsReadyAt[MAXTF2PLAYERS][MAX_CONDITIONS];
 bool ConditionsHeld[MAXTF2PLAYERS][MAX_CONDITIONS];	// If the button was down at the last check
-int ConditionsButtons[MAXPLAYERS+1];
+int ConditionsButtons[MAXTF2PLAYERS];
 
 int ImmuneCount[MAXTF2PLAYERS];
 int ImmuneWhile[MAXTF2PLAYERS];	// Condition the boss needs for it, -1 for always
