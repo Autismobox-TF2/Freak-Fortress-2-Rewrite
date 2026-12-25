@@ -47,7 +47,6 @@ jobs:
           spcomp -E -O2 -v2 -i "include" ff2r_attack_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_building_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_control_abilities.sp
-          spcomp -E -O2 -v2 -i "include" ff2r_basic_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_danmaku_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_effect_abilities.sp
