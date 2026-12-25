@@ -339,6 +339,7 @@ bool MoveThirdPerson[MAXTF2PLAYERS];
 bool HasClimb[MAXTF2PLAYERS];
 bool Climbing[MAXTF2PLAYERS];
 bool ClimbJumpHeld[MAXTF2PLAYERS];
+bool ClimbLeaping[MAXTF2PLAYERS];	// Jump is still held after a leap
 float ClimbYaw[MAXTF2PLAYERS];	// Direction of the wall
 float ClimbReadyAt[MAXTF2PLAYERS];
 
@@ -497,6 +498,7 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	HasWallHit[client] = cfg.GetAbility("special_wall_hit").IsMyPlugin();
 	HasBhop[client] = cfg.GetAbility("special_bhop").IsMyPlugin();
 	ClimbReadyAt[client] = 0.0;
+	ClimbLeaping[client] = false;
 	
 	HasGlide[client] = cfg.GetAbility("special_glide").IsMyPlugin();
 	GlideSince[client] = 0.0;
@@ -1272,6 +1274,15 @@ bool Climb(int client, int &buttons)
 	bool jumped = jump && !ClimbJumpHeld[client];
 	ClimbJumpHeld[client] = jump;
 	
+	if(ClimbLeaping[client])
+	{
+		// The game would take the held key for a new press. For a Scout that is a double jump, which stops the leap
+		ClimbLeaping[client] = jump;
+		if(jump)
+			buttons &= ~IN_JUMP;
+	}
+	
+	bool leaping = ClimbLeaping[client];
 	BossData boss = FF2R_GetBossData(client);
 	AbilityData cfg;
 	if(boss)
@@ -1282,7 +1293,7 @@ bool Climb(int client, int &buttons)
 		|| (GetEntityFlags(client) & (FL_ONGROUND|FL_INWATER)) || !FindWall(client, cfg.GetFloat("distance", 45.0)))
 	{
 		EndClimb(client);
-		return false;
+		return leaping;
 	}
 	
 	if(!Climbing[client])
@@ -1310,6 +1321,7 @@ bool Climb(int client, int &buttons)
 		
 		EndClimb(client);
 		ClimbReadyAt[client] = time + 0.2;
+		ClimbLeaping[client] = true;
 		TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 		
 		buttons &= ~IN_JUMP;
@@ -1368,7 +1380,7 @@ bool Climb(int client, int &buttons)
 		taken |= IN_ATTACK|IN_ATTACK2|IN_ATTACK3;
 	
 	if(!(buttons & taken))
-		return false;
+		return leaping;
 	
 	buttons &= ~taken;
 	return true;
