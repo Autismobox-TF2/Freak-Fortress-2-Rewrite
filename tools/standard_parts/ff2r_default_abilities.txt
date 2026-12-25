@@ -62,7 +62,7 @@
 	"slot"			"0"									// Ability slot
 	"path"			"freak_fortress_2/demopan/trade_"	// Filepath (Numbers are added to the end with the count)
 	"duration"		"6.0"								// Overlay duration
-	"distance"		"0.0"								// How far away it reaches. It reaches nobody when left out
+	"distance"		"9999.0"							// How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody
 	"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
 	"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
 	
@@ -137,7 +137,7 @@
 	"slot"			"0"									// Ability slot
 	"path"			"freak_fortress_2/demopan/trade_12"	// Filepath
 	"duration"		"6.0"								// Overlay duration
-	"distance"		"0.0"								// How far away it reaches. It reaches nobody when left out
+	"distance"		"9999.0"							// How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody
 	"blind"			"false"								// If to blind the player (For full-screen overlays)
 	"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
 	
