@@ -2589,6 +2589,8 @@ int MarkParticle(int client, const char[] effect)
 	AcceptEntityInput(entity, "SetParent", client);
 	ActivateEntity(entity);
 	AcceptEntityInput(entity, "Start");
+	if(IsEndlessEffect(effect))
+		WatchParticle(entity, client, 600.0, 0.0, true);
 	return EntIndexToEntRef(entity);
 }
 
@@ -2598,10 +2600,7 @@ void EndMark(int client)
 	MarkBy[client] = 0;
 	if(MarkEffect[client] != INVALID_ENT_REFERENCE)
 	{
-		int entity = EntRefToEntIndex(MarkEffect[client]);
-		if(entity != -1)
-			RemoveEntity(entity);
-		
+		RemoveParticle(EntRefToEntIndex(MarkEffect[client]));
 		MarkEffect[client] = INVALID_ENT_REFERENCE;
 	}
 }
