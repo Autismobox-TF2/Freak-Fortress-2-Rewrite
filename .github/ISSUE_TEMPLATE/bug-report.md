@@ -17,8 +17,8 @@ Steps to reproduce the behavior:
 3. Scroll down to '....'
 4. See error
 
-## Media
-If applicable, add screenshots, videos, logs, to help explain your problem.
+## Proof
+If players can see the problem, add screenshots or a video of it. Otherwise, add logs if you have them.
 
 ## Environment
  - OS: [e.g. Windows]

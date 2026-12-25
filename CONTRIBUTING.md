@@ -30,6 +30,19 @@ Make pull requests as small as possible, and make them often.
 - **Split a big feature into steps.** Each step gets its own issue and pull request, and `main` must work after each one.
 - **Start from `main`.** If a change needs another open pull request or touches the same lines, start from that branch instead. Say so in the text, with the order to merge them in.
 
+### Proof
+
+When a change is about something players can see, such as text on the screen, a menu, a model, a color or an effect, the issue and the pull request both have a `## Proof` section.
+
+- **In the issue**, show the problem.
+- **In the pull request**, show the same moment without and with the change, and say which is which.
+- **Pick what fits.** Use a screenshot when one moment shows it, and a short video when it is about movement or timing.
+- **Record it in the game**, on a server that runs the code of that pull request. Do not use mock-ups or edited pictures. Cropping is fine.
+- **Keep private things out of view.** Everyone can see these files, so check for player names, Steam IDs, chat and server addresses first.
+- **Upload the files to GitHub.** Do not commit them. Drag them into the text on the website, or let the GitHub CLI do it: `gh pr edit 12 --body-file text.md --attach before.png --attach after.png`. Where the text says `![Without the change](before.png)`, the picture appears in that place. A video needs a line of its own.
+
+If you can't record it yet, keep the section and say what is still missing. If nothing can be seen, leave the section out and describe the test as usual.
+
 ## Titles
 
 Start every issue and pull request title with one tag in brackets, for example `[Porting] Rewrite Demopan`:
