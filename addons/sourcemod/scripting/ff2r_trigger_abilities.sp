@@ -725,8 +725,6 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	}
 	delete snap;
 
-	AbilityData ability;
-
 	HasWater[client] = cfg.GetAbility("special_water").IsMyPlugin();
 	WaterAt[client] = 0.0;
 	HasSense[client] = cfg.GetAbility("special_sense").IsMyPlugin();
