@@ -2426,14 +2426,10 @@ void Rage_NewWeapon(int client, ConfigData cfg, const char[] ability)
 			}
 		}
 
+		// Switch normally first, so the old weapon is put away and the new one is drawn
+		TF2U_SetPlayerActiveWeapon(client, entity);
 		if(cfg.GetBool("force switch"))
-		{
 			SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", entity);
-		}
-		else
-		{
-			TF2U_SetPlayerActiveWeapon(client, entity);
-		}
 	}
 
 	if(lifetime > 0.0)
