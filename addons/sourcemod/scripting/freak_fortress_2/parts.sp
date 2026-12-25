@@ -217,7 +217,7 @@ stock int AttachParticle(int client, const char[] effect, float duration, float 
 	{
 		ActivateEntity(entity);
 		AcceptEntityInput(entity, "Start");
-		MoveParticleAlong(entity, client, duration, height);
+		WatchParticle(entity, client, duration, height, false);
 		return entity;
 	}
 	
@@ -235,7 +235,7 @@ stock int AttachParticle(int client, const char[] effect, float duration, float 
 	
 	if(IsEndlessEffect(effect))
 	{
-		EndParticle(entity, duration);
+		WatchParticle(entity, client, duration, height, true);
 	}
 	else
 	{
@@ -254,42 +254,112 @@ stock bool IsEndlessEffect(const char[] effect)
 	return !StrContains(effect, "utaunt_") || !StrContains(effect, "unusual_") || !StrContains(effect, "superrare_") || !StrContains(effect, "community_sparkle");
 }
 
-// Keeps an effect at an entity without attaching it, and ends it when that entity is gone
-stock void MoveParticleAlong(int entity, int parent, float duration, float height)
+enum struct EndlessEffect
 {
-	DataPack pack = new DataPack();
-	pack.WriteCell(EntIndexToEntRef(entity));
-	pack.WriteCell(EntIndexToEntRef(parent));
-	pack.WriteFloat(GetGameTime() + duration);
-	pack.WriteFloat(height);
-	RequestFrame(Frame_MoveParticle, pack);
+	int Entity;		// Reference
+	int Parent;		// Reference
+	float Until;
+	float Height;
+	bool Attached;		// Otherwise it is moved along
+	RoundState State;	// When it began
 }
 
-stock void Frame_MoveParticle(DataPack pack)
+stock ArrayList EndlessEffects;
+stock bool EndlessRunning;
+
+// Ends an endless effect in time: before its player or entity is gone, when the player dies and when the round ends
+stock void WatchParticle(int entity, int parent, float duration, float height, bool attached)
 {
-	pack.Reset();
-	int entity = EntRefToEntIndex(pack.ReadCell());
-	int parent = EntRefToEntIndex(pack.ReadCell());
-	float until = pack.ReadFloat();
-	float height = pack.ReadFloat();
-	if(entity == INVALID_ENT_REFERENCE)
+	if(!EndlessEffects)
 	{
-		delete pack;
-		return;
+		EndlessEffects = new ArrayList(sizeof(EndlessEffect));
+		HookEvent("player_disconnect", OnEndlessDisconnect, EventHookMode_Pre);
 	}
 	
-	if(parent == INVALID_ENT_REFERENCE || GetGameTime() > until)
+	// A new round removes particle entities at once, but leaves this class alone
+	DispatchKeyValue(entity, "classname", "info_target");
+	
+	EndlessEffect effect;
+	effect.Entity = EntIndexToEntRef(entity);
+	effect.Parent = EntIndexToEntRef(parent);
+	effect.Until = GetGameTime() + duration;
+	effect.Height = height;
+	effect.Attached = attached;
+	effect.State = GameRules_GetRoundState();
+	EndlessEffects.PushArray(effect);
+	
+	if(!EndlessRunning)
 	{
+		EndlessRunning = true;
+		RequestFrame(Frame_EndlessEffects);
+	}
+}
+
+stock void Frame_EndlessEffects()
+{
+	RoundState state = GameRules_GetRoundState();
+	for(int i = EndlessEffects.Length - 1; i >= 0; i--)
+	{
+		EndlessEffect effect;
+		EndlessEffects.GetArray(i, effect);
+		
+		int entity = EntRefToEntIndex(effect.Entity);
+		if(entity == INVALID_ENT_REFERENCE)
+		{
+			EndlessEffects.Erase(i);
+			continue;
+		}
+		
+		int parent = EntRefToEntIndex(effect.Parent);
+		if(parent == INVALID_ENT_REFERENCE || (parent <= MaxClients && !IsPlayerAlive(parent)) || GetGameTime() > effect.Until || IsRoundOver(effect.State, state))
+		{
+			EndParticle(entity);
+			continue;
+		}
+		
+		if(!effect.Attached)
+		{
+			float pos[3];
+			GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
+			pos[2] += effect.Height;
+			TeleportEntity(entity, pos);
+		}
+	}
+	
+	EndlessRunning = EndlessEffects.Length > 0;
+	if(EndlessRunning)
+		RequestFrame(Frame_EndlessEffects);
+}
+
+// If the round in which something began at one state is over at the other
+stock bool IsRoundOver(RoundState before, RoundState now)
+{
+	if(now == RoundState_TeamWin)
+		return before != RoundState_TeamWin;
+	
+	bool starting = now == RoundState_StartGame || now == RoundState_Preround;
+	return starting && before != RoundState_StartGame && before != RoundState_Preround;
+}
+
+stock void OnEndlessDisconnect(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if(!client)
+		return;
+	
+	int parent = EntIndexToEntRef(client);
+	for(int i = EndlessEffects.Length - 1; i >= 0; i--)
+	{
+		if(EndlessEffects.Get(i, EndlessEffect::Parent) != parent)
+			continue;
+		
+		int entity = EntRefToEntIndex(EndlessEffects.Get(i, EndlessEffect::Entity));
+		if(entity == INVALID_ENT_REFERENCE)
+			continue;
+		
+		AcceptEntityInput(entity, "ClearParent");
 		EndParticle(entity);
-		delete pack;
-		return;
 	}
-	
-	float pos[3];
-	GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
-	pos[2] += height;
-	TeleportEntity(entity, pos);
-	RequestFrame(Frame_MoveParticle, pack);
 }
 
 // Removes a particle entity, also when its effect is endless
@@ -312,19 +382,47 @@ stock void RemoveParticle(int entity)
 
 // Ends an effect that would stay on the players' screens. A game client only forgets such an effect when its entity is
 // removed after it was out of sight for about 8 seconds, so it goes far below the map first
-stock void EndParticle(int entity, float delay = 0.0)
+stock void EndParticle(int entity)
 {
+	int ref = EntIndexToEntRef(entity);
+	int at = EndlessEffects ? EndlessEffects.FindValue(ref, EndlessEffect::Entity) : -1;
+	if(at != -1)
+		EndlessEffects.Erase(at);
+	
+	// Outputs still work after this plugin is gone, but a new round forgets them. The timers are for that
 	static const char steps[][] = { "Stop:", "ClearParent:", "AddOutput:origin 0 0 -15000", "Kill:" };
 	static const float times[] = { 0.0, 1.0, 1.1, 14.0 };
 	
 	char buffer[96];
 	for(int i; i < sizeof(steps); i++)
 	{
-		FormatEx(buffer, sizeof(buffer), "OnUser2 !self:%s:%.1f:1", steps[i], delay + times[i]);
+		FormatEx(buffer, sizeof(buffer), "OnUser2 !self:%s:%.1f:1", steps[i], times[i]);
 		SetVariantString(buffer);
 		AcceptEntityInput(entity, "AddOutput");
 	}
 	AcceptEntityInput(entity, "FireUser2");
+	
+	CreateTimer(1.2, Timer_HideParticle, ref, TIMER_FLAG_NO_MAPCHANGE);
+	CreateTimer(14.5, Timer_KillParticle, ref, TIMER_FLAG_NO_MAPCHANGE);
+}
+
+stock Action Timer_HideParticle(Handle timer, int ref)
+{
+	int entity = EntRefToEntIndex(ref);
+	if(entity != INVALID_ENT_REFERENCE)
+	{
+		AcceptEntityInput(entity, "ClearParent");
+		TeleportEntity(entity, {0.0, 0.0, -15000.0});
+	}
+	return Plugin_Continue;
+}
+
+stock Action Timer_KillParticle(Handle timer, int ref)
+{
+	int entity = EntRefToEntIndex(ref);
+	if(entity != INVALID_ENT_REFERENCE)
+		RemoveEntity(entity);
+	return Plugin_Continue;
 }
 
 // Reads "red ; green ; blue ; alpha"
@@ -360,7 +458,7 @@ stock void FollowParticle(int parent, const char[] effect)
 	{
 		ActivateEntity(entity);
 		AcceptEntityInput(entity, "Start");
-		MoveParticleAlong(entity, parent, 600.0, 0.0);
+		WatchParticle(entity, parent, 600.0, 0.0, false);
 		return;
 	}
 	
