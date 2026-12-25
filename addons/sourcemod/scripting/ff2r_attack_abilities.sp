@@ -1129,21 +1129,10 @@ public void OnLibraryRemoved(const char[] name)
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
 {
-	bool changed = AttackUntil[client] && AttackAlone(client, buttons);
-
-	return changed ? Plugin_Changed : Plugin_Continue;
-
-	if(!DebrisUntil[client])
-		return Plugin_Continue;
+	if(DebrisUntil[client] && HoldForDebris(client, buttons, vel))
+		return Plugin_Changed;
 	
-	AbilityData cfg = GetSettings(client, DebrisAbility[client]);
-	if(!cfg || !cfg.GetBool("hold", false))
-		return Plugin_Continue;
-	
-	buttons &= ~IN_JUMP;
-	vel[0] = 0.0;
-	vel[1] = 0.0;
-	return Plugin_Changed;
+	return (AttackUntil[client] && AttackAlone(client, buttons)) ? Plugin_Changed : Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)
@@ -4706,6 +4695,21 @@ void ForgetClient(int client)
 	HasDamageByClass[client] = false;
 	DebrisUntil[client] = 0.0;
 	RemoveBall(client);
+}
+
+bool HoldForDebris(int client, int &buttons, float vel[3])
+{
+	if(!DebrisUntil[client])
+		return false;
+	
+	AbilityData cfg = GetSettings(client, DebrisAbility[client]);
+	if(!cfg || !cfg.GetBool("hold", false))
+		return false;
+	
+	buttons &= ~IN_JUMP;
+	vel[0] = 0.0;
+	vel[1] = 0.0;
+	return true;
 }
 
 // The settings of an ability that goes on, or null when it is not there anymore
