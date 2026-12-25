@@ -1672,7 +1672,9 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 					if(i == victim || i == attacker || IsClientInGame(i))
 					{
 						AddManaEvent(i, "ondeath");
-						AddManaEvent(i, "onbossdeath");
+						
+						if(FF2R_GetBossData(victim) && !FF2R_GetClientMinion(victim))
+							AddManaEvent(i, "onbossdeath");
 						
 						if(i != victim && IsClientInGame(i) && IsClientInGame(victim) && GetClientTeam(i) == GetClientTeam(victim))
 							AddManaEvent(i, "onallydeath");
