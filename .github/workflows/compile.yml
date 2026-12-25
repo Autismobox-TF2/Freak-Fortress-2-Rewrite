@@ -35,7 +35,7 @@ jobs:
           spcomp -E -O2 -v2 -i "include" freak_fortress_2.sp
           spcomp -E -O2 -v2 -i "include" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_menu_abilities.sp
-          spcomp -E -O2 -v2 -i "include" ff2r_spell_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_spellmenu_abilities.sp
         working-directory: ${{ env.SCRIPTS_PATH }}
       
       - name: Install Optional Includes
@@ -45,13 +45,19 @@ jobs:
       - name: Full Compile ${{ matrix.sm-version }}
         run: |
           spcomp -E -O2 -v2 -i "include" freak_fortress_2.sp
-          spcomp -E -O2 -v2 -i "include" ff2r_basic_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_attack_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_building_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_control_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_danmaku_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_default_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_effect_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_epic_abilities.sp
-          spcomp -E -O2 -v2 -i "include" ff2r_extra_abilities.sp
-          spcomp -E -O2 -v2 -i "include" ff2r_special_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_gray_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_menu_abilities.sp
-          spcomp -E -O2 -v2 -i "include" ff2r_spell_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_minion_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_movement_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_spellmenu_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_status_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_trigger_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_weapon_abilities.sp
         working-directory: ${{ env.SCRIPTS_PATH }}

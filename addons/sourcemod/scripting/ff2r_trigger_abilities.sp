@@ -390,6 +390,16 @@
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
+	"special_timer"	// Activates slots again and again during the round. Use up to four with other names, such as "special_timer_slow"
+	{
+		"interval"		"10.0"		// Time between them
+		"max interval"	""			// If filled, every time is random between "interval" and this
+		"low"			"10"		// Lowest slot to activate. If left blank, "high" is used
+		"high"			"10"		// Highest slot to activate. If left blank, "low" is used
+		
+		"plugin_name"	"ff2r_trigger_abilities"
+	}
+	
 	"special_water"	// Activates slots again and again while the boss is in water
 	{
 		"interval"		"1.0"		// Time between them
@@ -540,6 +550,11 @@ int PowerLevel[MAXTF2PLAYERS];
 float PowerAt[MAXTF2PLAYERS];
 Handle SyncPower;
 
+#define MAX_TIMERS	4
+int TimerCount[MAXTF2PLAYERS];
+char TimerAbility[MAXTF2PLAYERS][MAX_TIMERS][64];
+float TimerAt[MAXTF2PLAYERS][MAX_TIMERS];
+
 bool HasWater[MAXTF2PLAYERS];
 float WaterAt[MAXTF2PLAYERS];
 
@@ -676,6 +691,10 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 		StartSlots(client, cfg);
 
 	FindButtons(client, cfg);
+	
+	TimerCount[client] = 0;
+	if(!setup)
+		FindTimers(client, cfg);
 
 	HasHazard[client] = cfg.GetAbility("special_hazard").IsMyPlugin();
 	HazardReadyAt[client] = 0.0;
@@ -743,6 +762,7 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 public void FF2R_OnBossRemoved(int client)
 {
 	ButtonCount[client] = 0;
+	TimerCount[client] = 0;
 	
 	BossLife[client]++;
 	HasSwing[client] = false;
@@ -911,6 +931,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	
 	if(HasPower[client])
 		RunPower(client);
+
+	if(TimerCount[client])
+		RunTimers(client);
 
 	if(HasWater[client])
 		CheckWater(client);
@@ -2720,6 +2743,58 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 		GainRerolls(attacker, damage);
 
 	return changed ? Plugin_Changed : Plugin_Continue;
+}
+
+void FindTimers(int client, BossData cfg)
+{
+	StringMapSnapshot snap = cfg.Snapshot();
+	int length = snap.Length;
+	for(int i; i < length && TimerCount[client] < MAX_TIMERS; i++)
+	{
+		char key[64];
+		snap.GetKey(i, key, sizeof(key));
+		if(StrContains(key, "special_timer", false))
+			continue;
+		
+		AbilityData ability = cfg.GetAbility(key);
+		if(!ability.IsMyPlugin())
+			continue;
+		
+		TimerAt[client][TimerCount[client]] = GetGameTime() + TimerInterval(ability);
+		strcopy(TimerAbility[client][TimerCount[client]++], sizeof(TimerAbility[][]), key);
+	}
+	delete snap;
+}
+
+float TimerInterval(AbilityData cfg)
+{
+	float least = cfg.GetFloat("interval", 10.0);
+	float most = cfg.GetFloat("max interval", least);
+	return most > least ? GetRandomFloat(least, most) : least;
+}
+
+void RunTimers(int client)
+{
+	if(!IsPlayerAlive(client))
+		return;
+	
+	float time = GetGameTime();
+	for(int i; i < TimerCount[client]; i++)
+	{
+		if(time < TimerAt[client][i])
+			continue;
+		
+		BossData boss = FF2R_GetBossData(client);
+		AbilityData cfg;
+		if(boss)
+			cfg = boss.GetAbility(TimerAbility[client][i]);
+		
+		if(!cfg)
+			return;
+		
+		TimerAt[client][i] = time + TimerInterval(cfg);
+		DoSlots(client, cfg, "low", "high");
+	}
 }
 
 void CheckWater(int client)

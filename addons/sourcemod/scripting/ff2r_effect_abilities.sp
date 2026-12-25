@@ -318,6 +318,8 @@ Handle SlowTimer;
 Handle SyncHud;
 Handle SyncText;
 
+ArrayList ParticleList;	// Reference, boss, player
+
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 bool HasHudText[MAXTF2PLAYERS];
 float HudTextAt[MAXTF2PLAYERS];
@@ -372,8 +374,10 @@ public void OnPluginStart()
 	
 	SyncHud = CreateHudSynchronizer();
 	SyncText = CreateHudSynchronizer();
+	ParticleList = new ArrayList(3);
 
 	HookEvent("player_death", OnPlayerDeath);
+	HookEvent("player_death", OnParticlePlayerDeath);
 	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
 	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	AddNormalSoundHook(OnFootstep);
@@ -415,6 +419,7 @@ public void OnPluginEnd()
 	
 	for(int client = 1; client <= MaxClients; client++)
 	{
+		EndParticles(client);
 		if(IsClientInGame(client))
 		{
 			UndoChanges(client);
@@ -440,6 +445,7 @@ public void OnMapEnd()
 	if(SlowTimer)
 		TriggerTimer(SlowTimer);
 	
+	ParticleList.Clear();
 	MusicBy = 0;
 	delete MusicTimer;
 	delete FogTimer;
@@ -502,6 +508,7 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	EndParticles(client);
 	EndMusic(client);
 	
 	if(HasSpecialColor(client))
@@ -974,8 +981,60 @@ void Rage_Particle(int client, ConfigData cfg)
 		int count = GetGroup(client, group, cfg, players);
 		for(int i; i < count; i++)
 		{
-			AttachParticle(players[i], effect, duration, height, attachment);
+			int entity = AttachParticle(players[i], effect, duration, height, attachment);
+			if(entity != -1)
+				AddParticle(client, players[i], entity);
 		}
+	}
+}
+
+// Particles can be meant to last all round, but never longer than the boss or the player who has them
+void AddParticle(int client, int target, int entity)
+{
+	for(int i = ParticleList.Length - 1; i >= 0; i--)
+	{
+		if(EntRefToEntIndex(ParticleList.Get(i)) == INVALID_ENT_REFERENCE)
+			ParticleList.Erase(i);
+	}
+	
+	int at = ParticleList.Push(EntIndexToEntRef(entity));
+	ParticleList.Set(at, client, 1);
+	ParticleList.Set(at, target, 2);
+}
+
+// Of this boss, or on this player
+void EndParticles(int client)
+{
+	for(int i = ParticleList.Length - 1; i >= 0; i--)
+	{
+		if(ParticleList.Get(i, 1) != client && ParticleList.Get(i, 2) != client)
+			continue;
+		
+		int entity = EntRefToEntIndex(ParticleList.Get(i));
+		if(entity != INVALID_ENT_REFERENCE)
+			RemoveEntity(entity);
+		
+		ParticleList.Erase(i);
+	}
+}
+
+void OnParticlePlayerDeath(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if(!client || (event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+		return;
+	
+	// Only what is on them, their own particles can be on others
+	for(int i = ParticleList.Length - 1; i >= 0; i--)
+	{
+		if(ParticleList.Get(i, 2) != client)
+			continue;
+		
+		int entity = EntRefToEntIndex(ParticleList.Get(i));
+		if(entity != INVALID_ENT_REFERENCE)
+			RemoveEntity(entity);
+		
+		ParticleList.Erase(i);
 	}
 }
 

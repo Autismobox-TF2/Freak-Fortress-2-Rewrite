@@ -24,7 +24,7 @@
 		"plugin_name"	"ff2r_status_abilities"
 	}
 	
-	"special_condition"	// Conditions the boss has all the time, or while a button keeps them on and uses up rage
+	"special_condition"	// Conditions the boss has all the time, or while a button keeps them on and uses up rage. Use up to four with other names, such as "special_condition_fast"
 	{
 		"start"			"5 ; 3.0"	// Conditions and durations for when the boss spawns
 		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is on
@@ -265,11 +265,13 @@ StringMap AttributeBefore;
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
-bool HasConditions[MAXTF2PLAYERS];
-bool ConditionsOn[MAXTF2PLAYERS];
-float ConditionsAt[MAXTF2PLAYERS];	// When they were last checked
-float ConditionsReadyAt[MAXTF2PLAYERS];
-bool ConditionsHeld[MAXTF2PLAYERS];	// If the button was down at the last check
+#define MAX_CONDITIONS	4
+int ConditionsCount[MAXTF2PLAYERS];
+char ConditionsAbility[MAXTF2PLAYERS][MAX_CONDITIONS][64];
+bool ConditionsOn[MAXTF2PLAYERS][MAX_CONDITIONS];
+float ConditionsAt[MAXTF2PLAYERS][MAX_CONDITIONS];	// When they were last checked
+float ConditionsReadyAt[MAXTF2PLAYERS][MAX_CONDITIONS];
+bool ConditionsHeld[MAXTF2PLAYERS][MAX_CONDITIONS];	// If the button was down at the last check
 
 int ImmuneCount[MAXTF2PLAYERS];
 int ImmuneWhile[MAXTF2PLAYERS];	// Condition the boss needs for it, -1 for always
@@ -366,7 +368,7 @@ public void OnMapEnd()
 {
 	for(int client = 1; client <= MaxClients; client++)
 	{
-		ConditionsOn[client] = false;
+		ForgetConditions(client);
 		ShieldUntil[client] = 0.0;
 	}
 }
@@ -380,15 +382,14 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
-	ConditionsOn[client] = false;
+	ForgetConditions(client);
 	ShieldUntil[client] = 0.0;
 }
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
 	StopConditions(client);
-	HasConditions[client] = cfg.GetAbility("special_condition").IsMyPlugin();
-	ConditionsReadyAt[client] = 0.0;
+	FindConditions(client, cfg);
 	
 	if(setup)
 		LivesDelays[client] = 0;
@@ -411,10 +412,14 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 
 public void FF2R_OnBossEquipped(int client, bool weapons)
 {
-	if(weapons && HasConditions[client])
+	if(!weapons || !ConditionsCount[client])
+		return;
+	
+	char buffer[256];
+	BossData boss = FF2R_GetBossData(client);
+	for(int i; i < ConditionsCount[client]; i++)
 	{
-		char buffer[256];
-		if(FF2R_GetBossData(client).GetAbility("special_condition").GetString("start", buffer, sizeof(buffer)))
+		if(boss.GetAbility(ConditionsAbility[client][i]).GetString("start", buffer, sizeof(buffer)))
 			AddConditions(client, buffer, client);
 	}
 }
@@ -423,7 +428,7 @@ public void FF2R_OnBossRemoved(int client)
 {
 	StopConditions(client);
 	EndShield(client);
-	HasConditions[client] = false;
+	ConditionsCount[client] = 0;
 	
 	BossLife[client]++;
 	HasRageRegen[client] = false;
@@ -505,8 +510,10 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
-	if(HasConditions[client])
-		HoldConditions(client, buttons);
+	for(int i; i < ConditionsCount[client]; i++)
+	{
+		HoldConditions(client, i, buttons);
+	}
 	
 	for(int i; i < ImmuneCount[client]; i++)
 	{
@@ -698,34 +705,34 @@ void AddConditions(int client, const char[] list, int inflictor, float chance = 
 }
 
 // Keeps the conditions of special_condition on the boss, and takes the rage they cost
-void HoldConditions(int client, int buttons)
+void HoldConditions(int client, int index, int buttons)
 {
 	BossData boss = FF2R_GetBossData(client);
 	AbilityData cfg;
 	if(boss)
-		cfg = boss.GetAbility("special_condition");
+		cfg = boss.GetAbility(ConditionsAbility[client][index]);
 	
 	if(!cfg || !IsPlayerAlive(client))
 	{
-		StopConditions(client);
+		StopCondition(client, index);
 		return;
 	}
 	
 	int button = cfg.GetInt("button");
 	bool down = button > 0 && (buttons & (1 << button));
-	bool pressed = down && !ConditionsHeld[client];
-	ConditionsHeld[client] = down;
+	bool pressed = down && !ConditionsHeld[client][index];
+	ConditionsHeld[client][index] = down;
 	
 	float time = GetGameTime();
-	bool on = ConditionsOn[client];
+	bool on = ConditionsOn[client][index];
 	bool wanted = button <= 0 || (cfg.GetBool("hold", true) ? down : on != pressed);
 	
 	// Only the button is checked every frame
-	float passed = time - ConditionsAt[client];
+	float passed = time - ConditionsAt[client][index];
 	if(on == wanted && passed >= 0.0 && passed < 0.1)
 		return;
 	
-	ConditionsAt[client] = time;
+	ConditionsAt[client][index] = time;
 	
 	if(button > 0)
 	{
@@ -740,14 +747,14 @@ void HoldConditions(int client, int buttons)
 		{
 			float rage = boss.GetFloat("charge0");
 			float cost = cfg.GetFloat("cost");
-			wanted = rage >= cfg.GetFloat("minimum") && rage >= cost && time >= ConditionsReadyAt[client];
+			wanted = rage >= cfg.GetFloat("minimum") && rage >= cost && time >= ConditionsReadyAt[client][index];
 			if(wanted)
 				boss.SetFloat("charge0", rage - cost);
 		}
 		
 		if(!wanted)
 		{
-			StopConditions(client);
+			StopCondition(client, index);
 			return;
 		}
 	}
@@ -755,23 +762,31 @@ void HoldConditions(int client, int buttons)
 	SetConditions(client, cfg, true);
 	if(!on)
 	{
-		ConditionsOn[client] = true;
-		ConditionsReadyAt[client] = time + cfg.GetFloat("cooldown");
+		ConditionsOn[client][index] = true;
+		ConditionsReadyAt[client][index] = time + cfg.GetFloat("cooldown");
 		DoSlots(client, cfg, "low", "high");
 	}
 }
 
 void StopConditions(int client)
 {
-	if(!ConditionsOn[client])
+	for(int i; i < ConditionsCount[client]; i++)
+	{
+		StopCondition(client, i);
+	}
+}
+
+void StopCondition(int client, int index)
+{
+	if(!ConditionsOn[client][index])
 		return;
 	
-	ConditionsOn[client] = false;
+	ConditionsOn[client][index] = false;
 	
 	BossData boss = FF2R_GetBossData(client);
 	if(boss)
 	{
-		AbilityData cfg = boss.GetAbility("special_condition");
+		AbilityData cfg = boss.GetAbility(ConditionsAbility[client][index]);
 		if(cfg)
 		{
 			SetConditions(client, cfg, false);
@@ -779,6 +794,34 @@ void StopConditions(int client)
 				DoSlots(client, cfg, "end_low", "end_high");
 		}
 	}
+}
+
+void ForgetConditions(int client)
+{
+	for(int i; i < MAX_CONDITIONS; i++)
+	{
+		ConditionsOn[client][i] = false;
+	}
+}
+
+void FindConditions(int client, BossData cfg)
+{
+	ConditionsCount[client] = 0;
+	ForgetConditions(client);
+	
+	StringMapSnapshot snap = cfg.Snapshot();
+	int length = snap.Length;
+	for(int i; i < length && ConditionsCount[client] < MAX_CONDITIONS; i++)
+	{
+		char key[64];
+		snap.GetKey(i, key, sizeof(key));
+		if(!StrContains(key, "special_condition", false) && cfg.GetAbility(key).IsMyPlugin())
+		{
+			ConditionsReadyAt[client][ConditionsCount[client]] = 0.0;
+			strcopy(ConditionsAbility[client][ConditionsCount[client]++], sizeof(ConditionsAbility[][]), key);
+		}
+	}
+	delete snap;
 }
 
 void SetConditions(int client, ConfigData cfg, bool on, const char[] key = "always")

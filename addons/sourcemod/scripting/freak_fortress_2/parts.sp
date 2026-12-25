@@ -198,11 +198,11 @@ stock void KillLater(int entity)
 	AcceptEntityInput(entity, "FireUser1");
 }
 
-stock void AttachParticle(int client, const char[] effect, float duration, float height, const char[] attachment = "")
+stock int AttachParticle(int client, const char[] effect, float duration, float height, const char[] attachment = "")
 {
 	int entity = CreateEntityByName("info_particle_system");
 	if(entity == -1)
-		return;
+		return -1;
 	
 	float pos[3];
 	GetEntPropVector(client, Prop_Data, "m_vecAbsOrigin", pos);
@@ -229,6 +229,7 @@ stock void AttachParticle(int client, const char[] effect, float duration, float
 	SetVariantString(buffer);
 	AcceptEntityInput(entity, "AddOutput");
 	AcceptEntityInput(entity, "FireUser1");
+	return entity;
 }
 
 // Reads "red ; green ; blue ; alpha"
