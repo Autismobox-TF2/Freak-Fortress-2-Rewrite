@@ -124,20 +124,6 @@ native int FF2R_GetGamemodeType();
 native void FF2R_UpdateBossAttributes(int boss);
 
 /**
- * Gives a boss the class, model and weapons from its config again
- * 
- * @note		Calls FF2R_OnBossEquipped
- * 
- * @param boss			Boss's client index
- * @param keepHealth	If to keep current health and lives, otherwise the boss is fully healed
- * 
- * @error		Invalid client index or client is not a boss
- * 
- * @noreturn
- */
-native void FF2R_EquipBoss(int boss, bool keepHealth = true);
-
-/**
  * Gets if client has HUDs enabled
  * 
  * @param client	Client index
