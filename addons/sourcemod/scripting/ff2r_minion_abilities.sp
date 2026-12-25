@@ -142,6 +142,33 @@ float RollYaw[MAXTF2PLAYERS];
 float RollLook[MAXTF2PLAYERS];
 float RollHitAt[MAXTF2PLAYERS][MAXTF2PLAYERS];
 
+public Plugin myinfo =
+{
+	name		=	"Freak Fortress 2: Rewrite - Minion Abilities",
+	author		=	"Autismobox",
+	description	=	"Parts for minions, and for bringing players back",
+	version		=	PLUGIN_VERSION,
+	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
+};
+
+public void OnPluginStart()
+{
+	HookEvent("player_death", OnPlayerDeath);
+	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
+	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
+	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
+
+	TF2Tools_PluginStart();
+
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+			OnClientPutInServer(client);
+	}
+
+	Subplugin_PluginStart();
+}
+
 void FF2R_PluginLoaded()
 {
 	for(int client = 1; client <= MaxClients; client++)
@@ -173,6 +200,11 @@ public void OnMapEnd()
 	}
 }
 
+public void OnClientPutInServer(int client)
+{
+	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
+}
+
 public void OnClientDisconnect(int client)
 {
 	LivesUsed[client] = 0;
@@ -192,7 +224,9 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
-	AbilityData ability = cfg.GetAbility("special_rolling");
+	AbilityData ability;
+
+	ability = cfg.GetAbility("special_rolling");
 	Rolls[client] = false;
 	if(ability.IsMyPlugin())
 		StartRolling(client, ability);
@@ -212,6 +246,18 @@ public void FF2R_OnBossRemoved(int client)
 	}
 
 	Rolls[client] = false;
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -371,6 +417,16 @@ Action Timer_Respawn(Handle timer, DataPack pack)
 		TF2_AddCondition(client, TFCond_UberchargedCanteen, uber);
 	
 	FF2R_EmitBossSoundToAll("sound_respawn", by, _, client, _, SNDLEVEL_TRAFFIC);
+	return Plugin_Continue;
+}
+
+Action OnKillIcon(Event event, const char[] name, bool dontBroadcast)
+{
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	BossData boss;
+	if(attacker)
+		boss = FF2R_GetBossData(attacker);
+
 	return Plugin_Continue;
 }
 

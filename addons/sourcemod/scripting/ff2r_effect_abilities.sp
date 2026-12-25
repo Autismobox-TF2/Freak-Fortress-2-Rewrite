@@ -461,6 +461,18 @@ public void FF2R_OnBossRemoved(int client)
 	ActionSoundsUntil[client] = 0.0;
 }
 
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
+}
+
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	if(HasHudText[client] && !(buttons & IN_SCORE) && IsPlayerAlive(client))

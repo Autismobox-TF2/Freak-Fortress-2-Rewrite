@@ -369,7 +369,9 @@ public void OnMapEnd()
 
 public void OnClientPutInServer(int client)
 {
+	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
 
+	SDKHook(client, SDKHook_OnTakeDamageAlive, FeignTakeDamage);
 }
 
 public void OnClientDisconnect(int client)
@@ -438,6 +440,18 @@ public void FF2R_OnBossRemoved(int client)
 		EndFeign(client);
 
 	ForgetBoss(client);
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)

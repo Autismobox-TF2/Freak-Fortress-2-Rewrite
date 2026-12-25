@@ -157,7 +157,15 @@ public void OnPluginStart()
 
 void FF2R_PluginLoaded()
 {
-
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+		{
+			BossData cfg = FF2R_GetBossData(client);
+			if(cfg)
+				FF2R_OnBossCreated(client, cfg, false);
+		}
+	}
 }
 
 public void OnMapEnd()
@@ -173,12 +181,19 @@ public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_WeaponCanSwitchTo, PlayerSwitchWeapon);
 	BlockedUntil[client] = 0.0;
+
+	SDKHook(client, SDKHook_WeaponEquip, PlayerEquipWeapon);
 }
 
 public void OnClientDisconnect(int client)
 {
 	ForgetChanges(client);
 	delete DisarmTimer[client];
+}
+
+public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
+{
+
 }
 
 public void FF2R_OnBossRemoved(int client)
@@ -228,6 +243,18 @@ Handle PrepSetSpeed()
 	
 	delete gamedata;
 	return call;
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)

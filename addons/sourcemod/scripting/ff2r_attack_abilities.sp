@@ -854,6 +854,9 @@ public void OnPluginStart()
 	
 	DebrisList = new ArrayList(sizeof(Debris));
 
+	HookEvent("player_death", OnPlayerDeath);
+	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
+	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 
 	TF2Tools_PluginStart();
@@ -935,6 +938,9 @@ public void OnMapEnd()
 
 public void OnClientPutInServer(int client)
 {
+	SDKHook(client, SDKHook_OnTakeDamage, LimitTakeDamage);
+	SDKHook(client, SDKHook_OnTakeDamageAlivePost, PlayerTookDamage);
+
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamagePost, PlayerTakeDamagePost);
 
@@ -1036,6 +1042,18 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		Rage_Spell(client, ability, cfg);
 }
 
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
+}
+
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
 	if(BeamAt[client] && GetGameTime() >= BeamAt[client])
@@ -1085,6 +1103,42 @@ void EndHold(int client)
 		if(IsPlayerAlive(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
 			SetEntityMoveType(client, MOVETYPE_WALK);
 	}
+}
+
+Action LimitTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	bool player = attacker > 0 && attacker <= MaxClients;
+	return PlayerTakeDamageRest(victim, attacker, player, damage, damagetype, weapon);
+}
+
+Action PlayerTakeDamageRest(int victim, int attacker, bool player, float &damage, int damagetype, int weapon)
+{
+	if(player && attacker != victim && HasDamageLimit[attacker])
+	{
+		BossData boss = FF2R_GetBossData(attacker);
+		AbilityData cfg;
+		if(boss)
+			cfg = boss.GetAbility("special_damage_limit");
+		
+		if(!cfg)
+			return Plugin_Continue;
+		
+		float most = cfg.GetFloat("damage", 65.0);
+		if(damage <= most)
+			return Plugin_Continue;
+		
+		char wanted[36], classname[36];
+		if(cfg.GetString("classname", wanted, sizeof(wanted)))
+		{
+			if(weapon == -1 || !GetEntityClassname(weapon, classname, sizeof(classname)) || !StrEqual(wanted, classname))
+				return Plugin_Continue;
+		}
+		
+		damage = most;
+		return Plugin_Changed;
+	}
+	
+	return Plugin_Continue;
 }
 
 void EndTouch(int client)
@@ -1234,6 +1288,16 @@ void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int
 		TF2Tools_StunPlayer(victim, ShotStun[inflictor], 0.0, TF_STUNFLAGS_NORMALBONK, attacker);
 }
 
+Action OnKillIcon(Event event, const char[] name, bool dontBroadcast)
+{
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	BossData boss;
+	if(attacker)
+		boss = FF2R_GetBossData(attacker);
+
+	return Plugin_Continue;
+}
+
 // For players who are leaving
 void ForgetChanges(int client)
 {
@@ -1249,6 +1313,15 @@ void KillAfter(int entity, float time)
 	SetVariantString(buffer);
 	AcceptEntityInput(entity, "AddOutput");
 	AcceptEntityInput(entity, "FireUser1");
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	if(!StrContains(classname, "tf_projectile_"))
+		SDKHook(entity, SDKHook_SpawnPost, ProjectileSpawnPost);
+
+	if(!MakingRocket && (StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_energy_ball")))
+		RequestFrame(Frame_StyleRocket, EntIndexToEntRef(entity));
 }
 
 int GetProjectileOwner(int entity)
@@ -2203,13 +2276,6 @@ void Explode(int client, const float pos[3], float radius, float damage)
 		if(distance <= radius)
 			SDKHooks_TakeDamage(building, client, client, damage * (1.0 - 0.5 * distance / radius), DMG_BLAST);
 	}
-}
-
-// A rocket of a weapon, for "special_rockets"
-public void OnEntityCreated(int entity, const char[] classname)
-{
-	if(!MakingRocket && (StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_energy_ball")))
-		RequestFrame(Frame_StyleRocket, EntIndexToEntRef(entity));
 }
 
 void Frame_StyleRocket(int ref)

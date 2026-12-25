@@ -725,6 +725,8 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	}
 	delete snap;
 
+	AbilityData ability;
+
 	HasWater[client] = cfg.GetAbility("special_water").IsMyPlugin();
 	WaterAt[client] = 0.0;
 	HasSense[client] = cfg.GetAbility("special_sense").IsMyPlugin();
@@ -792,14 +794,29 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		Rage_Shuffle(client, cfg);
 }
 
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
+}
+
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
 {
+	bool changed;
+
 	if(HasSwing[client] && (buttons & IN_ATTACK) && !CanSwing(client))
 	{
 		buttons &= ~IN_ATTACK;
+		changed = true;
 	}
 	
-	return Plugin_Continue;
+	return changed ? Plugin_Changed : Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)

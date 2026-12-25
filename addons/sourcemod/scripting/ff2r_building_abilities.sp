@@ -197,9 +197,11 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	AbilityData ability;
+
 	SDKUnhook(client, SDKHook_WeaponSwitchPost, OnSentryWeaponSwitch);
 	SentryProjectile[client][0] = 0;
-	AbilityData ability = cfg.GetAbility("special_sentry");
+	ability = cfg.GetAbility("special_sentry");
 	if(ability.IsMyPlugin())
 	{
 		ability.GetString("projectile", SentryProjectile[client], sizeof(SentryProjectile[]));
@@ -215,10 +217,25 @@ public void FF2R_OnBossRemoved(int client)
 	SDKUnhook(client, SDKHook_WeaponSwitchPost, OnSentryWeaponSwitch);
 }
 
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
+}
+
 // Ends everything that is going on
 void ClearAll()
 {
 	HijackList.Clear();
+
+	if(DispensersUntil)
+		EndDispensers();
 }
 
 public void OnGameFrame()
@@ -230,6 +247,12 @@ public void OnGameFrame()
 
 	if(DispensersUntil && time >= DispensersAt)
 		RunDispensers(time);
+}
+
+public void OnEntityCreated(int entity, const char[] classname)
+{
+	if(!StrContains(classname, "tf_projectile_"))
+		SDKHook(entity, SDKHook_SpawnPost, OnSentryProjectile);
 }
 
 void DoSentrySlots(int client, const char[] lowKey, const char[] highKey)

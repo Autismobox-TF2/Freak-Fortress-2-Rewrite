@@ -600,8 +600,22 @@ Handle PrepSetSpeed()
 	return call;
 }
 
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
+}
+
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
 {
+	bool changed;
+
 	if(HasClimb[client] && Climb(client, buttons))
 		changed = true;
 

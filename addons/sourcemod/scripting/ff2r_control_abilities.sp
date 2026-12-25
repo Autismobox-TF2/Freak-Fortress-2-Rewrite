@@ -574,23 +574,28 @@ public void OnPluginStart()
 	StoppedThings = new ArrayList(5);
 	CvarFriendlyFire = FindConVar("mp_friendlyfire");
 
+	HookEvent("player_death", OnPlayerDeath);
+	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
+	HookEvent("object_destroyed", OnKillIcon, EventHookMode_Pre);
+	HookEvent("player_death", OnFrozenDeath);
+	HookEvent("player_spawn", OnPlayerSpawn);
+	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 	HookEvent("player_death", OnSwallowedDeath);
 	HookEvent("object_deflected", OnAirblast);
-	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("teamplay_round_start", OnRoundEnd, EventHookMode_PostNoCopy);
 
 	TF2Tools_PluginStart();
 
-	for(int i; i < sizeof(Packs); i++)
-	{
-		HookEntityOutput(Packs[i], "OnPlayerTouch", OnPickup);
-	}
-
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client))
 			OnClientPutInServer(client);
+	}
+
+	for(int i; i < sizeof(Packs); i++)
+	{
+		HookEntityOutput(Packs[i], "OnPlayerTouch", OnPickup);
 	}
 
 	Subplugin_PluginStart();
@@ -686,6 +691,7 @@ public void OnMapEnd()
 public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamage, WaterTakeDamage);
+
 	SDKHook(client, SDKHook_OnTakeDamagePost, PlayerTakeDamagePost);
 	SDKHook(client, SDKHook_PreThink, PlayerPreThink);
 	
@@ -737,6 +743,9 @@ void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	if(GetSpecialGravity(client) != 1.0)
+		SetEntityGravity(client, GetSpecialGravity(client));
+
 	WaterSoundAt[client] = 0.0;
 
 	if(cfg.GetAbility("special_water_arena").IsMyPlugin())
@@ -796,6 +805,18 @@ public void FF2R_OnBossRemoved(int client)
 
 	if(StopBy == client)
 		StartTime();
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	Subplugin_LibraryAdded(name);
+	TF2Tools_LibraryAdded(name);
+}
+
+public void OnLibraryRemoved(const char[] name)
+{
+	Subplugin_LibraryRemoved(name);
+	TF2Tools_LibraryRemoved(name);
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
@@ -948,6 +969,16 @@ void SetAlpha(int entity, int alpha)
 	
 	SetEntityRenderMode(entity, alpha == 255 ? RENDER_NORMAL : RENDER_TRANSCOLOR);
 	SetEntityRenderColor(entity, red, green, blue, alpha);
+}
+
+Action OnKillIcon(Event event, const char[] name, bool dontBroadcast)
+{
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	BossData boss;
+	if(attacker)
+		boss = FF2R_GetBossData(attacker);
+
+	return Plugin_Continue;
 }
 
 void UndoChanges(int client)
@@ -1159,6 +1190,45 @@ void OnFrozenDeath(Event event, const char[] name, bool dontBroadcast)
 	
 	Unfreeze(client);
 	ReversedUntil[client] = 0.0;
+}
+
+// Ends everything that is going on
+void ClearAll()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+			Unfreeze(client);
+		
+		ReversedUntil[client] = 0.0;
+	}
+
+	if(WaterBoss)
+		EndWater();
+
+	for(int i = PickupList.Length - 1; i >= 0; i--)
+	{
+		EndPickup(i);
+	}
+	
+	for(int i = TrapList.Length - 1; i >= 0; i--)
+	{
+		EndTrap(i);
+	}
+
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+		{
+			if(SwallowUntil[client])
+				EndSwallow(client);
+			
+			if(DiveSince[client])
+				EndDive(client, false);
+		}
+		
+		DoomedBy[client] = 0;
+	}
 }
 
 void RemoveRef(int ref)
@@ -1737,34 +1807,6 @@ void ForgetClient(int client)
 	
 	DiveDecoy[client] = INVALID_ENT_REFERENCE;
 	TrappedCount[client] = 0;
-}
-
-// Ends everything that is going on
-void ClearAll()
-{
-	for(int i = PickupList.Length - 1; i >= 0; i--)
-	{
-		EndPickup(i);
-	}
-	
-	for(int i = TrapList.Length - 1; i >= 0; i--)
-	{
-		EndTrap(i);
-	}
-
-	for(int client = 1; client <= MaxClients; client++)
-	{
-		if(IsClientInGame(client))
-		{
-			if(SwallowUntil[client])
-				EndSwallow(client);
-			
-			if(DiveSince[client])
-				EndDive(client, false);
-		}
-		
-		DoomedBy[client] = 0;
-	}
 }
 
 void OnSwallowedDeath(Event event, const char[] name, bool dontBroadcast)
