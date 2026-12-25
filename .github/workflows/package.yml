@@ -49,6 +49,7 @@ jobs:
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_menu_abilities.smx" ff2r_menu_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_minion_abilities.smx" ff2r_minion_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_movement_abilities.smx" ff2r_movement_abilities.sp
+          spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_spellmenu_abilities.smx" ff2r_spellmenu_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_status_abilities.smx" ff2r_status_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_trigger_abilities.smx" ff2r_trigger_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_weapon_abilities.smx" ff2r_weapon_abilities.sp
@@ -134,6 +135,7 @@ jobs:
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_menu_abilities.smx" ff2r_menu_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_minion_abilities.smx" ff2r_minion_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_movement_abilities.smx" ff2r_movement_abilities.sp
+          spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_spellmenu_abilities.smx" ff2r_spellmenu_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_status_abilities.smx" ff2r_status_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_trigger_abilities.smx" ff2r_trigger_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_weapon_abilities.smx" ff2r_weapon_abilities.sp
