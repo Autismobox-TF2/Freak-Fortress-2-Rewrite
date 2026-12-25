@@ -1880,6 +1880,9 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 
 Action Timer_RemoveCloneStatus(Handle timer, int client)
 {
+	// Cleared first, because changing teams can kill the player, and OnPlayerDeath deletes the timer
+	CloneTimer[client] = null;
+	
 	if(CloneOwner[client])
 	{
 		CloneOwner[client] = 0;
@@ -1889,7 +1892,6 @@ Action Timer_RemoveCloneStatus(Handle timer, int client)
 	
 	CloneIdle[client] = false;
 	CloneLowPrio[client] = false;
-	CloneTimer[client] = null;
 	return Plugin_Continue;
 }
 
