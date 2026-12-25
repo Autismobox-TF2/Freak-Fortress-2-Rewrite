@@ -1002,6 +1002,19 @@ void AddParticle(int client, int target, int entity)
 	ParticleList.Set(at, target, 2);
 }
 
+// Players keep seeing some effects after the entity is gone, so it is told to stop first
+void EndParticle(int entity)
+{
+	if(entity == INVALID_ENT_REFERENCE)
+		return;
+	
+	AcceptEntityInput(entity, "Stop");
+	AcceptEntityInput(entity, "DestroyImmediately");
+	SetVariantString("OnUser2 !self:Kill::0.3:1");
+	AcceptEntityInput(entity, "AddOutput");
+	AcceptEntityInput(entity, "FireUser2");
+}
+
 // Of this boss, or on this player
 void EndParticles(int client)
 {
@@ -1010,10 +1023,7 @@ void EndParticles(int client)
 		if(ParticleList.Get(i, 1) != client && ParticleList.Get(i, 2) != client)
 			continue;
 		
-		int entity = EntRefToEntIndex(ParticleList.Get(i));
-		if(entity != INVALID_ENT_REFERENCE)
-			RemoveEntity(entity);
-		
+		EndParticle(EntRefToEntIndex(ParticleList.Get(i)));
 		ParticleList.Erase(i);
 	}
 }
@@ -1030,10 +1040,7 @@ void OnParticlePlayerDeath(Event event, const char[] name, bool dontBroadcast)
 		if(ParticleList.Get(i, 2) != client)
 			continue;
 		
-		int entity = EntRefToEntIndex(ParticleList.Get(i));
-		if(entity != INVALID_ENT_REFERENCE)
-			RemoveEntity(entity);
-		
+		EndParticle(EntRefToEntIndex(ParticleList.Get(i)));
 		ParticleList.Erase(i);
 	}
 }
