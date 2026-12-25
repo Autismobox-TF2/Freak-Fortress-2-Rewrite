@@ -2349,46 +2349,32 @@ void Bosses_PlayerRunCmd(int client, int buttons)
 					
 					SetGlobalTransTarget(client);
 					
+					// The first line stays empty, TF2's own item meters are drawn there
 					static char buffer[256];
-					int maxlives = Client(client).MaxLives;
-					if(maxlives > 1)
-					{
-						Format(buffer, sizeof(buffer), "%t", "Boss Lives Left", Client(client).Lives, maxlives);
-					}
-					else
-					{
-						buffer[0] = ' ';
-						buffer[1] = 0;
-					}
+					strcopy(buffer, sizeof(buffer), " ");
 					
+					bool ready, hasRage;
 					float ragedamage = Client(client).RageDamage;
 					if(ragedamage >= 0.0 && ragedamage < 99999.0)
 					{
+						hasRage = true;
+						
 						float rage = Client(client).GetCharge(0);
 						float ragemin = ragedamage <= 1.0 ? -FAR_FUTURE : Client(client).RageMin;
-						if(rage >= ragemin)
-						{
-							SetHudTextParams(-1.0, 0.78, 0.35, 255, 64, 64, 255, _, _, 0.01, 0.5);
-							Format(buffer, sizeof(buffer), "%s\n%t", buffer, "Boss Rage Ready", RoundToFloor(rage));
-						}
-						else
-						{
-							SetHudTextParams(-1.0, 0.78, 0.35, 255, 255, 255, 255, _, _, 0.01, 0.5);
-							Format(buffer, sizeof(buffer), "%s\n%t", buffer, "Boss Rage Charge", RoundToFloor(rage));
-						}
+						ready = rage >= ragemin;
+						Format(buffer, sizeof(buffer), "%s\n%t", buffer, ready ? "Boss Rage Ready" : "Boss Rage Charge", RoundToFloor(rage));
 						
-						if(rage < ragemin || Client(client).RageMode == 2)
-						{
-							ShowSyncHudText(client, PlayerHud, "%s", buffer);
-						}
-						else
-						{
-							ShowSyncHudText(client, PlayerHud, "%s%t", buffer, "Boss Rage Medic");
-						}
+						if(ready && Client(client).RageMode != 2)
+							Format(buffer, sizeof(buffer), "%s%t", buffer, "Boss Rage Medic");
 					}
-					else if(buffer[1])
+					
+					int maxlives = Client(client).MaxLives;
+					if(maxlives > 1)
+						Format(buffer, sizeof(buffer), "%s%s%t", buffer, hasRage ? " | " : "\n", "Boss Lives Left", Client(client).Lives, maxlives);
+					
+					if(buffer[1])
 					{
-						SetHudTextParams(-1.0, 0.78, 0.35, 255, 255, 255, 255, _, _, 0.01, 0.5);
+						SetHudTextParams(-1.0, 0.78, 0.35, 255, ready ? 64 : 255, ready ? 64 : 255, 255, _, _, 0.01, 0.5);
 						ShowSyncHudText(client, PlayerHud, "%s", buffer);
 					}
 				}
