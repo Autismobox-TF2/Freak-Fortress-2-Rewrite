@@ -90,6 +90,38 @@
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
+	
+	"rage_give_weapon"	// Gives players a weapon
+	{
+		"slot"			"0"								// Ability slot
+		"classname"		"tf_weapon_compound_bow"		// Weapon classname
+		"attributes"	"2 ; 3.0 ; 6 ; 0.5 ; 37 ; 0.0"	// Weapon attributes (Values can be formulas)
+		"weapon slot"	"0"								// Which weapon it replaces. Goes by the classname if left out, -2 replaces every weapon
+		"index"			"1005"							// Weapon index
+		"level"			"101"							// Weapon level
+		"quality"		"5"								// Weapon quality
+		"preserve"		"true"							// If to keep the weapon's usual attributes
+		"rank"			"19"							// Weapon strange rank
+		"clip"			"1"								// Weapon clip (Can be a formula)
+		"ammo"			"n"								// Weapon ammo (Can be a formula)
+		"max"			"5"								// Max weapon ammo, for formulas
+		"show"			"true"							// If the weapon is visible
+		"worldmodel"	""								// Weapon model
+		"alpha"			"255"							// Weapon transparency
+		"red"			"255"							// Weapon color
+		"green"			"255"
+		"blue"			"255"
+		"class"			""								// Class to give it as
+		"force switch"	"false"							// If they always switch to it
+		"lifetime"		""								// Time until the weapon is gone again. It doesn't replace a weapon then
+		"boss"			"true"							// If to give it to the boss
+		"target"		"false"							// If to give it to the target
+		"enemies"		"false"							// If to give it to enemies. "rage_class" with "duration" gives them their own weapons back
+		"allies"		"false"							// If to give it to allies
+		"distance"		""								// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_weapon_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -108,10 +140,19 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
-#include "freak_fortress_2/parts.sp"
-#include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/customattrib.sp"
+#include "freak_fortress_2/econdata.sp"
+#include "freak_fortress_2/formula_parser.sp"
+#include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/player_count.sp"
+#include "freak_fortress_2/subplugin.sp"
+#include "freak_fortress_2/tf2attributes.sp"
+#include "freak_fortress_2/tf2items.sp"
+#include "freak_fortress_2/tf2utils.sp"
+#include "freak_fortress_2/vscript.sp"
 
+GlobalForward EquippedForward;
 Handle SDKGiveNamedItem;
 Handle SDKSetSpeed;
 
@@ -135,6 +176,15 @@ public Plugin myinfo =
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
 };
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	CustomAttrib_PluginLoad();
+	TF2Items_PluginLoad();
+	TF2U_PluginLoad();
+	TFED_PluginLoad();
+	return APLRes_Success;
+}
+
 public void OnPluginStart()
 {
 	SDKGiveNamedItem = PrepGiveNamedItem();
@@ -142,7 +192,14 @@ public void OnPluginStart()
 
 	HookEvent("player_death", OnPlayerDeath);
 
+	EquippedForward = new GlobalForward("FF2R_OnBossEquipped", ET_Ignore, Param_Cell, Param_Cell);
+	
 	TF2Tools_PluginStart();
+	Attrib_PluginStart();
+	CustomAttrib_PluginStart();
+	TF2U_PluginStart();
+	TFED_PluginStart();
+	VScript_PluginStart();
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
@@ -210,6 +267,12 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_give_weapon", false))
+	{
+		Rage_GiveWeapon(client, ability, cfg);
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_target_copy_weapons", false))
 	{
 		int target = GetTarget(client);
@@ -237,12 +300,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	else if(!StrContains(ability, "rage_disarm", false))
 		Rage_Disarm(client, cfg);
 	else if(!StrContains(ability, "rage_restore_loadout", false))
-	{
-		TF2Tools_RemoveCondition(client, TFCond_Cloaked);
-		TF2Tools_RemoveCondition(client, TFCond_Zoomed);
-		TF2Tools_RemoveCondition(client, TFCond_Slowed);
-		FF2R_EquipBoss(client);
-	}
+		RestoreLoadout(client);
 }
 
 Handle PrepGiveNamedItem()
@@ -284,12 +342,22 @@ public void OnLibraryAdded(const char[] name)
 {
 	Subplugin_LibraryAdded(name);
 	TF2Tools_LibraryAdded(name);
+	Attrib_LibraryAdded(name);
+	CustomAttrib_LibraryAdded(name);
+	TF2U_LibraryAdded(name);
+	TFED_LibraryAdded(name);
+	VScript_LibraryAdded(name);
 }
 
 public void OnLibraryRemoved(const char[] name)
 {
 	Subplugin_LibraryRemoved(name);
 	TF2Tools_LibraryRemoved(name);
+	Attrib_LibraryRemoved(name);
+	CustomAttrib_LibraryRemoved(name);
+	TF2U_LibraryRemoved(name);
+	TFED_LibraryRemoved(name);
+	VScript_LibraryRemoved(name);
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
@@ -684,4 +752,349 @@ Action PlayerEquipWeapon(int client, int weapon)
 	SetEntProp(weapon, Prop_Send, "m_nCustomViewmodelModelIndex", index);
 	SetEntProp(weapon, Prop_Send, "m_iViewModelIndex", index);
 	return Plugin_Continue;
+}
+
+void Rage_GiveWeapon(int client, const char[] ability, ConfigData cfg)
+{
+	int players[MAXTF2PLAYERS];
+	for(int group; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Boss))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			GiveWeapon(players[i], cfg, ability);
+		}
+	}
+}
+
+void GiveWeapon(int client, ConfigData cfg, const char[] ability)
+{
+	static char classname[36];
+	if(!cfg.GetString("classname", classname, sizeof(classname)))
+		cfg.GetString("name", classname, sizeof(classname), ability);
+	
+	TFClassType class = TF2_GetPlayerClass(client);
+	GetClassWeaponClassname(class, classname, sizeof(classname));
+	bool wearable = StrContains(classname, "tf_weap") != 0 && StrContains(classname, "tf2c_weap") != 0;
+
+	float lifetime = cfg.GetFloat("lifetime");
+
+	int slot = wearable ? TFWeaponSlot_Item2 : cfg.GetInt("weapon slot", -99);
+	if(slot == -99)
+		slot = TF2_GetClassnameSlot(classname);
+	
+	if(!wearable && lifetime <= 0.0)
+	{
+		if(slot >= 0 && slot < 6)
+			TF2Tools_RemoveWeaponSlot(client, slot);
+		
+		if(slot == -2)
+		{
+			for(int i; i < 6; i++)
+			{
+				TF2Tools_RemoveWeaponSlot(client, i);
+			}
+		}
+	}
+	
+	int entity = TF2Items_CreateFromCfg(client, classname, cfg, _, Formula_Enemies);
+
+	if(entity != -1 && !wearable)
+	{
+		if(lifetime > 0.0)
+		{
+			// Sets this weapon as the main weapon to switch to in this slot
+			// Swaps weapons in m_hMyWeapons to do this
+			
+			int lowestSlot = -1;
+			int lowestEnt = -1;
+			int currentSlot = -1;
+
+			static int length;
+			if(!length)
+				length = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
+			
+			char classname2[36];
+			for(int i; i < length; i++)
+			{
+				int other = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+				if(other == entity)
+				{
+					currentSlot = i;
+
+					if(lowestSlot != -1)
+						break;
+				}
+				else if(lowestSlot == -1 && other != -1 && GetEntityClassname(other, classname2, sizeof(classname2)) && TF2_GetClassnameSlot(classname2) == slot)
+				{
+					lowestSlot = i;
+					lowestEnt = other;
+
+					if(currentSlot != -1)
+						break;
+				}
+			}
+
+			if(lowestSlot != -1 && currentSlot != -1)
+			{
+				SetEntPropEnt(client, Prop_Send, "m_hMyWeapons", lowestEnt, currentSlot);
+				SetEntPropEnt(client, Prop_Send, "m_hMyWeapons", entity, lowestSlot);
+			}
+		}
+
+		if(cfg.GetBool("force switch"))
+		{
+			SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", entity);
+		}
+		else
+		{
+			TF2U_SetPlayerActiveWeapon(client, entity);
+		}
+	}
+
+	if(lifetime > 0.0)
+	{
+		DataPack pack;
+		CreateDataTimer(lifetime, Timer_RemoveItem, pack, TIMER_FLAG_NO_MAPCHANGE);
+		pack.WriteCell(EntIndexToEntRef(entity));
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(wearable);
+	}
+}
+
+Action Timer_RemoveItem(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int entity = EntRefToEntIndex(pack.ReadCell());
+	if(entity != INVALID_ENT_REFERENCE)
+	{
+		int client = GetClientOfUserId(pack.ReadCell());
+		if(client)
+		{
+			if(pack.ReadCell())
+			{
+				TF2Tools_RemoveWearable(client, entity);
+			}
+			else
+			{
+				if(GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon") == entity)
+				{
+					static int length;
+					if(!length)
+						length = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
+
+					for(int i; i < length; i++)
+					{
+						int other = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+						if(other != entity)
+						{
+							if(HasEntProp(entity, Prop_Send, "m_iWeaponState")) //Reset minigun-like weapons
+							{
+								SetEntProp(entity, Prop_Send, "m_iWeaponState", 0);
+								TF2Tools_RemoveCondition(client, TFCond_Slowed);
+							}
+
+							TF2U_SetPlayerActiveWeapon(client, other);
+							SetEntPropEnt(client, Prop_Send, "m_hActiveWeapon", other);
+							break;
+						}
+					}
+				}
+
+				TF2_RemoveItem(client, entity);
+			}
+		}
+	}
+	return Plugin_Continue;
+}
+
+void GetClassWeaponClassname(TFClassType class, char[] name, int length)
+{
+	if(!StrContains(name, "saxxy"))
+	{ 
+		switch(class)
+		{
+			case TFClass_Scout:			strcopy(name, length, "tf_weapon_bat");
+			case TFClass_Pyro, TFClass_Heavy:	strcopy(name, length, "tf_weapon_fireaxe");
+			case TFClass_DemoMan:			strcopy(name, length, "tf_weapon_bottle");
+			case TFClass_Engineer:			strcopy(name, length, "tf_weapon_wrench");
+			case TFClass_Medic:			strcopy(name, length, "tf_weapon_bonesaw");
+			case TFClass_Sniper:			strcopy(name, length, "tf_weapon_club");
+			case TFClass_Spy:			strcopy(name, length, "tf_weapon_knife");
+			default:				strcopy(name, length, "tf_weapon_shovel");
+		}
+	}
+	else if(StrEqual(name, "tf_weapon_shotgun"))
+	{
+		switch(class)
+		{
+			case TFClass_Pyro:	strcopy(name, length, "tf_weapon_shotgun_pyro");
+			case TFClass_Heavy:	strcopy(name, length, "tf_weapon_shotgun_hwg");
+			case TFClass_Engineer:	strcopy(name, length, "tf_weapon_shotgun_primary");
+			default:		strcopy(name, length, "tf_weapon_shotgun_soldier");
+		}
+	}
+}
+
+void TF2_RemoveItem(int client, int weapon)
+{
+	int entity = GetEntPropEnt(weapon, Prop_Send, "m_hExtraWearable");
+	if(entity != -1)
+		TF2Tools_RemoveWearable(client, entity);
+
+	entity = GetEntPropEnt(weapon, Prop_Send, "m_hExtraWearableViewModel");
+	if(entity != -1)
+		TF2Tools_RemoveWearable(client, entity);
+
+	RemovePlayerItem(client, weapon);
+	RemoveEntity(weapon);
+}
+
+int TF2_GetClassnameSlot(const char[] classname, bool econ = false)
+{
+	if(StrEqual(classname, "player"))
+	{
+		return -1;
+	}
+	else if(StrEqual(classname, "tf_weapon_scattergun") ||
+	   StrEqual(classname, "tf_weapon_handgun_scout_primary") ||
+	   StrEqual(classname, "tf_weapon_soda_popper") ||
+	   StrEqual(classname, "tf_weapon_pep_brawler_blaster") ||
+	  !StrContains(classname, "tf_weapon_rocketlauncher") ||
+	   StrEqual(classname, "tf_weapon_particle_cannon") ||
+	   StrEqual(classname, "tf_weapon_flamethrower") ||
+	   StrEqual(classname, "tf_weapon_grenadelauncher") ||
+	   StrEqual(classname, "tf_weapon_cannon") ||
+	   StrEqual(classname, "tf_weapon_minigun") ||
+	   StrEqual(classname, "tf_weapon_shotgun_primary") ||
+	   StrEqual(classname, "tf_weapon_sentry_revenge") ||
+	   StrEqual(classname, "tf_weapon_drg_pomson") ||
+	   StrEqual(classname, "tf_weapon_shotgun_building_rescue") ||
+	   StrEqual(classname, "tf_weapon_syringegun_medic") ||
+	   StrEqual(classname, "tf_weapon_crossbow") ||
+	  !StrContains(classname, "tf_weapon_sniperrifle") ||
+	   StrEqual(classname, "tf_weapon_compound_bow"))
+	{
+		return TFWeaponSlot_Primary;
+	}
+	else if(!StrContains(classname, "tf_weapon_pistol") ||
+	  !StrContains(classname, "tf_weapon_lunchbox") ||
+	  !StrContains(classname, "tf_weapon_jar") ||
+	   StrEqual(classname, "tf_weapon_handgun_scout_secondary") ||
+	   StrEqual(classname, "tf_weapon_cleaver") ||
+	  !StrContains(classname, "tf_weapon_shotgun") ||
+	   StrEqual(classname, "tf_weapon_buff_item") ||
+	   StrEqual(classname, "tf_weapon_raygun") ||
+	  !StrContains(classname, "tf_weapon_flaregun") ||
+	  !StrContains(classname, "tf_weapon_rocketpack") ||
+	  !StrContains(classname, "tf_weapon_pipebomblauncher") ||
+	   StrEqual(classname, "tf_weapon_laser_pointer") ||
+	   StrEqual(classname, "tf_weapon_mechanical_arm") ||
+	   StrEqual(classname, "tf_weapon_medigun") ||
+	   StrEqual(classname, "tf_weapon_smg") ||
+	   StrEqual(classname, "tf_weapon_charged_smg"))
+	{
+		return TFWeaponSlot_Secondary;
+	}
+	else if(!StrContains(classname, "tf_weapon_r"))	// Revolver
+	{
+		return econ ? TFWeaponSlot_Secondary : TFWeaponSlot_Primary;
+	}
+	else if(StrEqual(classname, "tf_weapon_sa"))	// Sapper
+	{
+		return econ ? TFWeaponSlot_Building : TFWeaponSlot_Secondary;
+	}
+	else if(!StrContains(classname, "tf_weapon_i") || !StrContains(classname, "tf_weapon_pda_engineer_d"))	// Invis & Destory PDA
+	{
+		return econ ? TFWeaponSlot_Item1 : TFWeaponSlot_Building;
+	}
+	else if(!StrContains(classname, "tf_weapon_p"))	// Disguise Kit & Build PDA
+	{
+		return econ ? TFWeaponSlot_PDA : TFWeaponSlot_Grenade;
+	}
+	else if(!StrContains(classname, "tf_weapon_bu"))	// Builder Box
+	{
+		return econ ? TFWeaponSlot_Building : TFWeaponSlot_PDA;
+	}
+	else if(!StrContains(classname, "tf_weapon_sp"))	 // Spellbook
+	{
+		return TFWeaponSlot_Item1;
+	}
+	return TFWeaponSlot_Melee;
+}
+
+// Gives the boss the class, model and weapons it started with. Rewrite can only do that for a new boss,
+// so this reads the config the same way
+void RestoreLoadout(int client)
+{
+	BossData boss = FF2R_GetBossData(client);
+	int health = GetClientHealth(client);
+	
+	TF2Tools_RemoveCondition(client, TFCond_Cloaked);
+	TF2Tools_RemoveCondition(client, TFCond_Zoomed);
+	TF2Tools_RemoveCondition(client, TFCond_Slowed);
+	TF2Tools_RemovePlayerDisguise(client);
+	TF2_RemoveAllItems(client);
+	
+	// Rewrite replaced the name of the class by its number
+	TFClassType class = view_as<TFClassType>(boss.GetInt("class"));
+	if(class != TFClass_Unknown)
+		TF2_SetPlayerClass(client, class, _, !GetEntProp(client, Prop_Send, "m_iDesiredPlayerClass"));
+	
+	int i, entity;
+	bool cosmetics = boss.GetBool("cosmetics", false);
+	while(TF2U_GetWearable(client, entity, i))
+	{
+		switch(GetEntProp(entity, Prop_Send, "m_iItemDefinitionIndex"))
+		{
+			case 493, 233, 234, 241, 280, 281, 282, 283, 284, 286, 288, 362, 364, 365, 536, 542, 577, 599, 673, 729, 791, 839, 5607:
+			{
+				// Action slot items
+			}
+			case 57, 131, 133, 231, 405, 406, 444, 608, 642, 1099, 1144:
+			{
+				// Weapons that are worn
+				TF2Tools_RemoveWearable(client, entity);
+			}
+			default:
+			{
+				if(!cosmetics)
+					TF2Tools_RemoveWearable(client, entity);
+			}
+		}
+	}
+	
+	char model[PLATFORM_MAX_PATH];
+	boss.GetString("model", model, sizeof(model));
+	SetVariantString(model);
+	AcceptEntityInput(client, "SetCustomModelWithClassAnimations");
+	
+	bool equip = true;
+	StringMapSnapshot snap = boss.Snapshot();
+	int entries = snap.Length;
+	for(i = 0; i < entries; i++)
+	{
+		int length = snap.KeyBufferSize(i) + 1;
+		char[] name = new char[length];
+		snap.GetKey(i, name, length);
+		if(StrContains(name, "weapon") && StrContains(name, "wearable") && StrContains(name, "tf_") && StrContains(name, "tf2c_") && !StrEqual(name, "saxxy"))
+			continue;
+		
+		ConfigData cfg = boss.GetSection(name);
+		if(cfg)
+			TF2Items_CreateFromCfg(client, name, cfg, equip);
+	}
+	delete snap;
+	
+	FF2R_UpdateBossAttributes(client);
+	SetEntityHealth(client, health);
+	
+	// So abilities that change the weapons or model do that again
+	Call_StartForward(EquippedForward);
+	Call_PushCell(client);
+	Call_PushCell(true);
+	Call_Finish();
 }

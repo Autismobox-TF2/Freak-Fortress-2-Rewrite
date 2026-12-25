@@ -405,6 +405,30 @@
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
+	
+	"rage_daze"	// Stuns players for exactly this long
+	{
+		"slot"			"0"			// Ability slot
+		"duration"		"3.0"		// Duration
+		"slowdown"		"0.34"		// How much slower they walk, 1.0 for not at all
+		"flags"			"98"		// Stun flags
+		// 1: Slows movement
+		// 2: Bonk stun, with stars
+		// 4: Limits movement
+		// 8: Cheer sound
+		// 32: No sound or effect
+		// 64: Third person view and no weapon
+		// 128: Ghost effect
+		// 256: Stun sound
+		"uber"			"false"		// If it works on players with ÜberCharge
+		"particle"		"yikes_fx"	// Particle effect over their heads
+		"target"		"true"		// If to stun the target
+		"enemies"		"false"		// If to stun enemies
+		"allies"		"false"		// If to stun allies
+		"distance"		""			// Max distance of enemies and allies
+		
+		"plugin_name"	"ff2r_control_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -850,6 +874,12 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_daze", false))
+	{
+		Rage_Daze(client, cfg);
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_hold", false))
 		Rage_Hold(client, cfg);
 	else if(!StrContains(ability, "rage_grab", false))
@@ -1172,8 +1202,8 @@ float GetSpecialGravity(int client)
 	BossData boss = FF2R_GetBossData(client);
 	if(boss)
 	{
-		AbilityData cfg = boss.GetAbility("special_gravity");
-		if(cfg.IsMyPlugin())
+		AbilityData cfg = boss.GetAbility("special_gravity");	// From ff2r_movement_abilities
+		if(cfg)
 			return cfg.GetFloat("gravity", 1.0);
 	}
 	return 1.0;
@@ -1204,7 +1234,7 @@ void UndoColor(int client, bool removed = false)
 bool HasSpecialColor(int client)
 {
 	BossData boss = FF2R_GetBossData(client);
-	return boss && boss.GetAbility("special_color").IsMyPlugin();
+	return boss && boss.GetAbility("special_color");	// From ff2r_effect_abilities
 }
 
 void SetColor(int client, int red, int green, int blue, int alpha)
@@ -3795,4 +3825,33 @@ void EndFriendlyFire()
 void OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
 {
 	EndFriendlyFire();
+}
+
+void Rage_Daze(int client, ConfigData cfg)
+{
+	float duration = cfg.GetFloat("duration", 3.0);
+	float slowdown = cfg.GetFloat("slowdown", 0.34);
+	int flags = cfg.GetInt("flags", TF_STUNFLAGS_LOSERSTATE);
+	bool uber = cfg.GetBool("uber", false);
+	
+	char particle[64];
+	cfg.GetString("particle", particle, sizeof(particle), "yikes_fx");
+	
+	int players[MAXTF2PLAYERS];
+	for(int group = Group_Target; group < Group_MAX; group++)
+	{
+		if(!IsChosen(cfg, group, Group_Target))
+			continue;
+		
+		int count = GetGroup(client, group, cfg, players);
+		for(int i; i < count; i++)
+		{
+			if(!uber && (IsUbered(players[i]) || !GetEntProp(players[i], Prop_Data, "m_takedamage")))
+				continue;
+			
+			TF2Tools_StunPlayer(players[i], duration, slowdown, flags, 0);
+			if(particle[0])
+				AttachParticle(players[i], particle, duration, 75.0);
+		}
+	}
 }

@@ -242,6 +242,47 @@
 		
 		"plugin_name"	"ff2r_effect_abilities"
 	}
+	
+	"rage_picture"	// Shows a picture over the screens of players
+	{
+		"slot"			"0"									// Ability slot
+		"path"			"freak_fortress_2/demopan/trade_12"	// Path of the material
+		"duration"		"6.0"								// How long it stays (Can be a formula)
+		"boss"			"false"								// If the boss sees it
+		"target"		"false"								// If the target sees it, at any distance. In slot 4 that is who the boss just killed
+		"enemies"		"true"								// If enemies see it
+		"allies"		"false"								// If allies see it
+		"distance"		""									// Max distance of enemies and allies
+		"blind"			"false"								// If their screens go black behind it, for pictures with see-through parts
+		"muffle"		"false"								// If they can't see other players for as long
+		"killed"		"false"								// If to only show it to each player the boss kills, when they die. "slot" and the groups aren't used. The path can be blank to only play the sound
+		
+		"plugin_name"	"ff2r_effect_abilities"
+	}
+	
+	"sound_picture"	// Only with "killed", for the player who died
+	{
+		"ui/killsound_electro.wav"	""
+	}
+	
+	"rage_slow_time"	// Slows down the whole game
+	{
+		"slot"			"0"		// Ability slot
+		"timescale"		"0.5"	// Speed of the game
+		"duration"		"1.5"	// Duration in real time
+		
+		"plugin_name"	"ff2r_effect_abilities"
+	}
+	
+	"sound_slow_time"	// When it starts
+	{
+		"replay/enterperformancemode.wav"	""
+	}
+	
+	"sound_slow_time_end"	// When it ends
+	{
+		"replay/exitperformancemode.wav"	""
+	}
 */
 
 #include <sourcemod>
@@ -261,9 +302,18 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
+#include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/player_count.sp"
+
+Handle PictureTimer[MAXTF2PLAYERS];
+bool PictureMuffled[MAXTF2PLAYERS];
+
+ConVar CvarTimescale;
+ConVar CvarCheats;
+Handle SlowTimer;
 
 Handle SyncHud;
 Handle SyncText;
@@ -317,6 +367,9 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
+	CvarTimescale = FindConVar("host_timescale");
+	CvarCheats = FindConVar("sv_cheats");
+	
 	SyncHud = CreateHudSynchronizer();
 	SyncText = CreateHudSynchronizer();
 
@@ -351,6 +404,15 @@ void FF2R_PluginLoaded()
 
 public void OnPluginEnd()
 {
+	if(SlowTimer)
+		TriggerTimer(SlowTimer);
+	
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(PictureTimer[client])
+			TriggerTimer(PictureTimer[client]);
+	}
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(IsClientInGame(client))
@@ -367,8 +429,17 @@ public void OnPluginEnd()
 	EndFog();
 }
 
+public void OnMapStart()
+{
+	PrecacheSound("replay/enterperformancemode.wav");
+	PrecacheSound("replay/exitperformancemode.wav");
+}
+
 public void OnMapEnd()
 {
+	if(SlowTimer)
+		TriggerTimer(SlowTimer);
+	
 	MusicBy = 0;
 	delete MusicTimer;
 	delete FogTimer;
@@ -387,11 +458,17 @@ public void OnMapEnd()
 
 public void OnClientPutInServer(int client)
 {
+	SDKHook(client, SDKHook_SetTransmit, PlayerTransmit);
+	if(SlowTimer && !IsFakeClient(client))
+		CvarCheats.ReplicateToClient(client, "1");
+	
 
 }
 
 public void OnClientDisconnect(int client)
 {
+	PictureMuffled[client] = false;
+	delete PictureTimer[client];
 	ForgetChanges(client);
 	FogOn[client] = false;
 	Disguised[client] = false;
@@ -464,6 +541,20 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_slow_time", false))
+	{
+		Rage_SlowTime(client, cfg);
+		return;
+	}
+	
+	if(!StrContains(ability, "rage_picture", false))
+	{
+		if(!cfg.GetBool("killed", false))
+			Rage_Picture(client, cfg);
+		
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_target_sound", false))
 	{
 		int target = GetTarget(client);
@@ -642,6 +733,13 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
 	if(attacker && attacker != client && MakesActionSounds(attacker))
 		FF2R_EmitBossSoundToAll("sound_action_kill", attacker, _, client, _, SNDLEVEL_TRAFFIC);
+	
+	// Dying takes the old picture away, and the killer can give a new one
+	if(PictureTimer[client])
+		TriggerTimer(PictureTimer[client]);
+	
+	if(attacker && attacker != client)
+		ShowKillPictures(attacker, client);
 }
 
 public Action FF2R_OnMusicStart(int client, FF2RMusicInfo info)
@@ -1409,5 +1507,172 @@ void CheckActionSounds(int client, int buttons)
 			FF2R_EmitBossSoundToAll("sound_action_attack", client, _, client, _, SNDLEVEL_TRAFFIC);
 		
 		LastAttack[client] = next;
+	}
+}
+
+void Rage_Picture(int client, ConfigData cfg)
+{
+	int count;
+	int[] players = new int[MaxClients];
+	bool chosen[Group_MAX];
+	for(int group; group < Group_MAX; group++)
+	{
+		chosen[group] = IsChosen(cfg, group, Group_Enemies);
+	}
+	
+	// Not GetTarget, who the boss just killed can see it too
+	int only = chosen[Group_Target] ? GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid")) : 0;
+	int team = GetClientTeam(client);
+	float distance = cfg.GetFloat("distance");
+	distance *= distance;
+	
+	float pos[3], other[3];
+	GetClientEyePosition(client, pos);
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(!IsClientInGame(target))
+			continue;
+		
+		if(target == client)
+		{
+			if(!chosen[Group_Boss])
+				continue;
+		}
+		else if(target != only)
+		{
+			if(!IsPlayerAlive(target) || !chosen[GetClientTeam(target) == team ? Group_Allies : Group_Enemies])
+				continue;
+			
+			GetClientEyePosition(target, other);
+			if(distance > 0.0 && GetVectorDistance(pos, other, true) > distance)
+				continue;
+		}
+		
+		players[count++] = target;
+	}
+	
+	ShowPicture(client, cfg, players, count);
+}
+
+void ShowKillPictures(int client, int victim)
+{
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return;
+	
+	StringMapSnapshot snap = boss.Snapshot();
+	int entries = snap.Length;
+	for(int i; i < entries; i++)
+	{
+		int length = snap.KeyBufferSize(i) + 1;
+		char[] name = new char[length];
+		snap.GetKey(i, name, length);
+		if(StrContains(name, "rage_picture", false))
+			continue;
+		
+		AbilityData cfg = boss.GetAbility(name);
+		if(!cfg.IsMyPlugin() || !cfg.GetBool("killed", false))
+			continue;
+		
+		int players[1];
+		players[0] = victim;
+		FF2R_EmitBossSound(players, 1, "sound_picture", client);
+		ShowPicture(client, cfg, players, 1);
+	}
+	delete snap;
+}
+
+void ShowPicture(int client, ConfigData cfg, const int[] players, int count)
+{
+	char file[PLATFORM_MAX_PATH];
+	if(!count || !cfg.GetString("path", file, sizeof(file)))
+		return;
+	
+	float duration = GetFormula(cfg, "duration", client, 6.0);
+	for(int i; i < count; i++)
+	{
+		int target = players[i];
+		delete PictureTimer[target];
+		PictureTimer[target] = CreateTimer(duration, Timer_EndPicture, target);
+		PictureMuffled[target] = cfg.GetBool("muffle", false);
+		
+		SetVariantString(file);
+		AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
+	}
+	
+	if(cfg.GetBool("blind", false))
+	{
+		BfWrite msg = view_as<BfWrite>(StartMessage("Fade", players, count));
+		msg.WriteShort(100);
+		msg.WriteShort(RoundFloat(duration * 500.0));
+		msg.WriteShort(0x0001);
+		msg.WriteByte(0);
+		msg.WriteByte(0);
+		msg.WriteByte(0);
+		msg.WriteByte(255);
+		EndMessage();
+	}
+}
+
+Action Timer_EndPicture(Handle timer, int client)
+{
+	PictureTimer[client] = null;
+	PictureMuffled[client] = false;
+	
+	if(IsClientInGame(client))
+	{
+		SetVariantString("");
+		AcceptEntityInput(client, "SetScriptOverlayMaterial", client, client);
+	}
+	return Plugin_Continue;
+}
+
+Action PlayerTransmit(int client, int target)
+{
+	if(client != target && target > 0 && target <= MaxClients && PictureMuffled[target] && IsPlayerAlive(target))
+		return Plugin_Stop;
+	
+	return Plugin_Continue;
+}
+
+void Rage_SlowTime(int client, ConfigData cfg)
+{
+	float timescale = cfg.GetFloat("timescale", 0.5);
+	if(timescale <= 0.0)
+		timescale = 1.0;
+	
+	if(!FF2R_EmitBossSoundToAll("sound_slow_time", client))
+		EmitSoundToAll("replay/enterperformancemode.wav");
+	
+	CvarTimescale.FloatValue = timescale;
+	if(!SlowTimer)
+		TellCheats(true);
+	
+	delete SlowTimer;
+	SlowTimer = CreateTimer(cfg.GetFloat("duration", 1.5) * timescale, Timer_EndSlowTime, GetClientUserId(client));
+}
+
+Action Timer_EndSlowTime(Handle timer, int userid)
+{
+	SlowTimer = null;
+	
+	int client = GetClientOfUserId(userid);
+	if(!client || !FF2R_GetBossData(client) || !FF2R_EmitBossSoundToAll("sound_slow_time_end", client))
+		EmitSoundToAll("replay/exitperformancemode.wav");
+	
+	CvarTimescale.FloatValue = 1.0;
+	if(!CvarCheats.BoolValue)
+		TellCheats(false);
+	
+	return Plugin_Continue;
+}
+
+// Players only see slow motion when their game thinks that cheats are on. The server's own setting stays off
+void TellCheats(bool enabled)
+{
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(IsClientInGame(target) && !IsFakeClient(target))
+			CvarCheats.ReplicateToClient(target, enabled ? "1" : "0");
 	}
 }

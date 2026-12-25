@@ -1,5 +1,5 @@
 /*
-	"special_menu_manager"	// Gives a menu of spells, with its own kinds of mana
+	"special_menu_manager"
 	{
 		"slot"		"0"			// Ability slot to count for refresh rage flag
 		"tickrate"	"0.1"		// Menu tick rate
@@ -9,11 +9,6 @@
 		// 1: On Kill
 		// 2: On Spell Cast
 		// 4: On Rage (Uses "slot")
-		"jarate"	"0.0"		// Seconds without spells after being hit by Jarate
-		"hud"		"false"		// If to show mana and spells as text instead of a menu. The spells need a "button"
-		"x"			"-1.0"		// Where that text is, from left to right (-1.0=Center)
-		"y"			"0.72"		// And from top to bottom
-		"color"		"255 ; 255 ; 255"	// Red ; Green ; Blue of that text
 		
 		"manas"
 		{
@@ -25,18 +20,13 @@
 				
 				"display"	"0.0"	// Starting display amount. If left blank, "start" is used
 				"rolling"	"0.0"	// Rolling animation speed
-				"hidden"	"false"	// If to show it at the spells it pays for, as a number of charges, and not on its own
-				"mode"		"-1"	// Only shown and gained in this mode (-1=Always), see "rage_menu_mode"
 				
 				"ontick"		"0.0"	// Gain every menu tick
 				"onkill"		"0.0"	// Gain on a kill
 				"onbossdeath"	"0.0"	// Gain when a boss dies
 				"onhurt"		"0.0"	// Gain for every point of damage taken
 				"ondamage"		"0.0"	// Gain for every point of damage dealt
-				"onhit"			"0.0"	// Gain every time the boss hurts someone, however much
 				"onairblast"	"0.0"	// Gain when airblasted
-				
-				"full"			""		// Slot to activate the first time it reaches the maximum
 			}
 		}
 		
@@ -59,9 +49,6 @@
 				// 32: Grounded (Requires being on the ground to cast)
 				// 64: Priority (Will always appear when "limit" is on)
 				
-				"button"	""		// Button that casts it right away (attack, jump, duck, alt-fire, reload, special, medic)
-				"mode"		"-1"	// Only there in this mode (-1=Always), see "rage_menu_mode". Can be a list such as "1 ; 2"
-				
 				"cost"	// Contains two different methods
 				{
 					"0"		"100.0"	// Cost of Mana 0
@@ -78,26 +65,6 @@
 		"plugin_name"	"ff2r_menu_abilities"
 	}
 	
-	"rage_menu_mode"	// Changes which spells the menu has. A boss starts in mode 0
-	{
-		"slot"		"0"			// Ability slot
-		"mode"		"-1"		// Mode to go to (-1=The next one)
-		"modes"		"2"			// Number of modes, for going to the next one
-		"low"		"8"			// Slot to activate in mode 0, mode 1 activates the one after it, and so on. If left blank, none
-		
-		"plugin_name"	"ff2r_menu_abilities"
-	}
-	
-	"rage_mana"	// Changes how much of a mana of the menu the boss has
-	{
-		"slot"		"0"			// Ability slot
-		"mana"		"0"			// Which mana, as in "manas"
-		"multiply"	"1.0"		// What it is multiplied by. A range such as "0.0 ; 2.0" for a random number
-		"add"		"0.0"		// How much is added after that, or taken away when below 0. Can be a range too
-		
-		"plugin_name"	"ff2r_menu_abilities"
-	}
-	
 	"ff2r_menu_abilities"
 	{
 		"manarate"	"1.0"
@@ -107,7 +74,6 @@
 */
 
 #include <sourcemod>
-#include <sdktools>
 #include <sdkhooks>
 #include <adt_trie_sort>
 #include <cfgmap>
@@ -144,10 +110,6 @@ bool ViewingMenu[MAXTF2PLAYERS];
 int ViewingPage[MAXTF2PLAYERS];
 bool SetupMode[MAXTF2PLAYERS];
 int PlayersAlive[4];
-int SpellMode[MAXTF2PLAYERS];
-int ButtonsHeld[MAXTF2PLAYERS];
-float HudAt[MAXTF2PLAYERS];
-Handle HudSync;
 
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/subplugin.sp"
@@ -183,9 +145,6 @@ public void OnPluginStart()
 	HookEvent("player_death", OnPlayerDeath, EventHookMode_Post);
 	HookEvent("player_hurt", OnPlayerHurt, EventHookMode_Post);
 	HookEvent("object_deflected", OnObjectDeflected, EventHookMode_Post);
-	
-	AddCommandListener(OnVoiceMenu, "voicemenu");
-	HudSync = CreateHudSynchronizer();
 	
 	Subplugin_PluginStart();
 	TF2Tools_PluginStart();
@@ -234,8 +193,6 @@ public void FF2R_OnBossCreated(int client, BossData boss, bool setup)
 			
 			MenuTimer[client] = CreateTimer(tickrate, Timer_MenuTick, client, TIMER_REPEAT);
 			SetupMode[client] = setup;
-			SpellMode[client] = 0;
-			HudAt[client] = 0.0;
 			Enabled = true;
 			
 			if(!SetupMode[client])
@@ -274,7 +231,6 @@ public void FF2R_OnBossCreated(int client, BossData boss, bool setup)
 							SetFloatFromFormula(mana, "onbossdeath", players);
 							SetFloatFromFormula(mana, "onhurt", players);
 							SetFloatFromFormula(mana, "ondamage", players);
-							SetFloatFromFormula(mana, "onhit", players);
 							SetFloatFromFormula(mana, "onairblast", players);
 						}
 					}
@@ -379,18 +335,6 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
-	if(!StrContains(ability, "rage_menu_mode", false))
-	{
-		Rage_MenuMode(client, cfg);
-		return;
-	}
-	
-	if(!StrContains(ability, "rage_mana", false))
-	{
-		Rage_Mana(client, cfg);
-		return;
-	}
-	
 	if(cfg.GetInt("refresh") & RAN_ONRAGE)
 		RefreshSpells(client, FF2R_GetBossData(client), cfg);
 }
@@ -472,7 +416,6 @@ public void FF2R_OnBossModifier(int client, ConfigData cfg)
 							mana.SetFloat("onbossdeath", mana.GetFloat("onbossdeath") * multi);
 							mana.SetFloat("onhurt", mana.GetFloat("onhurt") * multi);
 							mana.SetFloat("ondamage", mana.GetFloat("ondamage") * multi);
-							mana.SetFloat("onhit", mana.GetFloat("onhit") * multi);
 							mana.SetFloat("onairblast", mana.GetFloat("onairblast") * multi);
 						}
 					}
@@ -487,12 +430,7 @@ public void FF2R_OnBossModifier(int client, ConfigData cfg)
 Action Timer_MenuTick(Handle timer, int client)
 {
 	if(IsClientInGame(client) && ShowMenuAll(client, !SetupMode[client]))
-	{
-		if(!SetupMode[client] && IsFakeClient(client) && GetURandomFloat() < 0.1)
-			CastRandomSpell(client);
-		
 		return Plugin_Continue;
-	}
 	
 	// This only happens if someone is being silly
 	MenuTimer[client] = null;
@@ -507,15 +445,20 @@ public bool ShowMenuAll(int client, bool ticked)
 		AbilityData ability = boss.GetAbility(ABILITY_NAME);
 		if(ability)
 		{
-			bool enabled = CanUseMenu(client, ability);
-			
-			if(ability.GetBool("hud", false))
+			int var1 = ability.GetInt("weapon", -1);
+			bool enabled = IsPlayerAlive(client);
+			if(enabled && var1 >= 0)
 			{
-				if(enabled && ticked)
-					TickManas(client, boss, ability);
-				
-				ShowHud(client, boss, ability, enabled);
-				return true;
+				if(var1 > 9)
+				{
+					int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+					if(weapon<=MaxClients || !IsValidEntity(weapon) || !HasEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") || GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") != var1)
+						enabled = false;
+				}
+				else if(GetPlayerWeaponSlot(client, var1) != GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon"))
+				{
+					enabled = false;
+				}
 			}
 			
 			if(enabled && (ViewingMenu[client] || GetClientMenu(client) == MenuSource_None))
@@ -570,7 +513,7 @@ public void ShowMenu(int target, int client, BossData boss, AbilityData ability,
 			snap.GetKey(i, key, length);
 			
 			ConfigData mana = manas.GetSection(key);
-			if(mana && InMode(client, mana))
+			if(mana)
 			{
 				float maximum = mana.GetFloat("maximum");
 				float amount;
@@ -627,9 +570,6 @@ public void ShowMenu(int target, int client, BossData boss, AbilityData ability,
 				{
 					amount = mana.GetFloat("display");
 				}
-				
-				if(mana.GetBool("hidden", false))
-					continue;
 				
 				if(!GetBossNameCfg(mana, buffer2, sizeof(buffer2), lang))
 					strcopy(buffer2, sizeof(buffer2), key);
@@ -696,9 +636,6 @@ public void ShowMenu(int target, int client, BossData boss, AbilityData ability,
 			ConfigData spell = cfg.GetSection(key);
 			if(spell)
 			{
-				if(!InMode(client, spell))
-					continue;
-				
 				if(spell.GetInt("disabled"))
 				{
 					if(!limited)
@@ -920,7 +857,23 @@ public int ShowMenuH(Menu menu, MenuAction action, int client, int selection)
 				AbilityData ability = boss.GetAbility(ABILITY_NAME);
 				if(ability)
 				{
-					if(!SetupMode[client] && CanUseMenu(client, ability))
+					int var1 = ability.GetInt("weapon", -1);
+					bool enabled = (!SetupMode[client] && IsPlayerAlive(client));
+					if(enabled && var1 >= 0)
+					{
+						if(var1 > 9)
+						{
+							int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+							if(weapon<=MaxClients || !IsValidEntity(weapon) || !HasEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") || GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") != var1)
+								enabled = false;
+						}
+						else if(GetPlayerWeaponSlot(client, var1) != GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon"))
+						{
+							enabled = false;
+						}
+					}
+					
+					if(enabled)
 					{
 						char buffer[64];
 						menu.GetItem(selection, buffer, sizeof(buffer));
@@ -939,7 +892,157 @@ public int ShowMenuH(Menu menu, MenuAction action, int client, int selection)
 							ConfigData spell = ability.GetSection(buffer);
 							if(spell)
 							{
-								CastSpell(client, boss, ability, spell);
+								float gameTime = GetGameTime();
+								if(spell.GetFloat("delayfor") < gameTime)
+								{
+									bool blocked;
+									var1 = spell.GetInt("flags");
+									if(var1 & (MAG_SUMMON|MAG_PARTNER))
+									{
+										int team1 = GetClientTeam(client);
+										int summonable, allies;
+										for(int i = 1; i <= MaxClients; i++)
+										{
+											if(i != client && IsClientInGame(i))
+											{
+												int team2 = GetClientTeam(i);
+
+												if(FF2R_GetBossData(i))
+												{
+													if(IsPlayerAlive(i) && team1 == team2)
+														allies++;
+												}
+												else if(team1 == team2 || team2 > TFTeam_Spectator)
+												{
+													if(team1 == team2 || !IsPlayerAlive(i))
+														summonable++;
+												}
+											}
+										}
+										
+										if((var1 & MAG_SUMMON) && !summonable)
+										{
+											blocked = true;
+										}
+										else if((var1 & MAG_PARTNER) && allies)
+										{
+											blocked = true;
+										}
+									}
+									
+									if(!blocked)
+									{
+										if((var1 & MAG_LASTLIFE) && boss.GetInt("livesleft", 1) != 1)
+										{
+											blocked = true;
+										}
+										else if((var1 & MAG_GROUND) && !(GetEntityFlags(client) & FL_ONGROUND))
+										{
+											blocked = true;
+										}
+										else if((var1 & MAG_MAGIC) && TF2_IsPlayerInCondition(client, TFCond_Sapped))
+										{
+											blocked = true;
+										}
+										else if(!(var1 & MAG_MIND) && TF2_IsPlayerInCondition(client, TFCond_Dazed))
+										{
+											blocked = true;
+										}
+										else
+										{
+											ConfigData cost = spell.GetSection("cost");
+											if(cost)
+											{
+												StringMapSnapshot snap = cost.Snapshot();
+												
+												int entries = snap.Length;
+												for(int i; i < entries; i++)
+												{
+													int length = snap.KeyBufferSize(i)+1;
+													char[] key = new char[length];
+													snap.GetKey(i, key, length);
+													
+													float amount;
+													ConfigData mana = cost.GetSection(key);
+													if(mana)
+													{
+														amount = mana.GetFloat("cost");
+													}
+													else
+													{
+														amount = cost.GetFloat(key);
+													}
+													
+													if(GetBossCharge(boss, key) < amount)
+													{
+														blocked = true;
+														break;
+													}
+												}
+												
+												if(!blocked)
+												{
+													for(int i; i < entries; i++)
+													{
+														int length = snap.KeyBufferSize(i)+1;
+														char[] key = new char[length];
+														snap.GetKey(i, key, length);
+														
+														float amount;
+														ConfigData mana = cost.GetSection(key);
+														if(!mana)
+														{
+															amount = cost.GetFloat(key);
+														}
+														else if(mana.GetBool("consume", true))
+														{
+															amount = mana.GetFloat("cost");
+														}
+														
+														SetBossCharge(boss, key, GetBossCharge(boss, key) - amount);
+													}
+												}
+												
+												delete snap;
+											}
+											
+											if(!blocked)
+											{
+												spell.SetFloat("delayfor", gameTime + spell.GetFloat("cooldown"));
+												
+												int slot = spell.GetInt("high", spell.GetInt("low"));
+												FF2R_DoBossSlot(client, spell.GetInt("low", slot), slot);
+												
+												if(ability.GetInt("refresh") & RAN_ONUSE)
+													RefreshSpells(client, boss, ability);
+
+												float globalCooldown = spell.GetFloat("global cooldown");
+												ConfigData cfg = ability.GetSection("spells");
+												if(cfg)
+												{
+													StringMapSnapshot snap = cfg.Snapshot();
+
+													int entries = snap.Length;
+													for(int i; i < entries; i++)
+													{
+														int length = snap.KeyBufferSize(i)+1;
+														char[] key = new char[length];
+														snap.GetKey(i, key, length);
+
+														ConfigData spell2 = cfg.GetSection(key);
+
+														if(spell2)
+														{
+															if(spell2.GetFloat("delayfor") < gameTime + globalCooldown)
+																spell2.SetFloat("delayfor", gameTime + globalCooldown);
+														}
+													}
+													delete snap;
+												}
+											}
+										}
+									}
+								}
 							}
 						}
 					}
@@ -950,496 +1053,6 @@ public int ShowMenuH(Menu menu, MenuAction action, int client, int selection)
 		}
 	}
 	return 0;
-}
-
-// Casts a spell if it is ready and can be paid for
-bool CastSpell(int client, BossData boss, AbilityData ability, ConfigData spell)
-{
-	float gameTime = GetGameTime();
-	if(spell.GetFloat("delayfor") >= gameTime || !InMode(client, spell))
-		return false;
-	
-	int flags = spell.GetInt("flags");
-	if(flags & (MAG_SUMMON|MAG_PARTNER))
-	{
-		int team1 = GetClientTeam(client);
-		int summonable, allies;
-		for(int i = 1; i <= MaxClients; i++)
-		{
-			if(i != client && IsClientInGame(i))
-			{
-				int team2 = GetClientTeam(i);
-				if(FF2R_GetBossData(i))
-				{
-					if(IsPlayerAlive(i) && team1 == team2)
-						allies++;
-				}
-				else if(team1 == team2 || team2 > TFTeam_Spectator)
-				{
-					if(team1 == team2 || !IsPlayerAlive(i))
-						summonable++;
-				}
-			}
-		}
-		
-		if((flags & MAG_SUMMON) && !summonable)
-			return false;
-		
-		if((flags & MAG_PARTNER) && !allies)
-			return false;
-	}
-	
-	if((flags & MAG_LASTLIFE) && boss.GetInt("livesleft", 1) != 1)
-		return false;
-	
-	if((flags & MAG_GROUND) && !(GetEntityFlags(client) & FL_ONGROUND))
-		return false;
-	
-	if((flags & MAG_MAGIC) && TF2_IsPlayerInCondition(client, TFCond_Sapped))
-		return false;
-	
-	if(!(flags & MAG_MIND) && TF2_IsPlayerInCondition(client, TFCond_Dazed))
-		return false;
-	
-	ConfigData cost = spell.GetSection("cost");
-	if(cost)
-	{
-		StringMapSnapshot snap = cost.Snapshot();
-		int entries = snap.Length;
-		
-		// First look if everything can be paid, then pay it
-		bool blocked;
-		for(int pay; pay < 2 && !blocked; pay++)
-		{
-			for(int i; i < entries; i++)
-			{
-				int length = snap.KeyBufferSize(i)+1;
-				char[] key = new char[length];
-				snap.GetKey(i, key, length);
-				
-				ConfigData mana = cost.GetSection(key);
-				float amount = mana ? mana.GetFloat("cost") : cost.GetFloat(key);
-				if(pay)
-				{
-					if(!mana || mana.GetBool("consume", true))
-						SetBossCharge(boss, key, GetBossCharge(boss, key) - amount);
-				}
-				else if(GetBossCharge(boss, key) < amount)
-				{
-					blocked = true;
-					break;
-				}
-			}
-		}
-		
-		delete snap;
-		
-		if(blocked)
-			return false;
-	}
-	
-	spell.SetFloat("delayfor", gameTime + spell.GetFloat("cooldown"));
-	
-	int slot = spell.GetInt("high", spell.GetInt("low"));
-	FF2R_DoBossSlot(client, spell.GetInt("low", slot), slot);
-	
-	if(ability.GetInt("refresh") & RAN_ONUSE)
-		RefreshSpells(client, boss, ability);
-	
-	DelaySpells(ability, spell.GetFloat("global cooldown"));
-	return true;
-}
-
-bool InMode(int client, ConfigData spell)
-{
-	char buffer[64], buffers[8][8];
-	if(!spell.GetString("mode", buffer, sizeof(buffer)))
-		return true;
-	
-	int count = ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[]));
-	for(int i; i < count; i++)
-	{
-		int mode = StringToInt(buffers[i]);
-		if(mode < 0 || mode == SpellMode[client])
-			return true;
-	}
-	return false;
-}
-
-public void OnPlayerRunCmdPost(int client, int buttons)
-{
-	if(!Enabled || !MenuTimer[client] || SetupMode[client])
-		return;
-	
-	int pressed = buttons & ~ButtonsHeld[client];
-	ButtonsHeld[client] = buttons;
-	if(!pressed)
-		return;
-	
-	static const int Buttons[] = { IN_ATTACK, IN_JUMP, IN_DUCK, IN_ATTACK2, IN_RELOAD, IN_ATTACK3 };
-	static const char Names[][] = { "attack", "jump", "duck", "alt-fire", "reload", "special" };
-	
-	for(int i; i < sizeof(Buttons); i++)
-	{
-		if(pressed & Buttons[i])
-			PressButton(client, Names[i]);
-	}
-}
-
-Action OnVoiceMenu(int client, const char[] command, int args)
-{
-	if(!Enabled || !client || !MenuTimer[client] || SetupMode[client] || args != 2 || GetCmdArgInt(1) || GetCmdArgInt(2))
-		return Plugin_Continue;
-	
-	return PressButton(client, "medic") ? Plugin_Handled : Plugin_Continue;
-}
-
-// Casts the spells of a button, true if there was any
-bool PressButton(int client, const char[] button)
-{
-	BossData boss = FF2R_GetBossData(client);
-	if(!boss)
-		return false;
-	
-	AbilityData ability = boss.GetAbility(ABILITY_NAME);
-	if(!ability.IsMyPlugin() || !CanUseMenu(client, ability))
-		return false;
-	
-	ConfigData cfg = ability.GetSection("spells");
-	if(!cfg)
-		return false;
-	
-	bool found;
-	int mode = SpellMode[client];
-	StringMapSnapshot snap = cfg.Snapshot();
-	int entries = snap.Length;
-	for(int i; i < entries && mode == SpellMode[client]; i++)	// Not the spells of a mode it just went to
-	{
-		int length = snap.KeyBufferSize(i)+1;
-		char[] key = new char[length];
-		snap.GetKey(i, key, length);
-		
-		char buffer[16];
-		ConfigData spell = cfg.GetSection(key);
-		if(spell && !spell.GetBool("disabled") && InMode(client, spell) && spell.GetString("button", buffer, sizeof(buffer)) && StrEqual(buffer, button, false))
-		{
-			found = true;
-			CastSpell(client, boss, ability, spell);
-		}
-	}
-	delete snap;
-	
-	if(found)
-	{
-		HudAt[client] = 0.0;
-		ShowMenuAll(client, false);
-	}
-	return found;
-}
-
-void TickManas(int client, BossData boss, AbilityData ability)
-{
-	ConfigData manas = ability.GetSection("manas");
-	if(!manas)
-		return;
-	
-	StringMapSnapshot snap = manas.Snapshot();
-	int entries = snap.Length;
-	for(int i; i < entries; i++)
-	{
-		int length = snap.KeyBufferSize(i)+1;
-		char[] key = new char[length];
-		snap.GetKey(i, key, length);
-		
-		ConfigData mana = manas.GetSection(key);
-		if(!mana || !InMode(client, mana))
-			continue;
-		
-		float amount = GetBossCharge(boss, key) + mana.GetFloat("ontick");
-		float maximum = mana.GetFloat("maximum");
-		if(maximum > 0.0 && amount > maximum)
-			amount = maximum;
-		
-		if(amount < 0.0)
-			amount = 0.0;
-		
-		SetBossCharge(boss, key, amount);
-		mana.SetFloat("display", amount);
-		
-		int full = mana.GetInt("full", -1);
-		if(full >= 0 && maximum > 0.0 && amount >= maximum)
-		{
-			mana.SetInt("full", -1);	// Only once
-			FF2R_DoBossSlot(client, full);
-		}
-	}
-	delete snap;
-}
-
-// Shows mana and spells as text, for the boss and those who watch it
-void ShowHud(int client, BossData boss, AbilityData ability, bool enabled)
-{
-	float gameTime = GetGameTime();
-	if(HudAt[client] > gameTime || !enabled || (GetClientButtons(client) & IN_SCORE))
-		return;
-	
-	HudAt[client] = gameTime + 0.2;
-	
-	int color[3] = { 255, 255, 255 };
-	char buffer[64], parts[3][8];
-	if(ability.GetString("color", buffer, sizeof(buffer)) && ExplodeString(buffer, ";", parts, sizeof(parts), sizeof(parts[])) == 3)
-	{
-		for(int i; i < 3; i++)
-		{
-			color[i] = StringToInt(parts[i]);
-		}
-	}
-	
-	SetHudTextParams(ability.GetFloat("x", -1.0), ability.GetFloat("y", 0.72), 0.4, color[0], color[1], color[2], 255, 0, 0.0, 0.0, 0.0);
-	
-	for(int target = 1; target <= MaxClients; target++)
-	{
-		if(target != client && (!IsClientInGame(target) || !IsClientObserver(target) || GetEntPropEnt(target, Prop_Send, "m_hObserverTarget") != client))
-			continue;
-		
-		static char text[256];
-		HudText(client, target, boss, ability, text, sizeof(text));
-		ShowSyncHudText(target, HudSync, "%s", text);
-	}
-}
-
-void HudText(int client, int target, BossData boss, AbilityData ability, char[] text, int size)
-{
-	text[0] = 0;
-	int lang = GetClientLanguage(target);
-	char name[64];
-	
-	ConfigData manas = ability.GetSection("manas");
-	if(manas)
-	{
-		SortedSnapshot snap = CreateSortedSnapshot(manas);
-		int entries = snap.Length;
-		for(int i; i < entries; i++)
-		{
-			int length = snap.KeyBufferSize(i)+1;
-			char[] key = new char[length];
-			snap.GetKey(i, key, length);
-			
-			ConfigData mana = manas.GetSection(key);
-			if(!mana || mana.GetBool("hidden", false) || !InMode(client, mana))
-				continue;
-			
-			if(!GetBossNameCfg(mana, name, sizeof(name), lang))
-				strcopy(name, sizeof(name), key);
-			
-			Format(text, size, "%s%s: %d / %d\n", text, name, RoundToFloor(GetBossCharge(boss, key)), RoundToFloor(mana.GetFloat("maximum")));
-		}
-		delete snap;
-	}
-	
-	ConfigData cfg = ability.GetSection("spells");
-	if(!cfg)
-		return;
-	
-	SortedSnapshot snap = CreateSortedSnapshot(cfg);
-	int entries = snap.Length;
-	for(int i; i < entries; i++)
-	{
-		int length = snap.KeyBufferSize(i)+1;
-		char[] key = new char[length];
-		snap.GetKey(i, key, length);
-		
-		ConfigData spell = cfg.GetSection(key);
-		if(!spell || spell.GetBool("disabled") || !InMode(client, spell))
-			continue;
-		
-		if(!GetBossNameCfg(spell, name, sizeof(name), lang))
-			strcopy(name, sizeof(name), key);
-		
-		Format(text, size, "%s%s", text, name);
-		
-		ConfigData cost = spell.GetSection("cost");
-		if(cost && manas)
-		{
-			SortedSnapshot snap2 = CreateSortedSnapshot(cost);
-			int entries2 = snap2.Length;
-			for(int a; a < entries2; a++)
-			{
-				length = snap2.KeyBufferSize(a)+1;
-				char[] key2 = new char[length];
-				snap2.GetKey(a, key2, length);
-				
-				ConfigData mana = cost.GetSection(key2);
-				float amount = mana ? mana.GetFloat("cost") : cost.GetFloat(key2);
-				if(amount <= 0.0)
-					continue;
-				
-				mana = manas.GetSection(key2);
-				if(mana && mana.GetBool("hidden", false))
-				{
-					float charge = GetBossCharge(boss, key2);
-					int left = RoundToFloor(charge / amount), most = RoundToFloor(mana.GetFloat("maximum") / amount);
-					Format(text, size, "%s [%d / %d]", text, left, most);
-					if(left < most)
-						Format(text, size, "%s [%d%%]", text, RoundToFloor((charge / amount - left) * 100.0));
-				}
-				else
-				{
-					Format(text, size, "%s (%d)", text, RoundToCeil(amount));
-				}
-			}
-			delete snap2;
-		}
-		
-		float cooldown = spell.GetFloat("delayfor") - GetGameTime();
-		if(cooldown > 0.0)
-			Format(text, size, "%s (%.1f)", text, cooldown);
-		
-		StrCat(text, size, "\n");
-	}
-	delete snap;
-}
-
-// Reads a number, or a range such as "0.5 ; 2.0"
-float GetRange(ConfigData cfg, const char[] key, float usual)
-{
-	char buffer[64], buffers[2][16];
-	if(!cfg.GetString(key, buffer, sizeof(buffer)))
-		return usual;
-	
-	if(ExplodeString(buffer, ";", buffers, sizeof(buffers), sizeof(buffers[])) < 2)
-		return StringToFloat(buffers[0]);
-	
-	return GetRandomFloat(StringToFloat(buffers[0]), StringToFloat(buffers[1]));
-}
-
-void Rage_Mana(int client, ConfigData cfg)
-{
-	BossData boss = FF2R_GetBossData(client);
-	AbilityData ability = boss ? boss.GetAbility(ABILITY_NAME) : null;
-	if(!ability)
-		return;
-	
-	char key[16];
-	cfg.GetString("mana", key, sizeof(key), "0");
-	
-	float amount = GetBossCharge(boss, key) * GetRange(cfg, "multiply", 1.0) + GetRange(cfg, "add", 0.0);
-	
-	ConfigData manas = ability.GetSection("manas");
-	ConfigData mana = manas ? manas.GetSection(key) : null;
-	if(mana)
-	{
-		float maximum = mana.GetFloat("maximum");
-		if(maximum > 0.0 && amount > maximum)
-			amount = maximum;
-	}
-	
-	SetBossCharge(boss, key, amount < 0.0 ? 0.0 : amount);
-}
-
-void Rage_MenuMode(int client, ConfigData cfg)
-{
-	int mode = cfg.GetInt("mode", -1);
-	if(mode < 0)
-	{
-		int modes = cfg.GetInt("modes", 2);
-		mode = (SpellMode[client] + 1) % (modes > 0 ? modes : 1);
-	}
-	
-	SpellMode[client] = mode;
-	HudAt[client] = 0.0;
-	
-	int slot = cfg.GetInt("low", -99);
-	if(slot != -99)
-		FF2R_DoBossSlot(client, slot + mode, slot + mode);
-}
-
-// No spell can be cast for this long
-void DelaySpells(AbilityData ability, float duration)
-{
-	ConfigData cfg = ability.GetSection("spells");
-	if(!cfg)
-		return;
-	
-	float time = GetGameTime() + duration;
-	StringMapSnapshot snap = cfg.Snapshot();
-	int entries = snap.Length;
-	for(int i; i < entries; i++)
-	{
-		int length = snap.KeyBufferSize(i)+1;
-		char[] key = new char[length];
-		snap.GetKey(i, key, length);
-		
-		ConfigData spell = cfg.GetSection(key);
-		if(spell && spell.GetFloat("delayfor") < time)
-			spell.SetFloat("delayfor", time);
-	}
-	delete snap;
-}
-
-// Bots can't use the menu, so they cast one of the spells that are ready
-void CastRandomSpell(int client)
-{
-	BossData boss = FF2R_GetBossData(client);
-	AbilityData ability = boss.GetAbility(ABILITY_NAME);
-	if(!CanUseMenu(client, ability))
-		return;
-	
-	ConfigData cfg = ability.GetSection("spells");
-	if(!cfg)
-		return;
-	
-	StringMapSnapshot snap = cfg.Snapshot();
-	int entries = snap.Length;
-	int first = entries ? GetURandomInt() % entries : 0;
-	for(int i; i < entries; i++)
-	{
-		int index = (first + i) % entries;
-		int length = snap.KeyBufferSize(index)+1;
-		char[] key = new char[length];
-		snap.GetKey(index, key, length);
-		
-		ConfigData spell = cfg.GetSection(key);
-		if(spell && !spell.GetBool("disabled") && CastSpell(client, boss, ability, spell))
-			break;
-	}
-	delete snap;
-}
-
-public void TF2_OnConditionAdded(int client, TFCond condition)
-{
-	if(!Enabled || condition != TFCond_Jarated || !MenuTimer[client] || SetupMode[client])
-		return;
-	
-	BossData boss = FF2R_GetBossData(client);
-	if(!boss)
-		return;
-	
-	AbilityData ability = boss.GetAbility(ABILITY_NAME);
-	float duration = ability.IsMyPlugin() ? ability.GetFloat("jarate") : 0.0;
-	if(duration <= 0.0)
-		return;
-	
-	DelaySpells(ability, duration);
-	FF2R_EmitBossSoundToAll("sound_jarated", client, _, client, SNDCHAN_VOICE, SNDLEVEL_TRAFFIC);
-	ShowMenuAll(client, false);
-}
-
-// If the boss is alive and holds the weapon that shows the menu
-bool CanUseMenu(int client, AbilityData ability)
-{
-	if(!IsPlayerAlive(client))
-		return false;
-	
-	int slot = ability.GetInt("weapon", -1);
-	if(slot < 0)
-		return true;
-	
-	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
-	if(slot > 9)
-		return weapon > MaxClients && IsValidEntity(weapon) && HasEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") && GetEntProp(weapon, Prop_Send, "m_iItemDefinitionIndex") == slot;
-	
-	return GetPlayerWeaponSlot(client, slot) == weapon;
 }
 
 public void RefreshSpells(int client, BossData boss, AbilityData ability)
@@ -1505,7 +1118,7 @@ public void RefreshSpells(int client, BossData boss, AbilityData ability)
 				if(spell)
 				{
 					int flags = spell.GetInt("flags");
-					if((flags & MAG_PARTNER) && !allies)
+					if((flags & MAG_PARTNER) && allies)
 						continue;
 					
 					if((flags & MAG_LASTLIFE) && boss.GetInt("livesleft", 1) != 1)
@@ -1533,7 +1146,7 @@ public void RefreshSpells(int client, BossData boss, AbilityData ability)
 				if(spell && spell.GetBool("disabled"))
 				{
 					int flags = spell.GetInt("flags");
-					if((flags & MAG_PARTNER) && !allies)
+					if((flags & MAG_PARTNER) && allies)
 						continue;
 					
 					if((flags & MAG_LASTLIFE) && boss.GetInt("livesleft", 1) != 1)
@@ -1600,7 +1213,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 									snap.GetKey(i, key, length);
 									
 									ConfigData mana = manas.GetSection(key);
-									if(mana && InMode(attacker, mana))
+									if(mana)
 									{
 										float amount = mana.GetFloat("onkill");
 										if(amount)
@@ -1664,10 +1277,7 @@ void OnPlayerHurt(Event event, const char[] name, bool dontBroadcast)
 			
 			int attacker = GetClientOfUserId(event.GetInt("attacker"));
 			if(victim != attacker && attacker > 0 && attacker <= MaxClients)
-			{
 				AddManaEvent(attacker, "ondamage", damage);
-				AddManaEvent(attacker, "onhit");
-			}
 		}
 	}
 }
@@ -1706,7 +1316,7 @@ void AddManaEvent(int client, const char[] event, float multi = 1.0)
 						snap.GetKey(i, key, length);
 						
 						ConfigData mana = manas.GetSection(key);
-						if(mana && InMode(client, mana))
+						if(mana)
 						{
 							float amount = mana.GetFloat(event);
 							if(amount)

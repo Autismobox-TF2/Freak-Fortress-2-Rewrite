@@ -1,5 +1,5 @@
 /*
-	"rage_ability_management"	// Gives a list of spells that cost rage, each activating its own slots
+	"rage_ability_management"
 	{
 		"slot"		"0"			// Ability slot, if 0, will override "ragemode" and "ragemin" values
 		"altfire"	"false"		// Can use alt-fire to activate/cycle abilities
@@ -24,13 +24,12 @@
 				// 8: Partner (Requires a teammate boss alive to cast)
 				// 16: Last Life (Requires a single life left to cast)
 				// 32: Grounded (Requires being on the ground to cast)
-				// 64: Aimed (Requires an enemy under the crosshair to cast)
 				
 				"cast_low"	"8"	// Lowest ability slot to activate on cast. If left blank, "cast_high" is used
 				"cast_high"	"8"	// Highest ability slot to activate on cast. If left blank, "cast_low" is used
 				
 				"nocast_low"	"9"	// Lowest ability slot to activate trying to cast but unable. If left blank, "nocast_high" is used
-				"nocast_high"	"9"	// Highest ability slot to activate trying to cast but unable. If left blank, "nocast_low" is used
+				"nocast_high"	"9"	// Lowest ability slot to activate trying to cast but unable. If left blank, "nocast_low" is used
 			}
 		}
 		
@@ -38,14 +37,13 @@
 	}
 	
 	
-	"rage_dodge_hitscan"	// Slows down time, and attacks can miss the boss
+	"rage_dodge_hitscan"
 	{
 		"slot"			"0"	// Ability slot
 		
 		"duration"		"7.5"	// Duration (Timescale taken into account)
 		"timescale"		"0.5"	// Server timescale
 		"speed"			"520.0"	// Movement speed (Capped at 520 HU/s by default TF2)
-		"dodge"			"true"	// If bullets miss the boss
 		
 		"plugin_name"	"ff2r_epic_abilities"
 	}
@@ -60,7 +58,7 @@
 	}
 	
 	
-	"rage_random_slot"	// Activates random slots
+	"rage_random_slot"
 	{
 		"slot"			"0"	// Ability slot
 		
@@ -73,7 +71,7 @@
 	}
 	
 	
-	"rage_weapon_steal"	// Lets the boss pick up and use dropped weapons
+	"rage_weapon_steal"
 	{
 		"slot"			"0"	// Ability slot
 		
@@ -86,7 +84,7 @@
 	}
 	
 	
-	"special_damage_multi"	// Changes the damage the boss deals
+	"special_damage_multi"
 	{
 		"players"	"2.0"	// Damage against players
 		"buildings"	"2.0"	// Damage against buildings
@@ -95,7 +93,7 @@
 	}
 	
 	
-	"special_razorback_shield"	// A Razorback that absorbs damage until it breaks
+	"special_razorback_shield"
 	{
 		"secondary"		"false"	// Use secondary weapon slot instead of primary
 		"durability"	"2250"	// Damage that can be absorbed before breaking
@@ -104,7 +102,7 @@
 	}
 	
 	
-	"special_wall_jump"	// Jump off walls
+	"special_wall_jump"
 	{
 		"walljumps"		"true"	// If to allow wall jumps
 		"stale"			"false"	// Wall jump cooldown increases each jump until landed
@@ -173,7 +171,6 @@
 #define MAG_PARTNER		0x0008	// Require an teammate to use
 #define MAG_LASTLIFE	0x0010	// Require having no extra lives left
 #define MAG_GROUND		0x0020	// Require being on the ground
-#define MAG_AIM			0x0040	// Require an enemy under the crosshair
 
 #if !defined __tf_ontakedamage_included
 enum CritType
@@ -230,7 +227,6 @@ float BuildingDamageMulti[MAXTF2PLAYERS];
 
 Handle TimescaleTimer;
 float DodgeFor[MAXTF2PLAYERS];
-bool DodgeBullets[MAXTF2PLAYERS];
 float DodgeSpeed[MAXTF2PLAYERS];
 
 int BodyRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
@@ -257,7 +253,6 @@ float WallJumpMulti[MAXTF2PLAYERS] = {1.0, ...};
 float WallAirMulti[MAXTF2PLAYERS] = {1.0, ...};
 
 #define OTD_LIBRARY	"tf_ontakedamage"
-#include "freak_fortress_2/aim.sp"
 #include "freak_fortress_2/formula_parser.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2attributes.sp"
@@ -718,7 +713,6 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 			TF2_AddCondition(client, TFCond_Stealthed, duration);
 		}
 		
-		DodgeBullets[client] = cfg.GetBool("dodge", true);
 		if(!DodgeFor[client])
 			SDKHook(client, SDKHook_TraceAttack, DodgeTraceAttack);
 		
@@ -1232,10 +1226,6 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 										{
 											Format(val.data, sizeof(val.data), "%s (%t)", val.data, "Rage Needs Ground");
 										}
-										else if((flags & MAG_AIM) && !Aim_GetTarget(client, _, _, GetClientTeam(client)))
-										{
-											Format(val.data, sizeof(val.data), "%s (%t)", val.data, "Rage Needs Aim");
-										}
 										else
 										{
 											float fcost = cfg.GetFloat("cost");
@@ -1410,12 +1400,6 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 								if((flags & MAG_GROUND) && !(GetEntityFlags(client) & FL_ONGROUND))
 								{
 									Format(buffer, sizeof(buffer), "%s (%t)", buffer, "Rage Needs Ground");
-									blocked = true;
-								}
-								
-								if((flags & MAG_AIM) && !Aim_GetTarget(client, _, _, GetClientTeam(client)))
-								{
-									Format(buffer, sizeof(buffer), "%s (%t)", buffer, "Rage Needs Aim");
 									blocked = true;
 								}
 								
@@ -1882,9 +1866,6 @@ bool ActivateAbility(int client, BossData boss, ConfigData spells, SortedSnapsho
 			else if((flags & MAG_GROUND) && !(GetEntityFlags(client) & FL_ONGROUND))
 			{
 			}
-			else if((flags & MAG_AIM) && !Aim_GetTarget(client, _, _, GetClientTeam(client)))
-			{
-			}
 			else
 			{
 				float rage = GetBossCharge(boss, "0") + (refund ? boss.GetFloat("ragemin") : 0.0);
@@ -2033,9 +2014,6 @@ void RemoveWeaponSwapHooks(int client)
 
 Action DodgeTraceAttack(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &ammotype, int hitbox, int hitgroup)
 {
-	if(!DodgeBullets[victim])
-		return Plugin_Continue;
-	
 	return Plugin_Handled;
 }
 

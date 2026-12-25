@@ -1,16 +1,12 @@
 /*
-	"rage_cloneattack"	// Brings dead players back as minions
+	"rage_cloneattack"
 	{
 		"slot"				"0"			// Ability slot
 		"amount"			"n/3 + 1"	// Amount of clones to summon
-		"limit"				"0"			// Summons nobody while this many minions are alive on the boss's team (0=No limit)
 		"die on boss death"	"true"		// If clones die when the boss dies
 		"allow bosses"		"false"		// Allow bosses to become minions (in the process the boss becomes normal player)
 		"rival"				"false"		// Whether players will spawn on ally or rival team
 		"move to spawn"		"false"		// Whether player should be moved to spawnroom
-		"killed"			"false"		// If only the player the boss just killed comes back, where they died. For a kill slot
-		"sentry"			"false"		// If one dead player comes back at each Sentry Gun of the boss that is upgraded, which is then gone. The slot isn't used
-		"killed within"		"0.0"		// With "killed", for another slot: how long ago the last kill can be. Each kill works once (0=No limit)
 		"low prio"			"false"		// If clones can be resummoned while still alive and bypasses "allow bosses" (if true, does not resummon other low prio)
 		"high prio"			"false"		// If the clone is NOT considered a minion
 		"weapons only"		"false"		// If the clone is NOT considered a boss (will use config to setup, then removed after)
@@ -20,13 +16,11 @@
 			// Boss Config
 		}
 		
-		// More kinds of minions, one is picked at random for each: "character 2", "character 3"...
-		
 		"plugin_name"		"ff2r_default_abilities"
 	}
 	
 	
-	"rage_explosive_dance"	// Explosions around the boss
+	"rage_explosive_dance"
 	{
 		"slot"			"0"		// Ability slot
 		"initial"		"0.15"	// Initial delay before explosions
@@ -44,21 +38,13 @@
 	}
 	
 	
-	"rage_instant_teleport"	// Teleports to a random player
+	"rage_instant_teleport"
 	{
 		"slot"			"0"		// Ability slot
 		"friendly"		"false"	// If to prefer teleporting to allies
 		"stun"			"2.0"	// Self stun time
 		"slowdown"		"0.0"	// Stun slowdown
 		"flags"			"97"	// Stun flags
-		// 1: Slows movement
-		// 2: Bonk stun, with stars
-		// 4: Limits movement
-		// 8: Cheer sound
-		// 32: No sound or effect
-		// 64: Third person view and no weapon
-		// 128: Ghost effect
-		// 256: Stun sound
 		"sound"			"false"	// Stun sound
 		"particle"		""		// Stun particle effect
 		
@@ -66,12 +52,11 @@
 	}
 	
 	
-	"rage_tradespam"	// Covers the enemies' screens with pictures, faster and faster
+	"rage_tradespam"
 	{	
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_"	// Filepath (Numbers are added to the end with the count)
 		"duration"		"6.0"								// Overlay duration
-		"distance"		"0.0"								// How far away it reaches (0=No limit)
 		"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
 		"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
 		
@@ -92,7 +77,7 @@
 	}
 	
 	
-	"rage_matrix_attack"	// Slows down time. Attacking dashes to an enemy and hits them
+	"rage_matrix_attack"
 	{
 		"slot"			"0"			// Ability slot
 		"timescale"		"0.1"		// Server timescale
@@ -116,12 +101,12 @@
 	}
 	
 	
-	"rage_new_weapon"	// Gives a weapon
+	"rage_new_weapon"
 	{
 		"slot"			"0"								// Ability slot
 		"classname"		"tf_weapon_compound_bow"		// Weapon classname
 		"attributes"	"2 ; 3.0 ; 6 ; 0.5 ; 37 ; 0.0"	// Weapon attributes (Values can be formulas)
-		"weapon slot"	"0"								// Weapon slot (Auto detects if removed, -2=Replaces every weapon)
+		"weapon slot"	"0"								// Weapon slot (Auto detects if removed)
 		"index"			"1005"							// Weapon index
 		"level"			"101"							// Weapon level
 		"quality"		"5"								// Weapon quality
@@ -139,54 +124,30 @@
 		"class"			""								// Override class setup
 		"force switch"	"false"							// Always force weapon switch
 		"lifetime"		""								// Weapon lifetime (Won't replace weapon slot if used)
-		"boss"			"true"							// If to give it to the boss
-		"target"		"false"							// If to give it to the target
-		"enemies"		"false"							// If to give it to enemies. "rage_class" with "duration" gives them their own weapons back
-		"allies"		"false"							// If to give it to allies
-		"distance"		""								// Max distance of enemies and allies
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
 	
 	
-	"rage_overlay"	// Shows a picture over the enemies' screens
+	"rage_overlay"
 	{
 		"slot"			"0"									// Ability slot
 		"path"			"freak_fortress_2/demopan/trade_12"	// Filepath
 		"duration"		"6.0"								// Overlay duration
-		"distance"		"0.0"								// How far away it reaches (0=No limit)
-		"boss"			"false"								// If the boss sees it
-		"enemies"		"true"								// If enemies see it
-		"target"		"false"								// If the target sees it, at any distance. In slot 4 that is who the boss just killed
 		"blind"			"false"								// If to blind the player (For full-screen overlays)
 		"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
-		"killed"		"false"								// If to only show it to each player the boss kills, when they die (Slot and distance aren't used). The path can be blank to only play the sound
 		
 		"plugin_name"	"ff2r_default_abilities"
 	}
 	
-	"sound_overlay"	// Only with "killed", for the player who died
-	{
-		"ui/killsound_electro.wav"	""
-	}
 	
-	
-	"rage_stun"	// Stuns nearby enemies
+	"rage_stun"
 	{
 		"slot"			"0"			// Ability slot
 		"delay"			"0.1"		// Ability delay
 		"duration"		"2.25"		// Base stun duration
 		"distance"		"800.0"		// Stun radius
-		"target"		"false"		// If to only stun the target, at any distance
 		"flags"			"97"		// Stun flags
-		// 1: Slows movement
-		// 2: Bonk stun, with stars
-		// 4: Limits movement
-		// 8: Cheer sound
-		// 32: No sound or effect
-		// 64: Third person view and no weapon
-		// 128: Ghost effect
-		// 256: Stun sound
 		"slowdown"		"0.34"		// Stun slowdown
 		"sound"			"false"		// Stun sound
 		"particle"		"yikes_fx"	// Stun particle effect
@@ -201,7 +162,7 @@
 	}
 	
 	
-	"rage_stunsg"	// Disables nearby buildings
+	"rage_stunsg"
 	{
 		"slot"			"0"			// Ability slot
 		"delay"			"0.1"		// Ability delay
@@ -221,7 +182,7 @@
 	}
 	
 	
-	"rage_uber"	// Makes the boss invulnerable
+	"rage_uber"
 	{
 		"slot"			"0"		// Ability slot
 		"duration"		"10.0"	// Base uration
@@ -230,7 +191,7 @@
 	}
 	
 	
-	"spawn_many_objects_on_death"	// Drops pickups when the boss dies
+	"spawn_many_objects_on_death"
 	{
 		"model"			"models/player/saxton_hale/w_easteregg.mdl"	// Pickup model
 		"skin"			"1"											// Model skin
@@ -241,7 +202,7 @@
 	}
 	
 	
-	"spawn_many_objects_on_kill"	// Drops pickups from players the boss kills
+	"spawn_many_objects_on_kill"
 	{
 		"model"			"models/player/saxton_hale/w_easteregg.mdl"	// Pickup model
 		"skin"			"1"											// Model skin
@@ -252,7 +213,7 @@
 	}
 	
 	
-	"special_anchor"	// Crouching makes the boss hard to push
+	"special_anchor"
 	{
 		"basic"			"0.5"	// Crouch time before gaining knockback resistance
 		"full"			"3.5"	// Crouch time before gaining stun & airblast resistance
@@ -262,7 +223,7 @@
 	}
 	
 	
-	"special_cbs_multimelee"	// Changes to a random melee weapon on a kill
+	"special_cbs_multimelee"
 	{
 		// Weapon indexes
 		"1"				"171"
@@ -274,7 +235,7 @@
 	}
 	
 	
-	"special_democharge"	// Charge with a shield, using rage
+	"special_democharge"
 	{
 		"slot"			"0"		// Charge slot
 		"button"		"13"	// Button type (11=M2, 13=Reload, 25=M3)
@@ -286,13 +247,13 @@
 	}
 	
 	
-	"special_dissolve"	// Killed players dissolve
+	"special_dissolve"
 	{
 		"plugin_name"	"ff2r_default_abilities"
 	}
 	
 	
-	"special_dropprop"	// Killed players drop a prop
+	"special_dropprop"
 	{
 		"model"				"models/freak_fortress_2/demopan/giant_shako.mdl"	// Model
 		"remove ragdolls"	"true"												// Remove ragdoll
@@ -302,7 +263,7 @@
 	}
 	
 	
-	"special_projectile_model"	// Changes the model of the boss's projectiles
+	"special_projectile_model"
 	{
 		"tf_projectile_pipe"
 		{
@@ -311,16 +272,11 @@
 			"scale"		"1.0"										// Size
 		}
 		
-		"all"	// All other projectiles
-		{
-			"model"		"models/props_halloween/eyeball_projectile.mdl"
-		}
-		
 		"plugin_name"			"ff2r_default_abilities"
 	}
 	
 	
-	"special_mobility"	// Super Jump or teleport, by holding and releasing a button
+	"special_mobility"
 	{
 		"slot"				"1"						// Charge slot (Only used for sound_ability)
 		"options"			"1"						// Mobility flags (1=Super Jump, 2=Teleport)
@@ -333,14 +289,6 @@
 		"emergency"			"2000.0"				// Super Jump upward velocity added when touching a hazard
 		"stun"				"2.0"					// Teleport stun duration
 		"flags"				"97"					// Teleport stun flags
-		// 1: Slows movement
-		// 2: Bonk stun, with stars
-		// 4: Limits movement
-		// 8: Cheer sound
-		// 32: No sound or effect
-		// 64: Third person view and no weapon
-		// 128: Ghost effect
-		// 256: Stun sound
 		"slowdown"			"1.0"					// Teleport stun slowdown
 		"sound"				"false"					// Teleport stun sound
 		"particle"			""						// Teleport stun particle effect
@@ -355,7 +303,7 @@
 		"vo/null.mp3"	"1"
 	}
 	
-	"special_noanims"	// Changes how a custom model is animated
+	"special_noanims"
 	{
 		"custom model animation"	"false"	// Playermodel plays animations
 		"custom model rotates"		"true"	// Playermodel rotates
@@ -364,7 +312,7 @@
 	}
 	
 	
-	"special_weighdown"	// Look down and crouch in midair to fall fast
+	"special_weighdown"
 	{
 		"slot"			"2"			// Charge slot (Only used for sound_ability)
 		"delay"			"3.0"		// Airtime before being able to use
@@ -435,9 +383,6 @@ Handle OverlayTimer[MAXTF2PLAYERS];
 bool OverlayMuffled[MAXTF2PLAYERS];
 
 bool PlayerSuicide[MAXTF2PLAYERS];
-int LastKilled[MAXTF2PLAYERS];
-float LastKilledPos[MAXTF2PLAYERS][3];
-float LastKilledAt[MAXTF2PLAYERS];
 int CloneOwner[MAXTF2PLAYERS];
 int CloneLastTeam[MAXTF2PLAYERS];
 bool CloneIdle[MAXTF2PLAYERS];
@@ -477,7 +422,6 @@ ConVar CvarTimeScale;
 #include "freak_fortress_2/tf2attributes.sp"
 #include "freak_fortress_2/tf2items.sp"
 #include "freak_fortress_2/tf2utils.sp"
-#include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/vscript.sp"
 
 public Plugin myinfo =
@@ -576,8 +520,6 @@ public void OnPluginStart()
 	CvarTimeScale = FindConVar("host_timescale");
 	
 	HookEvent("player_death", OnPlayerDeath, EventHookMode_Post);
-	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
-	HookEvent("player_upgradedobject", OnObjectUpgraded, EventHookMode_Post);
 	HookEvent("object_deflected", OnObjectDeflected, EventHookMode_Post);
 	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_PostNoCopy);
 	HookEvent("arena_round_start", OnRoundStart, EventHookMode_PostNoCopy);
@@ -1478,9 +1420,6 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_overlay", false))
 	{
-		if(cfg.GetBool("killed", false))
-			return;
-		
 		char file[128];
 		cfg.GetString("path", file, sizeof(file));
 		
@@ -1494,17 +1433,14 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
 
-		bool self = cfg.GetBool("boss", false);
-		bool enemies = cfg.GetBool("enemies", true);
-		int only = cfg.GetBool("target", false) ? GetClientOfUserId(FF2R_GetBossData(client).GetInt("target userid")) : 0;
 		int victims;
-		int[] victim = new int[MaxClients];
+		int[] victim = new int[MaxClients - 1];
 		for(int target = 1; target <= MaxClients; target++)
 		{
-			if(target == client ? self : ((target == only && IsClientInGame(target)) || (enemies && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)))
+			if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
 			{
 				GetClientEyePosition(target, pos2);
-				if(target != only && distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
+				if(GetVectorDistance(pos1, pos2, true) > distance)
 					continue;
 				
 				delete OverlayTimer[target];
@@ -1604,23 +1540,11 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 	}
 	else if(!StrContains(ability, "rage_new_weapon", false))
 	{
-		int players[MAXTF2PLAYERS];
-		for(int group; group < Group_MAX; group++)
-		{
-			if(!IsChosen(cfg, group, Group_Boss))
-				continue;
-			
-			int count = GetGroup(client, group, cfg, players);
-			for(int i; i < count; i++)
-			{
-				Rage_NewWeapon(players[i], cfg, ability);
-			}
-		}
+		Rage_NewWeapon(client, cfg, ability);
 	}
 	else if(!StrContains(ability, "rage_cloneattack", false))
 	{
-		if(!cfg.GetBool("sentry", false))
-			Rage_CloneAttack(client, ability, cfg);
+		Rage_CloneAttack(client, cfg);
 	}
 	else if(!StrContains(ability, "rage_matrix_attack", false))
 	{
@@ -1816,20 +1740,6 @@ static void ModifiyBoss(ConfigData boss, ConfigData cfg, bool type)
 	delete snap;
 }
 
-// Before the kill slots are used
-Action OnPlayerKilled(Event event, const char[] name, bool dontBroadcast)
-{
-	int victim = GetClientOfUserId(event.GetInt("userid"));
-	int attacker = GetClientOfUserId(event.GetInt("attacker"));
-	if(victim && attacker && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
-	{
-		LastKilled[attacker] = event.GetInt("userid");
-		GetClientAbsOrigin(victim, LastKilledPos[attacker]);
-		LastKilledAt[attacker] = GetGameTime();
-	}
-	return Plugin_Continue;
-}
-
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	int userid = event.GetInt("userid");
@@ -1965,66 +1875,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 			delete CloneTimer[victim];
 			CloneTimer[victim] = CreateTimer(0.5, Timer_RemoveCloneStatus, victim);
 		}
-		
-		// Comes last, as dying removes the overlay the player had
-		if(victim != attacker && attacker > 0 && attacker <= MaxClients)
-			ShowKillOverlays(attacker, victim);
 	}
-}
-
-static void ShowKillOverlays(int client, int victim)
-{
-	BossData boss = FF2R_GetBossData(client);
-	if(!boss || (!CvarFriendlyFire.BoolValue && GetClientTeam(client) == GetClientTeam(victim)))
-		return;
-	
-	StringMapSnapshot snap = boss.Snapshot();
-	
-	int entries = snap.Length;
-	for(int i; i < entries; i++)
-	{
-		int length = snap.KeyBufferSize(i) + 1;
-		char[] name = new char[length];
-		snap.GetKey(i, name, length);
-		if(StrContains(name, "rage_overlay", false))
-			continue;
-		
-		AbilityData ability = boss.GetAbility(name);
-		if(!ability.IsMyPlugin() || !ability.GetBool("killed", false))
-			continue;
-		
-		int players[1];
-		players[0] = victim;
-		FF2R_EmitBossSound(players, 1, "sound_overlay", client);
-		
-		char file[128];
-		if(!ability.GetString("path", file, sizeof(file)))
-			continue;
-		
-		float duration = GetFormula(ability, "duration", TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : GetClientTeam(client)), 6.0);
-		
-		delete OverlayTimer[victim];
-		
-		SetVariantString(file);
-		AcceptEntityInput(victim, "SetScriptOverlayMaterial", victim, victim);
-		OverlayTimer[victim] = CreateTimer(duration, Timer_RemoveOverlay, victim);
-		OverlayMuffled[victim] = ability.GetBool("muffle");
-		
-		if(ability.GetBool("blind"))
-		{
-			BfWrite msg = view_as<BfWrite>(StartMessageOne("Fade", victim));
-			msg.WriteShort(100);
-			msg.WriteShort(RoundFloat(duration * 500.0));
-			msg.WriteShort(0x0001);
-			msg.WriteByte(0);
-			msg.WriteByte(0);
-			msg.WriteByte(0);
-			msg.WriteByte(255);
-			EndMessage();
-		}
-	}
-	
-	delete snap;
 }
 
 Action Timer_RemoveCloneStatus(Handle timer, int client)
@@ -2115,9 +1966,6 @@ public void Hook_ProjectileSpawned(int entity)
 				char buffer[255];
 				GetEntityClassname(entity, buffer, sizeof(buffer));
 				ConfigData cfg = ability.GetSection(buffer);
-				if(!cfg)
-					cfg = ability.GetSection("all");
-				
 				if(cfg)
 				{
 					if(cfg.GetString("model", buffer, sizeof(buffer)))
@@ -2200,16 +2048,11 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		float pos1[3], pos2[3];
 		GetClientEyePosition(client, pos1);
 		
-		int only = cfg.GetBool("target", false) ? GetTarget(client) : -1;
-		
 		int victims;
 		int[] victim = new int[MaxClients - 1];
 		for(int target = 1; target <= MaxClients; target++)
 		{
 			if(target == client || !IsClientInGame(target) || !IsPlayerAlive(target))
-				continue;
-			
-			if(only != -1 && target != only)
 				continue;
 			
 			if(!friendly)
@@ -2231,7 +2074,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 			}
 			
 			GetClientEyePosition(target, pos2);
-			if(only == -1 && GetVectorDistance(pos1, pos2, true) > distance)
+			if(GetVectorDistance(pos1, pos2, true) > distance)
 				continue;
 			
 			victim[victims++] = target;
@@ -2242,10 +2085,6 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 		if(victims == 0)
 		{
 			duration = 0.0;
-		}
-		else if(only != -1)
-		{
-			// One player is all it can hit, so that isn't a solo rage
 		}
 		else if(victims == 1)
 		{
@@ -2282,7 +2121,7 @@ Action Timer_RageStun(Handle timer, DataPack pack)
 				TF2Tools_StunPlayer(victim[i], duration * GetPlayerStunMulti(victim[i]), slowdown, flags, sound ? client : 0);
 				
 				if(particle[0])
-					AttachParticle(victim[i], particle, duration, 75.0);
+					AttachParticle(victim[i], particle, duration);
 			}
 		}
 	}
@@ -2415,7 +2254,7 @@ Action Timer_RageStunSg(Handle timer, DataPack pack)
 			}
 			
 			if(particle[0] && duration > 0.0)
-				AttachParticle(victim[i], particle, duration, 75.0);
+				AttachParticle(victim[i], particle, duration);
 		}
 	}
 	return Plugin_Continue;
@@ -2470,7 +2309,7 @@ void Rage_TradeSpam(int client, ConfigData cfg, const char[] ability, int phase)
 		if(target != client && IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) != team)
 		{
 			GetClientEyePosition(target, pos2);
-			if(distance > 0.0 && GetVectorDistance(pos1, pos2, true) > distance)
+			if(GetVectorDistance(pos1, pos2, true) > distance)
 				continue;
 			
 			delete OverlayTimer[target];
@@ -2540,14 +2379,6 @@ void Rage_NewWeapon(int client, ConfigData cfg, const char[] ability)
 	{
 		if(slot >= 0 && slot < 6)
 			TF2Tools_RemoveWeaponSlot(client, slot);
-		
-		if(slot == -2)
-		{
-			for(int i; i < 6; i++)
-			{
-				TF2Tools_RemoveWeaponSlot(client, i);
-			}
-		}
 	}
 	
 	int entity = TF2Items_CreateFromCfg(client, classname, cfg, _, Formula_EnemyPlayers);
@@ -2661,26 +2492,10 @@ Action Timer_RemoveItem(Handle timer, DataPack pack)
 	return Plugin_Continue;
 }
 
-void Rage_CloneAttack(int client, const char[] ability, ConfigData cfg)
+void Rage_CloneAttack(int client, ConfigData cfg)
 {
 	int team1 = GetClientTeam(client);
-	int enemies = TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : team1);
-	int amount = RoundToCeil(GetFormula(cfg, "amount", enemies, 1.0));
-	
-	int limit = RoundToCeil(GetFormula(cfg, "limit", enemies));
-	if(limit > 0)
-	{
-		int minions;
-		for(int target = 1; target <= MaxClients; target++)
-		{
-			if(IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) == team1 && FF2R_GetClientMinion(target))
-				minions++;
-		}
-		
-		if(minions >= limit)
-			return;
-	}
-	
+	int amount = RoundToCeil(GetFormula(cfg, "amount", TotalPlayersAliveEnemy(CvarFriendlyFire.BoolValue ? -1 : team1), 1.0));
 	if(amount > 0)
 	{
 		float pos[3];
@@ -2691,31 +2506,6 @@ void Rage_CloneAttack(int client, const char[] ability, ConfigData cfg)
 		bool lowPrio = cfg.GetBool("low prio", false);
 
 		ConfigData minion = cfg.GetSection("character");
-		
-		if(cfg.GetBool("killed", false))
-		{
-			int target = GetClientOfUserId(LastKilled[client]);
-			if(!target || (FF2R_GetBossData(target) && !CloneLowPrio[target] && !allowBosses))
-				return;
-			
-			float within = cfg.GetFloat("killed within");
-			if(within > 0.0)
-			{
-				if(GetGameTime() > LastKilledAt[client] + within)
-					return;
-				
-				LastKilled[client] = 0;
-			}
-			
-			// The game is still busy with their death
-			DataPack pack;
-			CreateDataTimer(0.1, Timer_CloneKilled, pack, TIMER_FLAG_NO_MAPCHANGE);
-			pack.WriteCell(GetClientUserId(client));
-			pack.WriteCell(GetClientUserId(target));
-			pack.WriteFloatArray(LastKilledPos[client], sizeof(LastKilledPos[]));
-			pack.WriteString(ability);
-			return;
-		}
 		
 		int victims;
 		int[][] victim = new int[MaxClients - 1][2];
@@ -2783,93 +2573,6 @@ void Rage_CloneAttack(int client, const char[] ability, ConfigData cfg)
 	}
 }
 
-void OnObjectUpgraded(Event event, const char[] name, bool dontBroadcast)
-{
-	int entity = event.GetInt("index");
-	if(entity <= MaxClients || !IsValidEntity(entity))
-		return;
-	
-	char classname[64];
-	if(!GetEntityClassname(entity, classname, sizeof(classname)) || !StrEqual(classname, "obj_sentrygun"))
-		return;
-	
-	int client = GetEntPropEnt(entity, Prop_Send, "m_hBuilder");
-	if(client < 1 || client > MaxClients)
-		return;
-	
-	BossData boss = FF2R_GetBossData(client);
-	if(!boss)
-		return;
-	
-	StringMapSnapshot snap = boss.Snapshot();
-	int entries = snap.Length;
-	for(int i; i < entries; i++)
-	{
-		char key[64];
-		snap.GetKey(i, key, sizeof(key));
-		if(StrContains(key, "rage_cloneattack", false))
-			continue;
-		
-		AbilityData cfg = boss.GetAbility(key);
-		if(!cfg.IsMyPlugin() || !cfg.GetBool("sentry", false))
-			continue;
-		
-		// Waits until somebody is dead
-		DataPack pack;
-		CreateDataTimer(0.2, Timer_CloneSentry, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
-		pack.WriteCell(GetClientUserId(client));
-		pack.WriteCell(EntIndexToEntRef(entity));
-		pack.WriteString(key);
-		break;
-	}
-	delete snap;
-}
-
-Action Timer_CloneSentry(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	int entity = EntRefToEntIndex(pack.ReadCell());
-	RoundState state = GameRules_GetRoundState();
-	if(!client || !IsPlayerAlive(client) || entity == INVALID_ENT_REFERENCE || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
-		return Plugin_Stop;
-	
-	char ability[64];
-	pack.ReadString(ability, sizeof(ability));
-	
-	BossData boss = FF2R_GetBossData(client);
-	AbilityData cfg;
-	if(boss)
-		cfg = boss.GetAbility(ability);
-	
-	if(!cfg || GetEntPropEnt(entity, Prop_Send, "m_hBuilder") != client)
-		return Plugin_Stop;
-	
-	if(GetEntProp(entity, Prop_Send, "m_bCarried") || GetEntProp(entity, Prop_Send, "m_bPlacing"))
-		return Plugin_Continue;
-	
-	bool allowBosses = cfg.GetBool("allow bosses", false);
-	int count;
-	int[] targets = new int[MaxClients];
-	for(int target = 1; target <= MaxClients; target++)
-	{
-		if(target != client && IsClientInGame(target) && !IsPlayerAlive(target) && GetClientTeam(target) > TFTeam_Spectator && (allowBosses || CloneLowPrio[target] || !FF2R_GetBossData(target)))
-			targets[count++] = target;
-	}
-	
-	if(!count)
-		return Plugin_Continue;
-	
-	float pos[3];
-	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
-	RemoveEntity(entity);
-	
-	int victim[1][2];
-	victim[0][0] = targets[GetURandomInt() % count];
-	SpawnCloneList(victim, 1, cfg.GetSection("character"), cfg.GetBool("die on boss death", true) ? client : -1, GetClientTeam(client), pos, cfg);
-	return Plugin_Stop;
-}
-
 int CloneSorting(int[] elem1, int[] elem2, const int[][] array, Handle hndl)
 {
 	if(elem1[1] > elem2[1])
@@ -2881,34 +2584,6 @@ int CloneSorting(int[] elem1, int[] elem2, const int[][] array, Handle hndl)
 	return 0;
 }
 
-Action Timer_CloneKilled(Handle timer, DataPack pack)
-{
-	pack.Reset();
-	int client = GetClientOfUserId(pack.ReadCell());
-	int target = GetClientOfUserId(pack.ReadCell());
-	RoundState state = GameRules_GetRoundState();
-	if(!client || !target || !IsPlayerAlive(client) || IsPlayerAlive(target) || GetClientTeam(target) <= TFTeam_Spectator || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
-		return Plugin_Continue;
-	
-	float pos[3];
-	pack.ReadFloatArray(pos, sizeof(pos));
-	char ability[64];
-	pack.ReadString(ability, sizeof(ability));
-	
-	BossData boss = FF2R_GetBossData(client);
-	AbilityData cfg;
-	if(boss)
-		cfg = boss.GetAbility(ability);
-	
-	if(!cfg)
-		return Plugin_Continue;
-	
-	int victim[1][2];
-	victim[0][0] = target;
-	SpawnCloneList(victim, 1, cfg.GetSection("character"), cfg.GetBool("die on boss death", true) ? client : -1, GetClientTeam(client), pos, cfg);
-	return Plugin_Continue;
-}
-
 void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int team, const float pos[3], ConfigData ability)
 {
 	bool rivalTeam = ability.GetBool("rival", false);
@@ -2916,18 +2591,6 @@ void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int 
 	bool lowPrio = ability.GetBool("low prio", false);
 	bool highPrio = ability.GetBool("high prio", false);
 	bool weaponsOnly = (cfg && ability.GetBool("weapons only", false));
-	
-	int kinds = 1;
-	if(cfg)
-	{
-		char key[24];
-		FormatEx(key, sizeof(key), "character %d", kinds + 1);
-		while(ability.GetSection(key))
-		{
-			kinds++;
-			FormatEx(key, sizeof(key), "character %d", kinds + 1);
-		}
-	}
 	
 	if(rivalTeam)
 		team = (team == 2) ? 3 : 2;
@@ -2946,17 +2609,7 @@ void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int 
 		
 		if(cfg)
 		{
-			int kind = kinds > 1 ? GetRandomInt(1, kinds) : 1;
-			if(kind == 1)
-			{
-				FF2R_CreateBoss(client, cfg, team);
-			}
-			else
-			{
-				char key[24];
-				FormatEx(key, sizeof(key), "character %d", kind);
-				FF2R_CreateBoss(client, ability.GetSection(key), team);
-			}
+			FF2R_CreateBoss(client, cfg, team);
 		}
 		else
 		{
@@ -3031,7 +2684,7 @@ void Rage_MatrixAttack(int client, ConfigData cfg, const char[] ability)
 	
 	char particle[48];
 	if(cfg.GetString("particle", particle, sizeof(particle), team % 2 ? "scout_dodge_blue" : "scout_dodge_red"))
-		AttachParticle(client, particle, duration, 75.0);
+		AttachParticle(client, particle, duration);
 	
 	float gameTime = GetGameTime();
 	MatrixFor[client] = gameTime + duration;
@@ -3271,7 +2924,7 @@ void Rage_TeleportToTarget(int client, int target, ConfigData cfg)
 
 		char particle[48];
 		if(cfg.GetString("particle", particle, sizeof(particle)))
-			AttachParticle(client, particle, stun, 75.0);
+			AttachParticle(client, particle, stun);
 
 		DataPack pack;
 		CreateDataTimer(stun, Timer_RestoreCollision, pack, TIMER_FLAG_NO_MAPCHANGE);
@@ -3492,6 +3145,35 @@ bool IsInvuln(int client)
 		TF2_IsPlayerInCondition(client, TFCond_Bonked) ||
 		TF2_IsPlayerInCondition(client, TFCond_HalloweenGhostMode) ||
 		!GetEntProp(client, Prop_Data, "m_takedamage"));
+}
+
+int AttachParticle(int entity, const char[] name, float lifetime)
+{
+	int particle = CreateEntityByName("info_particle_system");
+	if(particle != -1)
+	{
+		float position[3];
+		GetEntPropVector(entity, Prop_Send, "m_vecOrigin", position);
+		position[2] += 75.0;
+		TeleportEntity(particle, position);
+		
+		DispatchKeyValue(particle, "effect_name", name);
+		DispatchSpawn(particle);
+		
+		SetVariantString("!activator");
+		AcceptEntityInput(particle, "SetParent", entity);
+		SetEntPropEnt(particle, Prop_Send, "m_hOwnerEntity", entity);
+		
+		ActivateEntity(particle);
+		AcceptEntityInput(particle, "start");
+		
+		char buffer[64];
+		FormatEx(buffer, sizeof(buffer), "OnUser1 !self:Kill::%.1f:1", lifetime);
+		SetVariantString(buffer);
+		AcceptEntityInput(particle, "AddOutput");
+		AcceptEntityInput(particle, "FireUser1");
+	}
+	return particle;
 }
 
 void ConstrainDistance(const float[] startPoint, float[] endPoint, float distance, float maxDistance)

@@ -1,5 +1,5 @@
 /*
-	"rage_random_slot"	// Activates random slots
+	"rage_random_slot"
 	{
 		"slot"			"0"	// Ability slot
 		
@@ -12,7 +12,7 @@
 	}
 
 
-	"rage_sentry_buster"	// Explodes like a Sentry Buster
+	"rage_sentry_buster"
 	{
 		"slot"			"0"	// Ability slot
 		
@@ -23,13 +23,13 @@
 	}
 
 
-	"special_announcer"	// Plays the Mann vs. Machine announcer's lines
+	"special_announcer"
 	{
 		"plugin_name"	"ff2r_gray_abilities"
 	}
 
 
-	"special_bomb_point"	// A bomb to carry to the control point
+	"special_bomb_point"
 	{
 		"minions"	"true"	// If only minions can pick up the bomb
 
@@ -41,20 +41,20 @@
 	}
 
 
-	"special_interval"	// Activates slots again and again
+	"special_interval"
 	{
-		"mintime"	"20.0"	// Minimum time between activations. If left blank, "maxtime" is used. Formulas supported
-		"maxtime"	"20.0"	// Maximum time between activations. If left blank, "mintime" is used. Formulas supported
+		"mintime"	"20.0"	// Minimum time between activations. If left blank, "mintime" is used. Formulas supported
+		"maxtime"	"20.0"	// Maximum time between activations. If left blank, "maxtime" is used. Formulas supported
 		
-		"low"		"6"		// Lowest ability slot to activate. If left blank, "high" is used
-		"high"		"6"		// Highest ability slot to activate. If left blank, "low" is used
+		"low"		"6"		// Lowest ability slot to activate. If left blank, "low" is used
+		"high"		"6"		// Highest ability slot to activate. If left blank, "high" is used
 		"rand"		"false"	// If to randomly pick one ability slot instead of all
 
 		"plugin_name"	"ff2r_gray_abilities"
 	}
 
 
-	"special_minion_master"	// Minions are stunned when the boss dies
+	"special_minion_master"
 	{
 		"stun on death"	"20.0"	// Time to stun team's minions on death
 		"boss refund"	"40.0"	// RAGE refund for killing a boss minion
@@ -63,13 +63,13 @@
 	}
 
 
-	"special_mvm_teleporter"	// Minions appear at the Engineer minion's teleporter
+	"special_mvm_teleporter"
 	{
 		"plugin_name"	"ff2r_gray_abilities"
 	}
 
 
-	"special_robot"	// Sounds like a robot
+	"special_robot"
 	{
 		"giant"	"0"	// If to use giant sound variants (2 for Sentry Buster)
 		"vip"	"0"	// Announce their arrival (1 is Engineer, 2 is Spy, 3 is Sentry Buster, 4 is Boss Bot)

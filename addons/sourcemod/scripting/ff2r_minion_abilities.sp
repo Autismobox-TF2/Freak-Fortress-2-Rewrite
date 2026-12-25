@@ -103,6 +103,32 @@
 	{
 		"player/taunt_launcher_hit.wav"	""
 	}
+	
+	"rage_minions"	// Brings dead players back as minions
+	{
+		"slot"				"0"			// Ability slot
+		"amount"			"n/3 + 1"	// How many (Can be a formula)
+		"limit"				"0"			// Brings nobody back while this many minions are alive on the boss's team, 0 for no limit (Can be a formula)
+		"killed"			"false"		// If only the player the boss just killed comes back, where they died. For a kill slot
+		"killed within"		"0.0"		// With "killed", for another slot: how long ago the last kill can be. Each kill works once. 0 for no limit
+		"sentry"			"false"		// If one dead player comes back at each Sentry Gun of the boss that is upgraded, which is then gone. The slot isn't used
+		"die on boss death"	"true"		// If they die when the boss dies
+		"allow bosses"		"false"		// If dead bosses can come back too, as something else
+		"rival"				"false"		// If they join the other team
+		"move to spawn"		"false"		// If they start in the spawn room instead of at the boss
+		"low prio"			"false"		// If they can become another kind of minion later, also while they are alive
+		"high prio"			"false"		// If they count as real players instead of minions
+		"weapons only"		"false"		// If the character is only for their weapons and looks, and they aren't bosses
+		
+		"character"
+		{
+			// Boss Config
+		}
+		
+		// More kinds of minions, one is picked at random for each: "character 2", "character 3"...
+		
+		"plugin_name"		"ff2r_minion_abilities"
+	}
 */
 
 #include <sourcemod>
@@ -121,9 +147,25 @@
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
 
-#include "freak_fortress_2/parts.sp"
-#include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2tools.sp"
+#include "freak_fortress_2/formula_parser.sp"
+#include "freak_fortress_2/parts.sp"
+#include "freak_fortress_2/player_count.sp"
+#include "freak_fortress_2/subplugin.sp"
+#include "freak_fortress_2/tf2attributes.sp"
+
+bool PlayerSuicide[MAXTF2PLAYERS];
+
+int LastKilled[MAXTF2PLAYERS];	// For "rage_minions" with "killed"
+float LastKilledPos[MAXTF2PLAYERS][3];
+float LastKilledAt[MAXTF2PLAYERS];
+
+int CloneOwner[MAXTF2PLAYERS];
+int CloneLastTeam[MAXTF2PLAYERS];
+bool CloneIdle[MAXTF2PLAYERS];
+bool CloneLowPrio[MAXTF2PLAYERS];
+bool CloneRemoveCfg[MAXTF2PLAYERS];
+Handle CloneTimer[MAXTF2PLAYERS];
 
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
@@ -153,6 +195,16 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
+	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
+	HookEvent("player_upgradedobject", OnObjectUpgraded);
+	HookEvent("teamplay_round_win", OnRoundEnd, EventHookMode_PostNoCopy);
+	HookEvent("arena_round_start", OnSetupFinished, EventHookMode_PostNoCopy);
+	HookEvent("teamplay_setup_finished", OnSetupFinished, EventHookMode_PostNoCopy);
+	
+	AddCommandListener(OnSuicide, "explode");
+	AddCommandListener(OnSuicide, "kill");
+	
+	Attrib_PluginStart();
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 
@@ -184,6 +236,12 @@ public void OnPluginEnd()
 {
 	for(int client = 1; client <= MaxClients; client++)
 	{
+		if(CloneOwner[client] > 0 && IsClientInGame(client))
+			ForcePlayerSuicide(client);
+	}
+	
+	for(int client = 1; client <= MaxClients; client++)
+	{
 		if(IsClientInGame(client))
 			SwitchBack(client);
 	}
@@ -205,6 +263,7 @@ public void OnClientPutInServer(int client)
 
 public void OnClientDisconnect(int client)
 {
+	ForgetClone(client);
 	LivesUsed[client] = 0;
 	MarkersLeft[client] = 0;
 	SwitchedBy[client] = 0;
@@ -232,6 +291,9 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 
 public void FF2R_OnBossRemoved(int client)
 {
+	CloneRemoveCfg[client] = false;
+	KillClones(client);
+	
 	BossLife[client]++;
 
 	for(int target = 1; target <= MaxClients; target++)
@@ -248,6 +310,14 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 {
+	if(!StrContains(ability, "rage_minions", false))
+	{
+		if(!cfg.GetBool("sentry", false))
+			Rage_Minions(client, ability, cfg);
+		
+		return;
+	}
+	
 	if(!StrContains(ability, "rage_target_boss", false))
 	{
 		int target = GetTarget(client);
@@ -264,16 +334,27 @@ public void OnLibraryAdded(const char[] name)
 {
 	Subplugin_LibraryAdded(name);
 	TF2Tools_LibraryAdded(name);
+	Attrib_LibraryAdded(name);
 }
 
 public void OnLibraryRemoved(const char[] name)
 {
 	Subplugin_LibraryRemoved(name);
 	TF2Tools_LibraryRemoved(name);
+	Attrib_LibraryRemoved(name);
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	if(victim && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	{
+		KillClones(victim);
+		
+		delete CloneTimer[victim];
+		CloneTimer[victim] = CreateTimer(0.5, Timer_RemoveCloneStatus, victim);
+	}
+	
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(client && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
@@ -804,4 +885,470 @@ void RollOver(int client, ConfigData cfg, float speed)
 bool RollReaches(const float pos[3], const float other[3], float reach, float height)
 {
 	return FloatAbs(pos[0] - other[0]) <= reach && FloatAbs(pos[1] - other[1]) <= reach && other[2] + 63.0 >= pos[2] - 20.0 && other[2] <= pos[2] + height;
+}
+
+void ForgetClone(int client)
+{
+	CloneOwner[client] = 0;
+	CloneIdle[client] = false;
+	CloneLowPrio[client] = false;
+	delete CloneTimer[client];
+}
+
+void KillClones(int client)
+{
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(CloneOwner[target] == client)
+			ForcePlayerSuicide(target);
+	}
+}
+
+void OnSetupFinished(Event event, const char[] name, bool dontBroadcast)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		PlayerSuicide[client] = false;
+	}
+}
+
+void OnRoundEnd(Event event, const char[] name, bool dontBroadcast)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+			ForgetClone(client);
+	}
+}
+
+// Who kills themselves is the last to be brought back
+Action OnSuicide(int client, const char[] command, int argc)
+{
+	PlayerSuicide[client] = true;
+	return Plugin_Continue;
+}
+
+public void FF2R_OnBossEquipped(int client, bool weapons)
+{
+	if(weapons && CloneRemoveCfg[client])
+		RequestFrame(RemoveCloneCfg, GetClientUserId(client));
+}
+
+// Minions are hard to hurt until they move, or for 20 seconds at most
+public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float vel[3], const float angles[3])
+{
+	if(CloneIdle[client] && (buttons || vel[0] || vel[1] || vel[2]) && !TF2_IsPlayerInCondition(client, TFCond_HalloweenKartNoTurn))
+	{
+		TF2Tools_RemoveCondition(client, TFCond_DisguisedAsDispenser);
+		TF2Tools_RemoveCondition(client, TFCond_UberchargedOnTakeDamage);
+		TF2Tools_RemoveCondition(client, TFCond_MegaHeal);
+	}
+}
+
+public void TF2_OnConditionRemoved(int client, TFCond cond)
+{
+	if(cond == TFCond_DisguisedAsDispenser)
+		CloneIdle[client] = false;
+}
+
+// Before the kill slots are used
+Action OnPlayerKilled(Event event, const char[] name, bool dontBroadcast)
+{
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if(victim && attacker && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
+	{
+		LastKilled[attacker] = event.GetInt("userid");
+		GetClientAbsOrigin(victim, LastKilledPos[attacker]);
+		LastKilledAt[attacker] = GetGameTime();
+	}
+	return Plugin_Continue;
+}
+
+void RemoveCloneCfg(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(CloneRemoveCfg[client])
+	{
+		FF2R_SetBossData(client, null, true);
+		SetEntProp(client, Prop_Send, "m_bForcedSkin", false);
+		SetEntProp(client, Prop_Send, "m_nForcedSkin", 0);
+		SetEntProp(client, Prop_Send, "m_iPlayerSkinOverride", 0);
+		Attrib_Remove(client, "major move speed bonus", 442);
+		Attrib_Remove(client, "max health additive bonus", 26);
+		Attrib_Remove(client, "healing received penalty", 734);
+		Attrib_Remove(client, "reduced_healing_from_medics", 740);
+	}
+}
+
+Action Timer_RemoveCloneStatus(Handle timer, int client)
+{
+	if(CloneOwner[client])
+	{
+		CloneOwner[client] = 0;
+		FF2R_CreateBoss(client, null);
+		ChangeClientTeam(client, CloneLastTeam[client]);
+	}
+	
+	CloneIdle[client] = false;
+	CloneLowPrio[client] = false;
+	CloneTimer[client] = null;
+	return Plugin_Continue;
+}
+
+void Rage_Minions(int client, const char[] ability, ConfigData cfg)
+{
+	int team1 = GetClientTeam(client);
+	int amount = RoundToCeil(GetFormula(cfg, "amount", client, 1.0));
+	
+	int limit = RoundToCeil(GetFormula(cfg, "limit", client));
+	if(limit > 0)
+	{
+		int minions;
+		for(int target = 1; target <= MaxClients; target++)
+		{
+			if(IsClientInGame(target) && IsPlayerAlive(target) && GetClientTeam(target) == team1 && FF2R_GetClientMinion(target))
+				minions++;
+		}
+		
+		if(minions >= limit)
+			return;
+	}
+	
+	if(amount > 0)
+	{
+		float pos[3];
+		GetEntPropVector(client, Prop_Send, "m_vecOrigin", pos);
+		
+		int owner = cfg.GetBool("die on boss death", true) ? client : -1;
+		bool allowBosses = cfg.GetBool("allow bosses", false);
+		bool lowPrio = cfg.GetBool("low prio", false);
+
+		ConfigData minion = cfg.GetSection("character");
+		
+		if(cfg.GetBool("killed", false))
+		{
+			int target = GetClientOfUserId(LastKilled[client]);
+			if(!target || (FF2R_GetBossData(target) && !CloneLowPrio[target] && !allowBosses))
+				return;
+			
+			float within = cfg.GetFloat("killed within");
+			if(within > 0.0)
+			{
+				if(GetGameTime() > LastKilledAt[client] + within)
+					return;
+				
+				LastKilled[client] = 0;
+			}
+			
+			// The game is still busy with their death
+			DataPack pack;
+			CreateDataTimer(0.1, Timer_CloneKilled, pack, TIMER_FLAG_NO_MAPCHANGE);
+			pack.WriteCell(GetClientUserId(client));
+			pack.WriteCell(GetClientUserId(target));
+			pack.WriteFloatArray(LastKilledPos[client], sizeof(LastKilledPos[]));
+			pack.WriteString(ability);
+			return;
+		}
+		
+		int victims;
+		int[][] victim = new int[MaxClients - 1][2];
+		for(int target = 1; target <= MaxClients; target++)
+		{
+			if(client == target || !IsClientInGame(target))
+				continue;
+			
+			if(CloneLowPrio[target])
+			{
+				// Don't resummon low prio
+				if(lowPrio)
+					continue;
+			}
+
+			if(FF2R_GetBossData(target))
+			{
+				// Don't summon bosses (unless low prio)
+				if(!CloneLowPrio[target] && !allowBosses)
+					continue;
+			}
+			
+			int team2 = GetClientTeam(target);
+
+			// +4 for the same team
+			int points = (team1 == team2) ? 4 : 0;
+
+			if(IsPlayerAlive(target) && FF2R_GetClientMinion(target) != 2)
+			{
+				// Don't steal alive players
+				if(team1 != team2)
+					continue;
+			}
+			else
+			{
+				// Don't summon dead spectators
+				if(team2 <= TFTeam_Spectator)
+					continue;
+				
+				// +2 for being dead already
+				points += 2;
+			}
+
+			if(!PlayerSuicide[target])
+			{
+				// +1 for being a good person
+				points++;
+			}
+
+			victim[victims][0] = target;
+			victim[victims][1] = points;
+			victims++;
+		}
+		
+		if(victims)
+		{
+			if(victims > amount)
+			{
+				SortCustom2D(victim, victims, CloneSorting);
+				victims = amount;
+			}
+			
+			SpawnCloneList(victim, victims, minion, owner, team1, pos, cfg);
+		}
+	}
+}
+
+int CloneSorting(int[] elem1, int[] elem2, const int[][] array, Handle hndl)
+{
+	if(elem1[1] > elem2[1])
+		return -1;
+	
+	if(elem1[1] < elem2[1])
+		return 1;
+	
+	return 0;
+}
+
+Action Timer_CloneKilled(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	int target = GetClientOfUserId(pack.ReadCell());
+	RoundState state = GameRules_GetRoundState();
+	if(!client || !target || !IsPlayerAlive(client) || IsPlayerAlive(target) || GetClientTeam(target) <= TFTeam_Spectator || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
+		return Plugin_Continue;
+	
+	float pos[3];
+	pack.ReadFloatArray(pos, sizeof(pos));
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg)
+		return Plugin_Continue;
+	
+	int victim[1][2];
+	victim[0][0] = target;
+	SpawnCloneList(victim, 1, cfg.GetSection("character"), cfg.GetBool("die on boss death", true) ? client : -1, GetClientTeam(client), pos, cfg);
+	return Plugin_Continue;
+}
+
+void OnObjectUpgraded(Event event, const char[] name, bool dontBroadcast)
+{
+	int entity = event.GetInt("index");
+	if(entity <= MaxClients || !IsValidEntity(entity))
+		return;
+	
+	char classname[64];
+	if(!GetEntityClassname(entity, classname, sizeof(classname)) || !StrEqual(classname, "obj_sentrygun"))
+		return;
+	
+	int client = GetEntPropEnt(entity, Prop_Send, "m_hBuilder");
+	if(client < 1 || client > MaxClients)
+		return;
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss)
+		return;
+	
+	StringMapSnapshot snap = boss.Snapshot();
+	int entries = snap.Length;
+	for(int i; i < entries; i++)
+	{
+		char key[64];
+		snap.GetKey(i, key, sizeof(key));
+		if(StrContains(key, "rage_minions", false))
+			continue;
+		
+		AbilityData cfg = boss.GetAbility(key);
+		if(!cfg.IsMyPlugin() || !cfg.GetBool("sentry", false))
+			continue;
+		
+		// Waits until somebody is dead
+		DataPack pack;
+		CreateDataTimer(0.2, Timer_CloneSentry, pack, TIMER_FLAG_NO_MAPCHANGE|TIMER_REPEAT);
+		pack.WriteCell(GetClientUserId(client));
+		pack.WriteCell(EntIndexToEntRef(entity));
+		pack.WriteString(key);
+		break;
+	}
+	delete snap;
+}
+
+Action Timer_CloneSentry(Handle timer, DataPack pack)
+{
+	pack.Reset();
+	int client = GetClientOfUserId(pack.ReadCell());
+	int entity = EntRefToEntIndex(pack.ReadCell());
+	RoundState state = GameRules_GetRoundState();
+	if(!client || !IsPlayerAlive(client) || entity == INVALID_ENT_REFERENCE || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
+		return Plugin_Stop;
+	
+	char ability[64];
+	pack.ReadString(ability, sizeof(ability));
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility(ability);
+	
+	if(!cfg || GetEntPropEnt(entity, Prop_Send, "m_hBuilder") != client)
+		return Plugin_Stop;
+	
+	if(GetEntProp(entity, Prop_Send, "m_bCarried") || GetEntProp(entity, Prop_Send, "m_bPlacing"))
+		return Plugin_Continue;
+	
+	bool allowBosses = cfg.GetBool("allow bosses", false);
+	int count;
+	int[] targets = new int[MaxClients];
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(target != client && IsClientInGame(target) && !IsPlayerAlive(target) && GetClientTeam(target) > TFTeam_Spectator && (allowBosses || CloneLowPrio[target] || !FF2R_GetBossData(target)))
+			targets[count++] = target;
+	}
+	
+	if(!count)
+		return Plugin_Continue;
+	
+	float pos[3];
+	GetEntPropVector(entity, Prop_Data, "m_vecAbsOrigin", pos);
+	RemoveEntity(entity);
+	
+	int victim[1][2];
+	victim[0][0] = targets[GetURandomInt() % count];
+	SpawnCloneList(victim, 1, cfg.GetSection("character"), cfg.GetBool("die on boss death", true) ? client : -1, GetClientTeam(client), pos, cfg);
+	return Plugin_Stop;
+}
+
+void SpawnCloneList(int[][] clients, int amount, ConfigData cfg, int owner, int team, const float pos[3], ConfigData ability)
+{
+	bool rivalTeam = ability.GetBool("rival", false);
+	bool teleToSpawn = ability.GetBool("move to spawn", false);
+	bool lowPrio = ability.GetBool("low prio", false);
+	bool highPrio = ability.GetBool("high prio", false);
+	bool weaponsOnly = (cfg && ability.GetBool("weapons only", false));
+	
+	int kinds = 1;
+	if(cfg)
+	{
+		char key[24];
+		FormatEx(key, sizeof(key), "character %d", kinds + 1);
+		while(ability.GetSection(key))
+		{
+			kinds++;
+			FormatEx(key, sizeof(key), "character %d", kinds + 1);
+		}
+	}
+	
+	if(rivalTeam)
+		team = (team == 2) ? 3 : 2;
+	
+	float vel[3];
+	for(int i; i < amount; i++)
+	{
+		int client = clients[i][0];
+		
+		if(!CloneOwner[client])
+			CloneLastTeam[client] = GetClientTeam(client);
+		
+		CloneLowPrio[client] = lowPrio;
+		CloneRemoveCfg[client] = weaponsOnly;
+		delete CloneTimer[client];
+		
+		if(cfg)
+		{
+			int kind = kinds > 1 ? GetRandomInt(1, kinds) : 1;
+			if(kind == 1)
+			{
+				FF2R_CreateBoss(client, cfg, team);
+			}
+			else
+			{
+				char key[24];
+				FormatEx(key, sizeof(key), "character %d", kind);
+				FF2R_CreateBoss(client, ability.GetSection(key), team);
+			}
+		}
+		else
+		{
+			ChangeClientTeam(client, team);
+		}
+
+		FF2R_SetClientMinion(client, highPrio ? 0 : 1);
+		
+		CloneOwner[client] = owner;
+		
+		vel[0] = GetRandomFloat(-500.0, 500.0);
+		vel[1] = GetRandomFloat(-500.0, 500.0);
+		vel[2] = GetRandomFloat(300.0, 500.0);
+		
+		TF2Tools_RespawnPlayer(client);
+		SetEntProp(client, Prop_Send, "m_bDucked", true);
+		SetEntityFlags(client, GetEntityFlags(client) | FL_DUCKING);
+
+		if(!teleToSpawn)
+			TeleportEntity(client, pos, _, vel);
+		
+		// Lessen the strength cap between active and AFK players
+		if(TF2Tools_Loaded())
+		{
+			CloneIdle[client] = true;
+			TF2Tools_AddCondition(client, TFCond_HalloweenKartNoTurn, 2.0);
+			TF2Tools_AddCondition(client, TFCond_DisguisedAsDispenser, 20.0);
+			TF2Tools_AddCondition(client, TFCond_UberchargedOnTakeDamage, 20.0);
+			TF2Tools_AddCondition(client, TFCond_MegaHeal, 15.0);
+		}
+		
+		if(owner > 0)
+			SDKHook(client, SDKHook_OnTakeDamage, CloneTakeDamage);
+
+		ClientCommand(client, "playgamesound ui/system_message_alert.wav");
+	}
+}
+
+Action CloneTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	if(CloneIdle[victim])
+	{
+		if(attacker > MaxClients && damage > 10.0)
+		{
+			if(CloneOwner[victim] > 0)
+			{
+				static const float vel[] = {90.0, 0.0, 0.0};
+				
+				float pos[3];
+				GetEntPropVector(CloneOwner[victim], Prop_Send, "m_vecOrigin", pos);
+				TeleportEntity(victim, pos, _, vel);
+				return Plugin_Handled;
+			}
+		}
+	}
+	else
+	{
+		SDKUnhook(victim, SDKHook_OnTakeDamage, CloneTakeDamage);
+	}
+	return Plugin_Continue;
 }

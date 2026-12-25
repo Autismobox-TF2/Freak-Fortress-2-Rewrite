@@ -1,5 +1,5 @@
 /*
-	"rage_danmaku_condition"	// Gives conditions and more damage, and nearby players react with a voice line
+	"rage_danmaku_condition"
 	{
 		"slot"		"0"		// Ability slot
 		"damage"	"1.5"	// Damage multiplier
@@ -20,14 +20,13 @@
 	}
 
 
-	"rage_danmaku_teleport"	// Gives teleports to where the boss is looking
+	"rage_danmaku_teleport"
 	{
 		"slot"			"0"		// Ability slot
 		"charges"		"2"		// Teleports charges on ability
 		"add"			"true"	// Add charges instead of overriding
 		
 		"button"		"11"			// Button type (11=M2, 13=Reload, 25=M3)
-		"instant"		"false"			// Teleport right away, without charges or the button above
 		"distance"		"9999.9"		// Maximum distance
 		"oldparticle"	"ghost_smoke"	// Particle at old position
 		"newparticle"	"ghost_smoke"	// Particle at new position
@@ -44,7 +43,7 @@
 	}
 
 
-	"rage_danmaku_resupply"	// Gives new weapons, and can raise the difficulty
+	"rage_danmaku_resupply"
 	{
 		"slot"			"0"			// Ability slot
 		"difficulty"	"0"			// Difficulty increase
@@ -61,7 +60,7 @@
 	}
 
 
-	"special_danmaku_soul"	// Changes class and weapons during the round, for projectile bosses
+	"special_danmaku_soul"
 	{
 		"projectiles"	"true"		// If to remove all owned projectiles on swap
 		"killmelee"		"sawblade"	// Kill feed for melee
@@ -142,7 +141,7 @@
 	}
 
 
-	"special_danmaku_changes"	// Changes the attributes of weapons that players carry
+	"special_danmaku_changes"
 	{
 		// If a weapon is found, it will override the specific attribute (over FF2 weapon changes)
 		// If "strip" is on, it will remove ALL attributes including FF2 weapon changes
@@ -160,7 +159,7 @@
 	}
 
 
-	"special_danmaku_waves"	// Players have to survive a number of timed waves
+	"special_danmaku_waves"
 	{
 		"time"				"(15*w)+60"	// Time between waves, w being current wave ("Wave 1/5" = 0)
 		"maxwaves"			"5"			// Max number of waves, if over, boss loses
@@ -185,7 +184,7 @@
 	}
 
 
-	"special_danmaku_killtrack"	// Keeps count of the boss's kills between rounds
+	"special_danmaku_killtrack"
 	{
 		"plugin_name"	"ff2r_danmaku_abilities"
 	}
@@ -693,12 +692,6 @@ public void FF2R_OnAbility(int client, const char[] name, AbilityData ability)
 	}
 	else if(!StrContains(name, "rage_danmaku_teleport", false))
 	{
-		if(ability.GetBool("instant"))
-		{
-			TryTeleport(client, ability);
-			return;
-		}
-		
 		if(!PointTeleports[client])
 		{
 			AbilityData cfg = FF2R_GetBossData(client).GetAbility("special_mobility");
@@ -1656,10 +1649,7 @@ bool TryTeleport(int client, ConfigData ability)
 		maxDist = distance - 1.0;	// shave just a tiny bit off the end position so our point isn't directly on top of a wall
 	
 	ConstrainDistance(startPos, endPos, distance, maxDist);
-
-	// The tests below leave out an axis on which both positions are the same
-	testPos = endPos;
-
+		
 	float mins[3] = {-24.0, -24.0, 0.0};
 	float maxs[3] = {24.0, 24.0, 82.0};
 	ScaleVector(mins, size);

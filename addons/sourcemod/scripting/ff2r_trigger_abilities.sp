@@ -1381,6 +1381,9 @@ void CheckButtons(int client, int buttons)
 
 bool ButtonReady(int client, BossData boss, ConfigData cfg, int index)
 {
+	if(boss.GetBool("moving", false))	// In the middle of "rage_lunge" or "rage_slam"
+		return false;
+	
 	if(GetGameTime() < ButtonReadyAt[client][index] || boss.GetFloat("charge0") < cfg.GetFloat("cost"))
 		return false;
 	
