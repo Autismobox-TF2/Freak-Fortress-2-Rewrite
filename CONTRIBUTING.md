@@ -14,11 +14,21 @@ A new boss does not belong here. Neither does an ability that does several thing
 ## Making a change
 
 1. Look in [docs/porting-todo.md](docs/porting-todo.md) for an existing item.
-2. Branch from `main` and keep the pull request to one change.
+2. Open an issue for the bug or the feature, unless there is one already. Then branch from `main` and make one small change that solves it. See "Issues and pull requests" below.
 3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards.
 4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
 5. Compile, then test on a server.
 6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
+
+## Issues and pull requests
+
+Make pull requests as small as possible, and make them often.
+
+- **An issue comes first.** Every pull request solves an issue that was opened before it, and says so with `Fixes #number`. This includes documentation and tools.
+- **One pull request solves one issue.** Two bugs are two issues and two pull requests, even when they are in the same file.
+- **Keep changes together only when they can't work or be tested apart.** Say why in the pull request.
+- **Split a big feature into steps.** Each step gets its own issue and pull request, and `main` must work after each one.
+- **Start from `main`.** If a change needs another open pull request or touches the same lines, start from that branch instead. Say so in the text, with the order to merge them in.
 
 ## Titles
 
