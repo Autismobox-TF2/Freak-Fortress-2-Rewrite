@@ -17,8 +17,8 @@ A new boss does not belong here. Neither does an ability that does several thing
 2. Open an issue for the bug or the feature, unless there is one already. Then branch from `main` and make one small change that solves it. See "Issues and pull requests" below.
 3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards.
 4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
-5. Compile, then test on a server.
-6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
+5. Compile, then check everything you changed on a server. See "Testing on a server" below.
+6. In the pull request, say what changed, which boss needed it, and how you checked each part.
 
 ## Issues and pull requests
 
@@ -97,6 +97,15 @@ Skip `optional.sh` to check the build without the optional includes.
 Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change.
 
 ## Testing on a server
+
+**Check everything.** Every boss ability, and every addition or change to a plugin, is checked on a server before the pull request is ready. This includes each new setting, and each place where a fix was applied.
+
+- Check the code of the branch itself. A test of another build that contains the same change is not enough.
+- "Not tested" is not a result. Find a way to test it, or take that part out of the pull request.
+- If only a person can judge something, such as how it feels to play, ask that as a question to the reviewer.
+- Things around the change, such as downloading the files as a new player, don't have to be checked.
+
+For each change:
 
 - Turn on `ff2_debug 1` and check SourceMod's error log after each round.
 - Play at least one full round with a boss that uses the change, and one with a default boss.
