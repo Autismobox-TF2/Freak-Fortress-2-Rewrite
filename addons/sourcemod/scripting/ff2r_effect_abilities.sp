@@ -1002,23 +1002,6 @@ void AddParticle(int client, int target, int entity)
 	ParticleList.Set(at, target, 2);
 }
 
-void RemoveParticle(int entity)
-{
-	if(entity == INVALID_ENT_REFERENCE)
-		return;
-	
-	char effect[64];
-	GetEntPropString(entity, Prop_Data, "m_iszEffectName", effect, sizeof(effect));
-	if(IsEndlessEffect(effect))
-	{
-		EndParticle(entity);
-	}
-	else
-	{
-		RemoveEntity(entity);
-	}
-}
-
 // Of this boss, or on this player
 void EndParticles(int client)
 {

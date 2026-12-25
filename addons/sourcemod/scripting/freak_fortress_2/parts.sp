@@ -212,6 +212,15 @@ stock int AttachParticle(int client, const char[] effect, float duration, float 
 	DispatchKeyValue(entity, "effect_name", effect);
 	DispatchSpawn(entity);
 	
+	// An entity takes what is attached to it along when it goes, and then this effect would stay on the players' screens
+	if(client > MaxClients && IsEndlessEffect(effect))
+	{
+		ActivateEntity(entity);
+		AcceptEntityInput(entity, "Start");
+		MoveParticleAlong(entity, client, duration, height);
+		return entity;
+	}
+	
 	SetVariantString("!activator");
 	AcceptEntityInput(entity, "SetParent", client);
 	
@@ -243,6 +252,62 @@ stock int AttachParticle(int client, const char[] effect, float duration, float 
 stock bool IsEndlessEffect(const char[] effect)
 {
 	return !StrContains(effect, "utaunt_") || !StrContains(effect, "unusual_") || !StrContains(effect, "superrare_") || !StrContains(effect, "community_sparkle");
+}
+
+// Keeps an effect at an entity without attaching it, and ends it when that entity is gone
+stock void MoveParticleAlong(int entity, int parent, float duration, float height)
+{
+	DataPack pack = new DataPack();
+	pack.WriteCell(EntIndexToEntRef(entity));
+	pack.WriteCell(EntIndexToEntRef(parent));
+	pack.WriteFloat(GetGameTime() + duration);
+	pack.WriteFloat(height);
+	RequestFrame(Frame_MoveParticle, pack);
+}
+
+stock void Frame_MoveParticle(DataPack pack)
+{
+	pack.Reset();
+	int entity = EntRefToEntIndex(pack.ReadCell());
+	int parent = EntRefToEntIndex(pack.ReadCell());
+	float until = pack.ReadFloat();
+	float height = pack.ReadFloat();
+	if(entity == INVALID_ENT_REFERENCE)
+	{
+		delete pack;
+		return;
+	}
+	
+	if(parent == INVALID_ENT_REFERENCE || GetGameTime() > until)
+	{
+		EndParticle(entity);
+		delete pack;
+		return;
+	}
+	
+	float pos[3];
+	GetEntPropVector(parent, Prop_Data, "m_vecAbsOrigin", pos);
+	pos[2] += height;
+	TeleportEntity(entity, pos);
+	RequestFrame(Frame_MoveParticle, pack);
+}
+
+// Removes a particle entity, also when its effect is endless
+stock void RemoveParticle(int entity)
+{
+	if(entity == INVALID_ENT_REFERENCE)
+		return;
+	
+	char effect[64];
+	GetEntPropString(entity, Prop_Data, "m_iszEffectName", effect, sizeof(effect));
+	if(IsEndlessEffect(effect))
+	{
+		EndParticle(entity);
+	}
+	else
+	{
+		RemoveEntity(entity);
+	}
 }
 
 // Ends an effect that would stay on the players' screens. A game client only forgets such an effect when its entity is
@@ -290,6 +355,14 @@ stock void FollowParticle(int parent, const char[] effect)
 	
 	DispatchKeyValue(entity, "effect_name", effect);
 	DispatchSpawn(entity);
+	
+	if(IsEndlessEffect(effect))
+	{
+		ActivateEntity(entity);
+		AcceptEntityInput(entity, "Start");
+		MoveParticleAlong(entity, parent, 600.0, 0.0);
+		return;
+	}
 	
 	SetVariantString("!activator");
 	AcceptEntityInput(entity, "SetParent", parent);

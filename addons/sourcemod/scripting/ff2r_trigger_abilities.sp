@@ -2598,10 +2598,7 @@ void EndMark(int client)
 	MarkBy[client] = 0;
 	if(MarkEffect[client] != INVALID_ENT_REFERENCE)
 	{
-		int entity = EntRefToEntIndex(MarkEffect[client]);
-		if(entity != -1)
-			RemoveEntity(entity);
-		
+		RemoveParticle(EntRefToEntIndex(MarkEffect[client]));
 		MarkEffect[client] = INVALID_ENT_REFERENCE;
 	}
 }
