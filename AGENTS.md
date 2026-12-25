@@ -26,6 +26,10 @@ Freak Fortress 2 Rewrite (FF2R) is a SourceMod plugin for Team Fortress 2 in whi
 
 - Search the ability plugins before writing a new ability. Many old abilities already exist under the same name.
 - Put a new ability in an ability plugin. Change the core only when a plugin cannot do the job.
+- Put it in the plugin named after what it does, such as `ff2r_movement_abilities`. `docs/porting-todo.md` lists them.
+- Leave the plugins that Batfoxkid's version comes with (default, epic, gray, menu, danmaku) as they are there, apart from bug fixes. When a boss needs another setting in one of them, make an ability in our own plugins.
+- Our plugins must also work on Batfoxkid's version, so they can't need a native or forward that only this fork has.
+- After changing the opening comment of an ability plugin, run `python3 tools/list_parts.py`.
 - When a port needs an engine change, add it to `docs/porting-todo.md` with the boss's name. Do not work around it silently in the boss.
 - Do not extend the compatibility layer. Add the functionality to FF2R itself.
 - Start the body of everything you write on GitHub with 🤖 and say an agent wrote it. Keep the emoji out of titles, which start with a tag such as `[Porting]`. Never claim a human reviewed it unless one did. The rules are under "Titles" and "Working with agents" in `CONTRIBUTING.md`.
