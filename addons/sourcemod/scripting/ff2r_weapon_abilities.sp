@@ -137,26 +137,8 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
-	GameData gamedata = new GameData("ff2");
-	
-	StartPrepSDKCall(SDKCall_Player);
-	PrepSDKCall_SetFromConf(gamedata, SDKConf_Virtual, "CTFPlayer::GiveNamedItem");
-	PrepSDKCall_AddParameter(SDKType_String, SDKPass_Pointer);
-	PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_ByValue);
-	#if SOURCEMOD_V_MINOR >= 13
-	PrepSDKCall_AddParameter(SDKType_Address, SDKPass_Plain);
-	#else
-	PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_Plain);
-	PrepSDKCall_SetReturnInfo(SDKType_CBaseEntity, SDKPass_Pointer);
-	SDKGiveNamedItem = EndPrepSDKCall();
-	if(!SDKGiveNamedItem)
-		LogError("[Gamedata] Could not find CTFPlayer::GiveNamedItem");
-	PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "CTFPlayer::TeamFortress_SetSpeed");
-	SDKSetSpeed = EndPrepSDKCall();
-	if(!SDKSetSpeed)
-		LogError("[Gamedata] Could not find CTFPlayer::TeamFortress_SetSpeed");
-	
-	delete gamedata;
+	SDKGiveNamedItem = PrepGiveNamedItem();
+	SDKSetSpeed = PrepSetSpeed();
 
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("player_death", OnKillIcon, EventHookMode_Pre);
@@ -171,6 +153,11 @@ public void OnPluginStart()
 	}
 
 	Subplugin_PluginStart();
+}
+
+void FF2R_PluginLoaded()
+{
+
 }
 
 public void OnMapEnd()
@@ -206,6 +193,41 @@ public void FF2R_OnBossRemoved(int client)
 		if(target != client && ClassBy[target] == client)
 			UndoClass(target);
 	}
+}
+
+Handle PrepGiveNamedItem()
+{
+	GameData gamedata = new GameData("ff2");
+	StartPrepSDKCall(SDKCall_Player);
+	PrepSDKCall_SetFromConf(gamedata, SDKConf_Virtual, "CTFPlayer::GiveNamedItem");
+	PrepSDKCall_AddParameter(SDKType_String, SDKPass_Pointer);
+	PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_ByValue);
+	#if SOURCEMOD_V_MINOR >= 13
+	PrepSDKCall_AddParameter(SDKType_Address, SDKPass_Plain);
+	#else
+	PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_Plain);
+	#endif
+	PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_ByValue);
+	PrepSDKCall_SetReturnInfo(SDKType_CBaseEntity, SDKPass_Pointer);
+	Handle call = EndPrepSDKCall();
+	if(!call)
+		LogError("[Gamedata] Could not find CTFPlayer::GiveNamedItem");
+	
+	delete gamedata;
+	return call;
+}
+
+Handle PrepSetSpeed()
+{
+	GameData gamedata = new GameData("ff2");
+	StartPrepSDKCall(SDKCall_Player);
+	PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "CTFPlayer::TeamFortress_SetSpeed");
+	Handle call = EndPrepSDKCall();
+	if(!call)
+		LogError("[Gamedata] Could not find CTFPlayer::TeamFortress_SetSpeed");
+	
+	delete gamedata;
+	return call;
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)

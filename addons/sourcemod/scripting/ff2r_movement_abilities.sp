@@ -410,24 +410,7 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
-	GameData gamedata = new GameData("ff2");
-	
-	StartPrepSDKCall(SDKCall_Player);
-	PrepSDKCall_SetFromConf(gamedata, SDKConf_Virtual, "CTFPlayer::GiveNamedItem");
-	PrepSDKCall_AddParameter(SDKType_String, SDKPass_Pointer);
-	PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_ByValue);
-	#if SOURCEMOD_V_MINOR >= 13
-	PrepSDKCall_AddParameter(SDKType_Address, SDKPass_Plain);
-	#else
-	PrepSDKCall_AddParameter(SDKType_PlainOldData, SDKPass_Plain);
-	PrepSDKCall_SetReturnInfo(SDKType_CBaseEntity, SDKPass_Pointer);
-	LogError("[Gamedata] Could not find CTFPlayer::GiveNamedItem");
-	PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "CTFPlayer::TeamFortress_SetSpeed");
-	SDKSetSpeed = EndPrepSDKCall();
-	if(!SDKSetSpeed)
-		LogError("[Gamedata] Could not find CTFPlayer::TeamFortress_SetSpeed");
-	
-	delete gamedata;
+	SDKSetSpeed = PrepSetSpeed();
 
 	SyncText = CreateHudSynchronizer();
 
@@ -448,6 +431,19 @@ public void OnPluginStart()
 	}
 
 	Subplugin_PluginStart();
+}
+
+void FF2R_PluginLoaded()
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(IsClientInGame(client))
+		{
+			BossData cfg = FF2R_GetBossData(client);
+			if(cfg)
+				FF2R_OnBossCreated(client, cfg, false);
+		}
+	}
 }
 
 public void OnPluginEnd()
@@ -589,6 +585,19 @@ public void FF2R_OnBossRemoved(int client)
 	StopFlying(client);
 
 	ForgetBoss(client);
+}
+
+Handle PrepSetSpeed()
+{
+	GameData gamedata = new GameData("ff2");
+	StartPrepSDKCall(SDKCall_Player);
+	PrepSDKCall_SetFromConf(gamedata, SDKConf_Signature, "CTFPlayer::TeamFortress_SetSpeed");
+	Handle call = EndPrepSDKCall();
+	if(!call)
+		LogError("[Gamedata] Could not find CTFPlayer::TeamFortress_SetSpeed");
+	
+	delete gamedata;
+	return call;
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3])
