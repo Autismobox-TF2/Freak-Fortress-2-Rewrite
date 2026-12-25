@@ -18,7 +18,7 @@ A new boss does not belong here. Neither does an ability that does several thing
 3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards.
 4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
 5. Compile, then test on a server.
-6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so. Show changes that players can see, as described under "Proof".
+6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
 
 ## Issues and pull requests
 
