@@ -51,6 +51,10 @@ SectionType GetSectionType(const char[] buffer)
 
 int FindClientOfBossIndex(int boss = 0)
 {
+	// Players that aren't a boss have -1 as their index
+	if(boss < 0)
+		return -1;
+	
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		if(Client(client).Index == boss)
