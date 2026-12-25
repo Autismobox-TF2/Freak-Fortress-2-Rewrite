@@ -1527,7 +1527,7 @@ Action OnFootstep(int clients[MAXPLAYERS], int &numClients, char sample[PLATFORM
 	}
 	
 	active = true;
-	bool played = FF2R_EmitBossSoundToAll("sound_footstep", entity, _, entity, SNDCHAN_BODY, cfg.GetInt("level", SNDLEVEL_NORMAL));
+	bool played = FF2R_EmitBossSoundToAll("sound_footstep", entity, _, entity, SNDCHAN_STATIC, cfg.GetInt("level", SNDLEVEL_NORMAL));
 	active = false;
 	return played ? Plugin_Stop : Plugin_Continue;
 }
