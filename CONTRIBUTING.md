@@ -18,7 +18,7 @@ A new boss does not belong here. Neither does an ability that does several thing
 3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards.
 4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
 5. Compile, then test on a server.
-6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so.
+6. In the pull request, say what changed, which boss needed it, and what you tested. If you could not test on a server, say so. Show changes that players can see, as described under "Proof".
 
 ## Issues and pull requests
 
@@ -29,6 +29,19 @@ Make pull requests as small as possible, and make them often.
 - **Keep changes together only when they can't work or be tested apart.** Say why in the pull request.
 - **Split a big feature into steps.** Each step gets its own issue and pull request, and `main` must work after each one.
 - **Start from `main`.** If a change needs another open pull request or touches the same lines, start from that branch instead. Say so in the text, with the order to merge them in.
+
+### Proof
+
+When a change is about something players can see, such as text on the screen, a menu, a model, a color or an effect, the issue and the pull request both have a `## Proof` section.
+
+- **In the issue**, show the problem.
+- **In the pull request**, show the same moment without and with the change, and say which is which.
+- **Pick what fits.** Use a screenshot when one moment shows it, and a short video when it is about movement or timing.
+- **Record it in the game**, on a server that runs the code of that pull request. Do not use mock-ups or edited pictures. Cropping is fine.
+- **Keep private things out of view.** Everyone can see these files, so check for player names, Steam IDs, chat and server addresses first.
+- **Upload the files to GitHub.** Do not commit them. Drag them into the text on the website, or let the GitHub CLI do it: `gh pr edit 12 --body-file text.md --attach before.png --attach after.png`. Where the text says `![Without the change](before.png)`, the picture appears in that place. A video needs a line of its own.
+
+If you can't record it yet, keep the section and say what is still missing. If nothing can be seen, leave the section out and describe the test as usual.
 
 ## Titles
 
