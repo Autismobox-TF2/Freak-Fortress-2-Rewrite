@@ -978,9 +978,9 @@ void EndMove(int client, bool land = false)
 		return;
 	
 	MoveState[client] = Move_None;
-	BossData boss = FF2R_GetBossData(client);
-	if(boss)
-		boss.SetBool("moving", false);
+	BossData data = FF2R_GetBossData(client);
+	if(data)
+		data.SetBool("moving", false);
 	
 	if(state == Move_SlamFreeze)
 		SetEntityMoveType(client, MOVETYPE_WALK);

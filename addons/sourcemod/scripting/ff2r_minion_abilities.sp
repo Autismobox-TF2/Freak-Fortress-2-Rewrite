@@ -149,10 +149,13 @@
 
 #include "freak_fortress_2/tf2tools.sp"
 #include "freak_fortress_2/formula_parser.sp"
+#include "freak_fortress_2/item_tools.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/player_count.sp"
 #include "freak_fortress_2/subplugin.sp"
 #include "freak_fortress_2/tf2attributes.sp"
+#include "freak_fortress_2/tf2utils.sp"
+#include "freak_fortress_2/vscript.sp"
 
 bool PlayerSuicide[MAXTF2PLAYERS];
 
@@ -193,6 +196,12 @@ public Plugin myinfo =
 	url			=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
 };
 
+public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
+{
+	TF2U_PluginLoad();
+	return APLRes_Success;
+}
+
 public void OnPluginStart()
 {
 	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
@@ -204,11 +213,14 @@ public void OnPluginStart()
 	AddCommandListener(OnSuicide, "explode");
 	AddCommandListener(OnSuicide, "kill");
 	
-	Attrib_PluginStart();
 	HookEvent("player_death", OnPlayerDeath);
 	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 
 	TF2Tools_PluginStart();
+	ItemTools_PluginStart();
+	Attrib_PluginStart();
+	TF2U_PluginStart();
+	VScript_PluginStart();
 
 	for(int client = 1; client <= MaxClients; client++)
 	{
@@ -335,6 +347,8 @@ public void OnLibraryAdded(const char[] name)
 	Subplugin_LibraryAdded(name);
 	TF2Tools_LibraryAdded(name);
 	Attrib_LibraryAdded(name);
+	TF2U_LibraryAdded(name);
+	VScript_LibraryAdded(name);
 }
 
 public void OnLibraryRemoved(const char[] name)
@@ -342,6 +356,8 @@ public void OnLibraryRemoved(const char[] name)
 	Subplugin_LibraryRemoved(name);
 	TF2Tools_LibraryRemoved(name);
 	Attrib_LibraryRemoved(name);
+	TF2U_LibraryRemoved(name);
+	VScript_LibraryRemoved(name);
 }
 
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)

@@ -144,6 +144,7 @@
 #include "freak_fortress_2/customattrib.sp"
 #include "freak_fortress_2/econdata.sp"
 #include "freak_fortress_2/formula_parser.sp"
+#include "freak_fortress_2/item_tools.sp"
 #include "freak_fortress_2/parts.sp"
 #include "freak_fortress_2/player_count.sp"
 #include "freak_fortress_2/subplugin.sp"
@@ -195,6 +196,7 @@ public void OnPluginStart()
 	EquippedForward = new GlobalForward("FF2R_OnBossEquipped", ET_Ignore, Param_Cell, Param_Cell);
 	
 	TF2Tools_PluginStart();
+	ItemTools_PluginStart();
 	Attrib_PluginStart();
 	CustomAttrib_PluginStart();
 	TF2U_PluginStart();
@@ -1024,6 +1026,15 @@ int TF2_GetClassnameSlot(const char[] classname, bool econ = false)
 		return TFWeaponSlot_Item1;
 	}
 	return TFWeaponSlot_Melee;
+}
+
+void TF2_RemoveAllItems(int client)
+{
+	int entity, i;
+	while(TF2_GetItem(client, entity, i))
+	{
+		TF2_RemoveItem(client, entity);
+	}
 }
 
 // Gives the boss the class, model and weapons it started with. Rewrite can only do that for a new boss,
