@@ -353,6 +353,7 @@ Handle SkinTimer[MAXTF2PLAYERS];
 bool Stomps[MAXTF2PLAYERS];
 
 bool HasActionSounds[MAXTF2PLAYERS];
+bool LastGround[MAXTF2PLAYERS];
 float ActionSoundsUntil[MAXTF2PLAYERS];
 int LastButtons[MAXTF2PLAYERS];
 int LastAirDash[MAXTF2PLAYERS];
@@ -1545,11 +1546,12 @@ void CheckActionSounds(int client, int buttons)
 	int airDash = GetEntProp(client, Prop_Send, "m_iAirDash");
 	int pressed = buttons & ~LastButtons[client];
 	bool ground = (GetEntityFlags(client) & FL_ONGROUND) || GetEntPropEnt(client, Prop_Send, "m_hGroundEntity") != -1;
-	if(((pressed & IN_JUMP) && !(buttons & IN_DUCK) && ground && !TF2_IsPlayerInCondition(client, TFCond_Dazed)) || airDash > LastAirDash[client])
+	if(((pressed & IN_JUMP) && !(buttons & IN_DUCK) && LastGround[client] && !TF2_IsPlayerInCondition(client, TFCond_Dazed)) || airDash > LastAirDash[client])
 		FF2R_EmitBossSoundToAll("sound_action_jump", client, _, client, _, SNDLEVEL_TRAFFIC);
 	
 	LastAirDash[client] = airDash;
 	LastButtons[client] = buttons;
+	LastGround[client] = ground;	// After a jump the boss is in midair already, so the one before counts
 	
 	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
 	if(weapon != -1 && HasEntProp(weapon, Prop_Send, "m_flNextPrimaryAttack"))
