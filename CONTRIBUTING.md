@@ -19,6 +19,7 @@ A new boss does not belong here. Neither does an ability that does several thing
 4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
 5. Compile, then check everything you changed on a server. See "Testing on a server" below.
 6. In the pull request, say what changed, which boss needed it, and how you checked each part.
+7. Wait for the code review, and solve what it finds. See "Code review" below.
 
 ## Issues and pull requests
 
@@ -42,6 +43,18 @@ When a change is about something players can see, such as text on the screen, a 
 - **Upload the files to GitHub.** Do not commit them. Drag them into the text on the website, or let the GitHub CLI do it: `gh pr edit 12 --body-file text.md --attach before.png --attach after.png`. Where the text says `![Without the change](before.png)`, the picture appears in that place. A video needs a line of its own.
 
 If you can't record it yet, keep the section and say what is still missing. If nothing can be seen, leave the section out and describe the test as usual.
+
+### Code review
+
+Someone other than the author reviews the code of every pull request before it is merged. That can be a person or another agent.
+
+- **Judge the code**, not only the text of the pull request. Read the whole change against its base branch, and look up how the code it calls really works.
+- **Look for** faults players would notice, things that stay behind after a boss, a round or a map ends, old bosses that would change, and guides that don't match the code.
+- **Leave one comment with the result.** It says **Approved** or **Changes requested**, and names the commit that was reviewed. An agent's comment starts with the 🤖 line from "Working with agents".
+- **When changes are needed**, say for each fault in which file it is, what goes wrong and how to fix it. Keep remarks that don't block the pull request apart from the faults.
+- **Say what you only suspect.** If the code can't show whether something goes wrong, ask for a test.
+- **Look again after new commits**, and leave a new comment. An approval counts only for the commit it names.
+- **An agent's approval is not the owner's.** A pull request is merged only when the review says "Approved" and the owner agrees.
 
 ## Titles
 
