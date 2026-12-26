@@ -1540,8 +1540,8 @@ void Rage_Noclip(int client, ConfigData cfg)
 			NoclipOldAccelerate = accelerate.FloatValue;
 		}
 		
-		speed.FloatValue = cfg.GetFloat("speed", 2.0);
-		accelerate.FloatValue = cfg.GetFloat("acceleration", 10.0);
+		SetQuietly(speed, cfg.GetFloat("speed", 2.0));
+		SetQuietly(accelerate, cfg.GetFloat("acceleration", 10.0));
 	}
 	
 	if(!NoclipUntil[client])
@@ -1586,9 +1586,18 @@ void RestoreNoclipSpeed()
 	if(!NoclipOldSpeed)
 		return;
 	
-	FindConVar("sv_noclipspeed").FloatValue = NoclipOldSpeed;
-	FindConVar("sv_noclipaccelerate").FloatValue = NoclipOldAccelerate;
+	SetQuietly(FindConVar("sv_noclipspeed"), NoclipOldSpeed);
+	SetQuietly(FindConVar("sv_noclipaccelerate"), NoclipOldAccelerate);
 	NoclipOldSpeed = 0.0;
+}
+
+// Without "Server cvar 'sv_noclipspeed' changed to 2" in the chat of everyone
+void SetQuietly(ConVar cvar, float value)
+{
+	int flags = cvar.Flags;
+	cvar.Flags = flags & ~FCVAR_NOTIFY;
+	cvar.FloatValue = value;
+	cvar.Flags = flags;
 }
 
 bool IsStuck(int client)
