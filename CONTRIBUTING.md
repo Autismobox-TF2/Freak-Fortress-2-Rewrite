@@ -125,6 +125,19 @@ The owner answers any replies. Pull requests to that repository wait until its m
 
 To keep changes easy to send, keep each one small and do not reformat code you are not changing.
 
+## Texts that players read
+
+A person writes every text that players read. An agent never writes, rewords, shortens, translates or corrects one, not even a typo.
+
+This is about everything players see in the game: the phrases in `addons/sourcemod/translations/`, weapon changes, menus, chat, texts on the screen, and the names and descriptions of bosses and modifiers. It also covers texts in the code of a plugin, such as a default for when a config has none, and example texts in a guide, because people copy those into their boss.
+
+- **An unclear or wrong text** goes on the list of texts for a person to write, or in an issue. Say where it is, what it says now and what is wrong with it. Don't suggest new words.
+- **A change that needs a new text** says in the pull request which text is missing and what it has to tell the player. It is merged once a person has written the text.
+- **Put in the words a person gave exactly as they are**, and say in the pull request who wrote them.
+- **When code moves**, take its texts along unchanged.
+
+Documentation, code comments, error logs and texts on GitHub are not part of this.
+
 ## Compiling
 
 Continuous integration compiles every pull request to `main` with SourceMod 1.12 and 1.13, first without the optional includes and then with them. Both must pass, so code that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
