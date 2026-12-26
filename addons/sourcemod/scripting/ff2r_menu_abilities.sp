@@ -813,10 +813,26 @@ public void ShowMenu(int target, int client, BossData boss, AbilityData ability,
 		ViewingPage[client] = 0;
 	}
 	
+	// Without pagination, SourceMod always starts at the first item, so only keep the items of this page
+	int lastPage = (menu.ItemCount - 1) / 10;
+	if(ViewingPage[client] > lastPage)
+		ViewingPage[client] = lastPage;
+	
+	int start = ViewingPage[client] * 10;
+	while(menu.ItemCount > start + 10)
+	{
+		menu.RemoveItem(menu.ItemCount - 1);
+	}
+	
+	for(int i; i < start; i++)
+	{
+		menu.RemoveItem(0);
+	}
+	
 	menu.Pagination = 0;
 	menu.ExitButton = false;
 	menu.OptionFlags |= MENUFLAG_NO_SOUND;
-	ViewingMenu[target] = menu.DisplayAt(target, ViewingPage[client] * 10, RoundToCeil(tickrate + 0.1));
+	ViewingMenu[target] = menu.Display(target, RoundToCeil(tickrate + 0.1));
 	if(!alive)
 		ViewingMenu[target] = false;
 }
