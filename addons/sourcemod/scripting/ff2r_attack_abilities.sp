@@ -2418,7 +2418,18 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 	{
 		SetEntPropFloat(entity, Prop_Data, "m_flDamage", damage);
 		if(cfg.GetBool("cannonball"))
+		{
 			SetEntProp(entity, Prop_Send, "m_iType", 3);
+		}
+		else
+		{
+			// The game has another damage for a direct hit, which has no name
+			static int directOffset;
+			if(!directOffset)
+				directOffset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 56;
+			
+			SetEntDataFloat(entity, directOffset, damage, true);
+		}
 	}
 	
 	TeleportEntity(entity, pos, ang, NULL_VECTOR);
