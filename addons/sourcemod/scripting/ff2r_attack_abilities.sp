@@ -776,6 +776,7 @@ enum struct Haywire
 }
 
 ArrayList BarrageList;
+ArrayList BlastList;	// Refs of projectiles that blow up near enemies
 ArrayList MeteorList;
 ArrayList ParasiteList;
 ArrayList MachineList;
@@ -854,6 +855,7 @@ public void OnPluginStart()
 {
 	RocketList = new ArrayList(sizeof(Rocket));
 	BarrageList = new ArrayList(sizeof(Barrage));
+	BlastList = new ArrayList();
 	MeteorList = new ArrayList(sizeof(Meteors));
 	ParasiteList = new ArrayList(sizeof(Parasite));
 	MachineList = new ArrayList(sizeof(Machine));
@@ -2139,7 +2141,7 @@ void Frame_ProjectileSpawned(int ref)
 			char kind[64], classname[64];
 			GetEntityClassname(entity, classname, sizeof(classname));
 			if(!cfg.GetString("projectile", kind, sizeof(kind)) || StrEqual(kind, classname, false))
-				SDKHook(entity, SDKHook_Think, ProjectileThink);
+				BlastList.Push(EntIndexToEntRef(entity));	// Rockets have no Think to hook
 		}
 		
 		cfg = boss.GetAbility("special_projectile_effect");
@@ -2153,6 +2155,22 @@ void Frame_ProjectileSpawned(int ref)
 	for(int i; i < count; i++)
 	{
 		AttachParticle(entity, particle, 30.0, 0.0);
+	}
+}
+
+void RunBlasts()
+{
+	for(int i = BlastList.Length - 1; i >= 0; i--)
+	{
+		int entity = EntRefToEntIndex(BlastList.Get(i));
+		if(entity == INVALID_ENT_REFERENCE)
+		{
+			BlastList.Erase(i);
+		}
+		else
+		{
+			ProjectileThink(entity);
+		}
 	}
 }
 
@@ -2191,8 +2209,6 @@ void ProjectileThink(int entity)
 	
 	if(closest > cfg.GetFloat("distance", 80.0))
 		return;
-	
-	SDKUnhook(entity, SDKHook_Think, ProjectileThink);
 	
 	char buffer[PLATFORM_MAX_PATH];
 	if(cfg.GetString("particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
@@ -3161,6 +3177,9 @@ AbilityData GetRunning(int userid, int life, const char[] ability, int &client)
 
 public void OnGameFrame()
 {
+	if(BlastList.Length)
+		RunBlasts();
+	
 	if(BarrageList.Length)
 		RunBarrages();
 	
