@@ -331,8 +331,8 @@ void Attributes_OnHitBoss(int attacker, int victim, int inflictor, float fdamage
 					GetClientAbsOrigin(target, pos2);
 					if(GetVectorDistance(pos1, pos2, true) < 160000)
 					{
-						int maxhealth = SDKCall_GetMaxHealth(attacker);
-						int health = GetClientHealth(attacker);
+						int maxhealth = SDKCall_GetMaxHealth(target);
+						int health = GetClientHealth(target);
 						if(health < maxhealth)
 						{
 							if(health+50 > maxhealth)
