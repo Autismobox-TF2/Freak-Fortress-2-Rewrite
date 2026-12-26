@@ -2437,7 +2437,7 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		SetEntDataFloat(entity, offset, damage, true);
 	else if(StrEqual(classname, "tf_projectile_energy_ball"))
 		SetEntDataFloat(entity, ballOffset, cfg.GetFloat("damage"), true);
-	else if(StrContains(classname, "tf_projectile_spell"))
+	else if(StrContains(classname, "tf_projectile_spell") != 0)
 		hit = cfg.GetFloat("damage");	// Other kinds always do their own damage, so it changes when they hit
 	
 	if(cfg.GetString("model", buffer, sizeof(buffer)) && PrecacheModel(buffer))
