@@ -23,7 +23,7 @@
 				
 				"ontick"		"0.0"	// Gain every menu tick
 				"onkill"		"0.0"	// Gain on a kill
-				"onbossdeath"	"0.0"	// Gain when a boss dies
+				"onbossdeath"	"0.0"	// Gain when any player dies, not only a boss
 				"onhurt"		"0.0"	// Gain for every point of damage taken
 				"ondamage"		"0.0"	// Gain for every point of damage dealt
 				"onairblast"	"0.0"	// Gain when airblasted
