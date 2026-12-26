@@ -27,12 +27,14 @@
 	"special_condition"	// Conditions the boss has all the time, or while a button keeps them on and uses up rage. Use up to four with other names, such as "special_condition_fast"
 	{
 		"start"			"5 ; 3.0"	// Conditions and durations for when the boss spawns
-		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is on
+		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is on. 17 is the charge of a shield, only Demomen get faster from it
 		"button"		"0"			// Button that turns it on (0=None, 11=M2, 13=Reload, 25=M3)
 		"hold"			"true"		// If the button has to be held. If false, pressing again turns it off
 		"minimum"		"20.0"		// Rage needed to turn it on
 		"cost"			"0.0"		// Rage used up when turning it on
 		"drain"			"2.5"		// Rage used up every second while on
+		"drain from"	"0.0"		// With less rage than this, nothing is used up and it stays on
+		"drain to"		"0.0"		// With more rage than this, nothing is used up and it stays on, 0 for no limit
 		"cooldown"		"0.0"		// Time after turning it on before it can be turned on again
 		"low"			""			// Lowest slot to activate when turned on. If left blank, "high" is used
 		"high"			""			// Highest slot to activate when turned on. If left blank, "low" is used
@@ -741,10 +743,16 @@ void HoldConditions(int client, int index, int buttons)
 	{
 		if(on && wanted)
 		{
-			// Not too much after a freeze
-			float rage = boss.GetFloat("charge0") - cfg.GetFloat("drain") * (passed < 0.0 || passed > 0.5 ? 0.1 : passed);
-			boss.SetFloat("charge0", rage > 0.0 ? rage : 0.0);
-			wanted = rage > 0.0 || cfg.GetFloat("drain") <= 0.0;
+			float rage = boss.GetFloat("charge0");
+			float from = cfg.GetFloat("drain from");
+			float to = cfg.GetFloat("drain to");
+			if((from <= 0.0 || rage > from) && (to <= 0.0 || rage < to))
+			{
+				// Not too much after a freeze
+				rage -= cfg.GetFloat("drain") * (passed < 0.0 || passed > 0.5 ? 0.1 : passed);
+				boss.SetFloat("charge0", rage > 0.0 ? rage : 0.0);
+				wanted = rage > 0.0 || cfg.GetFloat("drain") <= 0.0;
+			}
 		}
 		else if(wanted)
 		{
@@ -835,6 +843,11 @@ void SetConditions(int client, ConfigData cfg, bool on, const char[] key = "alwa
 	for(int i; i < count; i++)
 	{
 		TFCond condition = view_as<TFCond>(StringToInt(buffers[i]));
+		
+		// A Demoman's charge ends when the meter is empty
+		if(on && condition == TFCond_Charging)
+			SetEntPropFloat(client, Prop_Send, "m_flChargeMeter", 100.0);
+		
 		if(condition <= view_as<TFCond>(0) || TF2_IsPlayerInCondition(client, condition) == on)
 			continue;
 		
