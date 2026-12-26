@@ -30,6 +30,15 @@ Make pull requests as small as possible, and make them often.
 - **Split a big feature into steps.** Each step gets its own issue and pull request, and `main` must work after each one.
 - **Start from `main`.** If a change needs another open pull request or touches the same lines, start from that branch instead. Say so in the text, with the order to merge them in.
 
+### Links to bosses
+
+When an issue or pull request names a boss that doesn't come with FF2 Rewrite, link the name to the forum thread of that boss the first time you name it, for example `[Bowser Jr.](https://forums.alliedmods.net/showthread.php?t=283948)`. Then everyone can see who the boss is and download it.
+
+- **Link the version you mean.** Some bosses have several versions with different abilities.
+- **No thread?** Link another public page where the boss can be found, such as its GitHub repository. If there is none, say so.
+- **Never link a private repository**, because most readers can't open it.
+- **Bosses that come with FF2 Rewrite** need no link. They are in `addons/sourcemod/configs/freak_fortress_2/`.
+
 ### Proof
 
 When a change is about something players can see, such as text on the screen, a menu, a model, a color or an effect, the issue and the pull request both have a `## Proof` section.
