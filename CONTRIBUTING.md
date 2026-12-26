@@ -53,7 +53,7 @@ Someone other than the author reviews the code of every pull request before it i
 - **Leave one comment with the result.** It says **Approved** or **Changes requested**, and names the commit that was reviewed. An agent's comment starts with the 🤖 line from "Working with agents".
 - **When changes are needed**, say for each fault in which file it is, what goes wrong and how to fix it. Keep remarks that don't block the pull request apart from the faults.
 - **Say what you only suspect.** If the code can't show whether something goes wrong, ask for a test.
-- **Look again after new commits**, and leave a new comment. An approval counts only for the commit it names.
+- **Look again after new commits**, and leave a new comment. An approval counts only for the commit it names. The exception is a commit that only merges the base branch in: check that the pull request's own changes stayed the same, and leave the comment as it is.
 - **An agent's approval is not the owner's.** A pull request is merged only when the review says "Approved" and the owner agrees.
 
 ## Titles
