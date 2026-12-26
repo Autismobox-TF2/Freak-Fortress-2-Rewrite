@@ -526,11 +526,18 @@ public bool ShowMenuAll(int client, bool ticked)
 					TickManas(client, boss, ability);
 				
 				ShowHud(client, boss, ability, enabled);
+				if(enabled && ticked)
+					CheckFull(client, boss, ability);
+				
 				return true;
 			}
 			
+			bool filled;
 			if(enabled && (ViewingMenu[client] || GetClientMenu(client) == MenuSource_None))
+			{
 				ShowMenu(client, client, boss, ability, enabled, ticked);
+				filled = ticked;
+			}
 			
 			int team1 = GetClientTeam(client);
 			for(int i = 1; i <= MaxClients; i++)
@@ -542,6 +549,10 @@ public bool ShowMenuAll(int client, bool ticked)
 						ShowMenu(i, client, boss, ability, enabled, false);
 				}
 			}
+			
+			// Last, because what a full mana sets off can draw the menu again
+			if(filled)
+				CheckFull(client, boss, ability);
 			
 			return true;
 		}
@@ -605,7 +616,6 @@ public void ShowMenu(int target, int client, BossData boss, AbilityData ability,
 					{
 						amount = GetBossCharge(boss, key);
 					}
-					CheckFull(client, mana, amount, maximum);
 					
 					float rolling = mana.GetFloat("rolling");
 					if(rolling > 0.0)
@@ -1193,20 +1203,56 @@ void TickManas(int client, BossData boss, AbilityData ability)
 		
 		SetBossCharge(boss, key, amount);
 		mana.SetFloat("display", amount);
-		
-		CheckFull(client, mana, amount, maximum);
 	}
 	delete snap;
 }
 
-void CheckFull(int client, ConfigData mana, float amount, float maximum)
+void CheckFull(int client, BossData boss, AbilityData ability)
+{
+	ConfigData manas = ability.GetSection("manas");
+	if(!manas)
+		return;
+	
+	// Gather them first: a slot can kill the boss, and its config goes with it
+	ArrayList slots = new ArrayList();
+	SortedSnapshot snap = CreateSortedSnapshot(manas);
+	
+	int entries = snap.Length;
+	for(int i; i < entries; i++)
+	{
+		int length = snap.KeyBufferSize(i)+1;
+		char[] key = new char[length];
+		snap.GetKey(i, key, length);
+		
+		ConfigData mana = manas.GetSection(key);
+		if(mana && InMode(client, mana))
+		{
+			int slot = TakeFull(mana, GetBossCharge(boss, key), mana.GetFloat("maximum"));
+			if(slot >= 0)
+				slots.Push(slot);
+		}
+	}
+	
+	delete snap;
+	
+	entries = slots.Length;
+	for(int i; i < entries && FF2R_GetBossData(client); i++)
+	{
+		FF2R_DoBossSlot(client, slots.Get(i));
+	}
+	
+	delete slots;
+}
+
+// The slot that this mana sets off now that it is full, or -1. Only once
+int TakeFull(ConfigData mana, float amount, float maximum)
 {
 	int full = mana.GetInt("full", -1);
-	if(full >= 0 && maximum > 0.0 && amount >= maximum)
-	{
-		mana.SetInt("full", -1);	// Only once
-		FF2R_DoBossSlot(client, full);
-	}
+	if(full < 0 || maximum <= 0.0 || amount < maximum)
+		return -1;
+	
+	mana.SetInt("full", -1);
+	return full;
 }
 
 // Shows mana and spells as text, for the boss and those who watch it
