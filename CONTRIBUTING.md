@@ -56,6 +56,26 @@ Start every issue and pull request title with one tag in brackets, for example `
 | `[Docs]` | Documentation only |
 | `[Extras]` | Anything else, such as tools and workflows |
 
+## Labels
+
+Give every issue and pull request exactly one of these labels when you open it, whatever tag its title has:
+
+| Label | Use it for |
+| --- | --- |
+| `bug` | Something in the game doesn't work as it should, or a fix for that |
+| `enhancement` | Something new, or something that can do more than before, such as an ability or a setting |
+| `documentation` | Only guides and other documents change |
+| `tools` | Things around the game, such as scripts, checks and builds |
+
+Add `compatibility` as a second label when it is about old FF2 bosses and plugins that run through the compatibility layer.
+
+- **A pull request gets the same labels as the issue it fixes.**
+- **When two labels fit, choose what the change is for.** A bug fix that also updates a guide is `bug`, and a script that needed a fix is `tools`.
+- **If you can't add labels**, because you are not a member of the repository, a maintainer does it for you.
+- **Don't make a new label** without asking the owner first.
+
+With the GitHub CLI, add `--label bug` to `gh issue create` or `gh pr create`.
+
 ## Working with agents
 
 Agents are welcome, under these rules. They apply to everyone.
