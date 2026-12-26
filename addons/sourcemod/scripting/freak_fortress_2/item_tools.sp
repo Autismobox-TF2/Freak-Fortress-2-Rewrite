@@ -82,6 +82,7 @@ stock bool TF2_GetItem(int client, int &weapon, int &pos)
 	return false;
 }
 
+// This and GetKillsOfCosmeticRank are copies from core/stocks.sp, which the ability plugins can't include. Change both
 stock int GetKillsOfWeaponRank(int rank = -1, int index = 0)
 {
 	switch(rank)
