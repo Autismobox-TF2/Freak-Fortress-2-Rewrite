@@ -27,7 +27,7 @@
 				"maximum"	"100.0"	// Maximum amount
 				
 				"display"	"0.0"	// Starting display amount. If left blank, "start" is used
-				"rolling"	"0.0"	// Rolling animation speed
+				"rolling"	"0.0"	// Rolling animation speed. Does nothing with "hud" "true"
 				"hidden"	"false"	// If to show it at the spells it pays for, as a number of charges, and not on its own
 				"mode"		"-1"	// Only shown and gained in this mode (-1=Always), see "rage_menu_mode"
 				
@@ -41,7 +41,7 @@
 				"onhit"			"0.0"	// Gain every time the boss hurts someone, however much
 				"onairblast"	"0.0"	// Gain when airblasted
 				
-				"full"			""		// Slot to activate the first time it reaches the maximum
+				"full"			""		// Slot to activate the first time it reaches the maximum. Needs "hud" "true"
 			}
 		}
 		
