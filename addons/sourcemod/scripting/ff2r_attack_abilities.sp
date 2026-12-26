@@ -2089,6 +2089,7 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 }
 
 // The property called "m_flDetonateTime" belongs to grenades of other games. TF2 keeps its own time without a name, behind this one
+// A game update can move it. When bombs and pipes ignore "fuse" after one, look here first
 void SetFuse(int entity, float time)
 {
 	if(time <= 0.0)
@@ -2968,7 +2969,14 @@ Action Timer_Trap(Handle timer, DataPack pack)
 	float speed = GetVectorDistance(pos, last) * 10.0;
 	
 	if(now < start)
+	{
+		// Only what it does after the delay counts for its speed
+		pack.Position = position;
+		pack.WriteFloatArray(pos, sizeof(pos));
+		pack.WriteString(ability);
+		pack.WriteCell(false);
 		return Plugin_Continue;
+	}
 	
 	if(!works)
 	{

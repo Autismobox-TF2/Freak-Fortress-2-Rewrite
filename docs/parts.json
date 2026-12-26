@@ -9823,7 +9823,7 @@
 								{
 									"name": "rolling",
 									"example": "0.0",
-									"description": "Rolling animation speed",
+									"description": "Rolling animation speed. Does nothing with \"hud\" \"true\"",
 									"type": "number"
 								},
 								{
@@ -11087,7 +11087,7 @@
 			"name": "special_button",
 			"plugin": "ff2r_trigger_abilities",
 			"kind": "passive",
-			"description": "A button activates slots. Use more than one with other names, such as \"special_button_slam\"",
+			"description": "A button activates slots. Use up to four with other names, such as \"special_button_slam\"",
 			"settings": [
 				{
 					"name": "button",
@@ -12022,7 +12022,7 @@
 			"name": "rage_choice",
 			"plugin": "ff2r_trigger_abilities",
 			"kind": "action",
-			"description": "A button goes through a list, and the rage activates the slot of the chosen line. Use more than one with other names",
+			"description": "A button goes through a list, and the rage activates the slot of the chosen line. Use up to four with other names",
 			"settings": [
 				{
 					"name": "slot",
