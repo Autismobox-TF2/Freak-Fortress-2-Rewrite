@@ -171,6 +171,7 @@
 		"speed"			"1100.0"					// Speed
 		"damage"		"60.0"						// Damage, spells have their own. If left blank, rockets and pipes do 60, energy balls none and other kinds their own
 		"fuse"			"0.0"						// Time before pipes explode. 0 for the game's own, about 2.15 seconds
+		"cannonball"	"false"						// If pipes are those of the Loose Cannon: they push who they hit and only explode after "fuse"
 		"crit"			"false"						// If they are critical hits, or the chance of it (0.0 to 1.0)
 		"stun"			"0.0"						// How long players are stunned when they are hit
 		"blast"			"0.0"						// Damage to every enemy near the place where they end
@@ -2414,7 +2415,11 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		SetEntProp(entity, Prop_Send, "m_bCritical", crit);
 	
 	if(pipe)
+	{
 		SetEntPropFloat(entity, Prop_Data, "m_flDamage", damage);
+		if(cfg.GetBool("cannonball"))
+			SetEntProp(entity, Prop_Send, "m_iType", 3);
+	}
 	
 	TeleportEntity(entity, pos, ang, NULL_VECTOR);
 	DispatchSpawn(entity);
