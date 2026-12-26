@@ -56,6 +56,41 @@ Start every issue and pull request title with one tag in brackets, for example `
 | `[Docs]` | Documentation only |
 | `[Extras]` | Anything else, such as tools and workflows |
 
+## Labels
+
+Give every issue and pull request exactly one of these labels when you open it, whatever tag its title has:
+
+| Label | Use it for |
+| --- | --- |
+| `bug` | Something in the game doesn't work as it should, or a fix for that |
+| `enhancement` | Something new, or something that can do more than before, such as an ability or a setting |
+| `documentation` | Only guides and other documents change |
+| `tools` | Things around the game, such as scripts, checks and builds |
+
+Add `compatibility` as a second label when it is about old FF2 bosses and plugins that run through the compatibility layer.
+
+- **A pull request gets the same labels as the issue it fixes**, except the severity.
+- **When two labels fit, choose what the change is for.** A bug fix that also updates a guide is `bug`, and a script that needed a fix is `tools`.
+- **If you can't add labels**, because you are not a member of the repository, a maintainer does it for you.
+- **Don't make a new label** without asking the owner first.
+
+With the GitHub CLI, add `--label bug` to `gh issue create` or `gh pr create`. An issue also needs its severity: `--label bug --label "severity: high"`.
+
+### Severity
+
+Every issue also gets one severity label. It says how much players or server owners notice. Pull requests don't get one.
+
+| Label | What a player or server owner notices |
+| --- | --- |
+| `severity: critical` | Nobody can play on: the server crashes, or rounds don't start or end |
+| `severity: high` | A boss or one of its abilities doesn't work, or a player gets stuck, with no way around it |
+| `severity: medium` | Something works only partly or only in some cases, something smaller doesn't work, or there is a way around it |
+| `severity: low` | The game plays as it should, but something looks, sounds or reads wrong, or there is an error in the log |
+
+- **Choose by what happens when it goes wrong**, not by how often it happens or how hard it is to fix.
+- **When an issue isn't a bug**, choose by what is missing until it is done. An ability that a boss can't do without is `high`, and one that a boss can be played without is `medium`. For documents and tools, it is `medium` when mistakes can get into the game because of it, and otherwise `low`.
+- **When you doubt between two levels**, choose the higher one. Whoever looks at the issue next can lower it.
+
 ## Working with agents
 
 Agents are welcome, under these rules. They apply to everyone.
