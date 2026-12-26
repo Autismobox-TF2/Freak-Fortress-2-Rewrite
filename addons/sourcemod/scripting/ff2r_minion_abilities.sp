@@ -173,6 +173,7 @@ Handle CloneTimer[MAXTF2PLAYERS];
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
 int MarkersLeft[MAXTF2PLAYERS];	// Revive markers this round
+bool DiedAsMinion[MAXTF2PLAYERS];	// FF2R forgets that a player is a minion before OnPlayerDeath
 int LivesUsed[MAXTF2PLAYERS];
 
 int SwitchedBy[MAXTF2PLAYERS];
@@ -548,7 +549,7 @@ Action Timer_Respawn(Handle timer, DataPack pack)
 void DropReviveMarker(int client)
 {
 	RoundState state = GameRules_GetRoundState();
-	if(FF2R_GetBossData(client) && !FF2R_GetClientMinion(client) || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
+	if(FF2R_GetBossData(client) && !DiedAsMinion[client] || (state != RoundState_RoundRunning && state != RoundState_Stalemate))
 		return;
 	
 	int team = GetClientTeam(client);
@@ -972,6 +973,9 @@ Action OnPlayerKilled(Event event, const char[] name, bool dontBroadcast)
 {
 	int victim = GetClientOfUserId(event.GetInt("userid"));
 	int attacker = GetClientOfUserId(event.GetInt("attacker"));
+	if(victim)
+		DiedAsMinion[victim] = FF2R_GetClientMinion(victim) != 0;
+	
 	if(victim && attacker && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
 		LastKilled[attacker] = event.GetInt("userid");
