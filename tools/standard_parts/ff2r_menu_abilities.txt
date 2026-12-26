@@ -1,0 +1,73 @@
+"special_menu_manager"	// Gives a menu of spells, with its own kinds of mana
+{
+	"slot"		"0"			// Ability slot to count for refresh rage flag
+	"tickrate"	"0.1"		// Menu tick rate
+	"weapon"	"-1"		// Weapon slot (0-9) or weapon index (10+)
+	"limit"		"-1"		// Max amount of spells to choose from at once
+	"refresh"	"0"	// When to refresh spell list if limit is enabled
+	// 1: On Kill
+	// 2: On Spell Cast
+	// 4: On Rage (Uses "slot")
+	
+	"manas"
+	{
+		"0"	// Ability Slot, eg. 0 syncs with RAGE meter. Don't use slots 1, 2, 3 or your going to have a bad time.
+		{
+			"name"		"MP"	// Name, can use "name_en", etc. If left blank, section name is used instead
+			"start"		"0.0"	// Starting amount
+			"maximum"	"100.0"	// Maximum amount
+			
+			"display"	"0.0"	// Starting display amount. If left blank, "start" is used
+			"rolling"	"0.0"	// Rolling animation speed
+			
+			"ontick"		"0.0"	// Gain every menu tick
+			"onkill"		"0.0"	// Gain on a kill
+			"onbossdeath"	"0.0"	// Gain when a boss dies
+			"onhurt"		"0.0"	// Gain for every point of damage taken
+			"ondamage"		"0.0"	// Gain for every point of damage dealt
+			"onairblast"	"0.0"	// Gain when airblasted
+			
+		}
+	}
+	
+	"spells"
+	{
+		"0"	// Sorted in number and ABC order
+		{
+			"name"		"RAGE"	// Name, can use "name_en", etc. If left blank, section name is used instead
+			"delay"		"10.0"	// Initial cooldown
+			"cooldown"	"30.0"	// Cooldown on use
+			"global cooldown"	"30.0"	// Like 'cooldown', but applies to all spells
+			"low"		"8"		// Lowest ability slot to activate. If left blank, "high" is used
+			"high"		"8"		// Highest ability slot to activate. If left blank, "low" is used
+			"flags"		"1"		// Casting flags
+			// 1: Magic (Sapper effect prevents casting)
+			// 2: Mind (Stun effects DOESN'T prevent casting)
+			// 4: Summon (Requires a dead summonable player to cast)
+			// 8: Partner (Requires a teammate boss alive to cast)
+			// 16: Last Life (Requires a single life left to cast)
+			// 32: Grounded (Requires being on the ground to cast)
+			// 64: Priority (Will always appear when "limit" is on)
+
+			"cost"	// Contains two different methods
+			{
+				"0"		"100.0"	// Cost of Mana 0
+				
+				"0"
+				{
+					"cost"		"100.0"	// Cost of Mana 0
+					"consume"	"1"		// Consumes mana cost
+				}
+			}
+		}
+	}
+	
+	"plugin_name"	"ff2r_menu_abilities"
+}
+
+"ff2r_menu_abilities"
+{
+	"manarate"	"1.0"
+	"nomana"	"0"
+	"nomenu"	"0"
+}
