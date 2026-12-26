@@ -993,7 +993,7 @@ Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 		ShieldHealth[victim] -= damage * (1.0 - through);
 		if(ShieldHealth[victim] <= 0.0)
 		{
-			FF2R_EmitBossSoundToAll("sound_shield_break", victim, _, victim, _, SNDLEVEL_TRAFFIC);
+			FF2R_EmitBossSoundToAll("sound_shield_break", ShieldBy[victim], _, victim, _, SNDLEVEL_TRAFFIC);
 			ShieldSoundAt[victim] = GetGameTime() + 0.1;
 			FinishShield(victim);
 		}
@@ -1002,7 +1002,7 @@ Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	if(ShieldSoundAt[victim] < GetGameTime())
 	{
 		ShieldSoundAt[victim] = GetGameTime() + 0.1;
-		FF2R_EmitBossSoundToAll("sound_shield_block", victim, _, victim, _, SNDLEVEL_TRAFFIC);
+		FF2R_EmitBossSoundToAll("sound_shield_block", ShieldBy[victim], _, victim, _, SNDLEVEL_TRAFFIC);
 	}
 	
 	damage *= through;
