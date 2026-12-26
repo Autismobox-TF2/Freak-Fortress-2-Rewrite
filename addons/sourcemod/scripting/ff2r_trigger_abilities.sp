@@ -765,6 +765,7 @@ public void FF2R_OnBossRemoved(int client)
 	TimerCount[client] = 0;
 	
 	BossLife[client]++;
+	EndMarksOf(client);
 	HasSwing[client] = false;
 	HitCount[client] = 0;
 	HasHazard[client] = false;
@@ -2359,12 +2360,7 @@ void ForgetBoss(int client)
 	HasSense[client] = false;
 	HasRerolls[client] = false;
 	DiceAbility[client][0] = 0;
-	MarkAbility[client][0] = 0;
-	for(int target = 1; target <= MaxClients; target++)
-	{
-		if(MarkBy[target] == client)
-			EndMark(target);
-	}
+	EndMarksOf(client);
 	ForgetNoticed(client);
 }
 
@@ -2599,6 +2595,17 @@ int MarkParticle(int client, const char[] effect)
 	if(IsEndlessEffect(effect))
 		WatchParticle(entity, client, 600.0, 0.0, true);
 	return EntIndexToEntRef(entity);
+}
+
+// The marks a boss gave end with the boss
+void EndMarksOf(int client)
+{
+	MarkAbility[client][0] = 0;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(MarkBy[target] == client)
+			EndMark(target);
+	}
 }
 
 void EndMark(int client)
