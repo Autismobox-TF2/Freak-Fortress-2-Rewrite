@@ -2,6 +2,14 @@
 
 This repository is a fork of [Batfoxkid/Freak-Fortress-2-Rewrite](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite). It holds the core plugin and its bundled ability plugins. Ported bosses live in a separate archive repository.
 
+## A fork of its own
+
+The goal is that as many servers as possible use our work. So it must be as smooth as possible to switch to this fork, and just as smooth to use our bosses and ability plugins on the original.
+
+- **Code from the original may change** when that makes it cleaner or simply better. It doesn't have to stay easy to merge with the original.
+- **Old bosses must not break.** A boss that works today, on the original or on this fork, plays the same after your change.
+- **Our bosses and ability plugins also work on the original**, without changes to it. So they don't need a native, forward or file that only this fork's core has.
+
 ## What belongs here
 
 - Fixes to the core plugin and the bundled ability plugins

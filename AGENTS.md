@@ -2,6 +2,8 @@
 
 Freak Fortress 2 Rewrite (FF2R) is a SourceMod plugin for Team Fortress 2 in which one player is a boss defined by a config file. Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. It applies to you too.
 
+This is a fork of its own. You may change code from the original when that makes it cleaner or better, and it doesn't have to stay easy to merge. Old bosses must not break, and our bosses and ability plugins must also work on the original. See "A fork of its own" in `CONTRIBUTING.md`.
+
 ## Where things are
 
 | Path | Contents |
