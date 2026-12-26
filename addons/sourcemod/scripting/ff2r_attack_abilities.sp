@@ -2089,6 +2089,7 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 }
 
 // The property called "m_flDetonateTime" belongs to grenades of other games. TF2 keeps its own time without a name, behind this one
+// A game update can move it. When bombs and pipes ignore "fuse" after one, look here first
 void SetFuse(int entity, float time)
 {
 	if(time <= 0.0)
