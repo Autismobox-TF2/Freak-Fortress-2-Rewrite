@@ -381,6 +381,21 @@ public void OnClientPutInServer(int client)
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
 
 	SDKHook(client, SDKHook_OnTakeDamageAlive, FeignTakeDamage);
+	SDKHook(client, SDKHook_GetMaxHealth, GiantMaxHealth);
+}
+
+// The game gives giants ten times the max health, which leaves a boss with a health bar that starts at a tenth
+Action GiantMaxHealth(int client, int &maxhealth)
+{
+	if(!TF2_IsPlayerInCondition(client, TFCond_HalloweenGiant))
+		return Plugin_Continue;
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss || boss.MaxHealth < 1 || boss.MaxHealth >= maxhealth)
+		return Plugin_Continue;
+	
+	maxhealth = boss.MaxHealth;
+	return Plugin_Changed;
 }
 
 public void OnClientDisconnect(int client)
