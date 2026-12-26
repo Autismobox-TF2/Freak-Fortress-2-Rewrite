@@ -75,7 +75,7 @@ void Events_CheckAlivePlayers(int exclude = 0, bool alive = true, bool resetMax 
 		return;
 	
 	int total = TotalPlayersAlive();
-	if(alive && RoundStatus == 1 && !LastMann && total == 2)
+	if(alive && RoundStatus == 1 && !LastMann && IsLastPlayerLeft(total, exclude))
 	{
 		LastMann = true;
 
@@ -87,6 +87,8 @@ void Events_CheckAlivePlayers(int exclude = 0, bool alive = true, bool resetMax 
 			if(client != exclude && IsClientInGame(client) && IsPlayerAlive(client) && Client(client).IsBoss && Client(client).Cfg.GetSection("sound_lastman"))
 			{
 				team = GetClientTeam(client);
+				if(TotalPlayersAliveEnemy(team) != 1)
+					continue;
 
 				if(boss[0])
 				{
@@ -148,6 +150,27 @@ void Events_CheckAlivePlayers(int exclude = 0, bool alive = true, bool resetMax 
 	
 	if(Enabled && RoundStatus == 1)
 		Gamemode_CheckPointUnlock(total, !LastMann);
+}
+
+/**
+ * If a boss team has one enemy left, no matter how many of its bosses live.
+ * In Boss vs Boss, only when one player is left on each side.
+ */
+static bool IsLastPlayerLeft(int total, int exclude)
+{
+	if(total == 2)
+		return true;
+	
+	if(total < 2 || Cvar[BossVsBoss].BoolValue)
+		return false;
+	
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		if(client != exclude && IsClientInGame(client) && IsPlayerAlive(client) && Client(client).IsBoss && TotalPlayersAliveEnemy(GetClientTeam(client)) == 1)
+			return true;
+	}
+
+	return false;
 }
 
 static Action Events_RoundStart(Event event, const char[] name, bool dontBroadcast)
