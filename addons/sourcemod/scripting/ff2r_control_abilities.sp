@@ -721,8 +721,11 @@ public void OnMapEnd()
 	delete AbductBeams;
 	delete AbductTimer;
 	
+	// The clock starts over on the next map
+	WaterAt = 0.0;
 	for(int client = 1; client <= MaxClients; client++)
 	{
+		AbductHurtAt[client] = 0.0;
 		delete HoldTimer[client];
 		ForgetChanges(client);
 		ScrambleUntil[client] = 0.0;
