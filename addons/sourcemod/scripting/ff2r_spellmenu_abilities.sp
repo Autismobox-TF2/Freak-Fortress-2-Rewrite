@@ -27,7 +27,7 @@
 				"maximum"	"100.0"	// Maximum amount
 				
 				"display"	"0.0"	// Starting display amount. If left blank, "start" is used
-				"rolling"	"0.0"	// Rolling animation speed
+				"rolling"	"0.0"	// Rolling animation speed. Does nothing with "hud" "true"
 				"hidden"	"false"	// If to show it at the spells it pays for, as a number of charges, and not on its own
 				"mode"		"-1"	// Only shown and gained in this mode (-1=Always), see "rage_menu_mode"
 				
@@ -597,6 +597,7 @@ public void ShowMenu(int target, int client, BossData boss, AbilityData ability,
 					{
 						amount = GetBossCharge(boss, key);
 					}
+					CheckFull(client, mana, amount, maximum);
 					
 					float rolling = mana.GetFloat("rolling");
 					if(rolling > 0.0)
@@ -1169,14 +1170,19 @@ void TickManas(int client, BossData boss, AbilityData ability)
 		SetBossCharge(boss, key, amount);
 		mana.SetFloat("display", amount);
 		
-		int full = mana.GetInt("full", -1);
-		if(full >= 0 && maximum > 0.0 && amount >= maximum)
-		{
-			mana.SetInt("full", -1);	// Only once
-			FF2R_DoBossSlot(client, full);
-		}
+		CheckFull(client, mana, amount, maximum);
 	}
 	delete snap;
+}
+
+void CheckFull(int client, ConfigData mana, float amount, float maximum)
+{
+	int full = mana.GetInt("full", -1);
+	if(full >= 0 && maximum > 0.0 && amount >= maximum)
+	{
+		mana.SetInt("full", -1);	// Only once
+		FF2R_DoBossSlot(client, full);
+	}
 }
 
 // Shows mana and spells as text, for the boss and those who watch it
