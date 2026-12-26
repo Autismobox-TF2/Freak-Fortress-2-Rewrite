@@ -15,7 +15,7 @@ A new boss does not belong here. Neither does an ability that does several thing
 
 1. Look in [docs/porting-todo.md](docs/porting-todo.md) for an existing item.
 2. Open an issue for the bug or the feature, unless there is one already. Then branch from `main` and make one small change that solves it. See "Issues and pull requests" below.
-3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards.
+3. Do not break existing bosses. New config keys need a default that keeps today's behavior. Do not rename or remove natives or forwards. Check this for every change, and say the outcome in the pull request. See "Old bosses" below.
 4. Update the documentation the change affects: the comments in `include/ff2r.inc` for the API, the comment at the top of the `.sp` file for ability arguments, and `docs/` for the compatibility layer.
 5. Compile, then check everything you changed on a server. See "Testing on a server" below.
 6. In the pull request, say what changed, which boss needed it, and how you checked each part.
@@ -143,6 +143,23 @@ $SM/spcomp64 -E -O2 -v2 -i include -i $SM/include freak_fortress_2.sp
 Skip `optional.sh` to check the build without the optional includes.
 
 Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change.
+
+## Old bosses
+
+A server owner must be able to update without changing or compiling anything. So check for every pull request whether something that works on `main` today would stop working, or work differently:
+
+- old FF2 bosses and plugins that run through the compatibility layer
+- boss configs made for FF2 Rewrite, from this fork, the original project or anyone else
+- plugins compiled with an older `ff2r.inc`
+- server settings, saved player preferences and VScript files
+
+Look especially at changed defaults, at natives, forwards, settings and plugins that are renamed or removed, and at settings that start to do something they didn't do before.
+
+- **Say the outcome in the pull request**, in a part called `## Old bosses`. If nothing changes, one sentence is enough. If something does, say what changes, who notices it and what they have to do.
+- **Avoid a break when you can.** Keep the old name or behavior next to the new one, or make the new behavior a setting.
+- **A fix can change old bosses too.** Say when only the bug itself goes away, and when a boss could have relied on it.
+- **The reviewer checks this separately**, from the code and not from the text of the pull request. The review comment has its own line about old bosses. When something breaks, a clear warning comes first, right after the 🤖 line.
+- **Only the owner decides to merge a pull request that breaks something**, after reading that warning.
 
 ## Testing on a server
 
