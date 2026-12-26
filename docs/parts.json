@@ -9823,7 +9823,7 @@
 								{
 									"name": "rolling",
 									"example": "0.0",
-									"description": "Rolling animation speed",
+									"description": "Rolling animation speed. Does nothing with \"hud\" \"true\"",
 									"type": "number"
 								},
 								{
@@ -9901,7 +9901,7 @@
 								{
 									"name": "full",
 									"example": "",
-									"description": "Slot to activate the first time it reaches the maximum",
+									"description": "Slot to activate the first time it reaches the maximum. Needs \"hud\" \"true\"",
 									"type": "text"
 								}
 							],
