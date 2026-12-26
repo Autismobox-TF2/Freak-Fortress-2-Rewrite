@@ -444,6 +444,7 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+#define WEIGHTLESS	0.0011	// The game takes zero for normal, and "rage_gravity" uses 0.001
 #define PLUGIN_VERSION	"Custom"
 
 #define MAXTF2PLAYERS	MAXPLAYERS+1
@@ -472,6 +473,7 @@ int GrabButtons[MAXTF2PLAYERS];
 float GrabTextAt[MAXTF2PLAYERS];
 
 Handle WeightlessTimer[MAXTF2PLAYERS];
+float GravityBefore[MAXTF2PLAYERS];	// Before "rage_pull" or "rage_abduct" took it away
 
 int PropRef[MAXTF2PLAYERS] = {INVALID_ENT_REFERENCE, ...};
 Handle PropTimer[MAXTF2PLAYERS];
@@ -1424,7 +1426,7 @@ void Rage_Pull(int client, ConfigData cfg)
 			
 			if(weightless > 0.0)
 			{
-				SetEntityGravity(target, 0.001);
+				TakeGravity(target);
 				delete WeightlessTimer[target];
 				WeightlessTimer[target] = CreateTimer(weightless, Timer_NormalGravity, target);
 			}
@@ -1445,7 +1447,9 @@ void Rage_Pull(int client, ConfigData cfg)
 Action Timer_NormalGravity(Handle timer, int client)
 {
 	WeightlessTimer[client] = null;
-	SetEntityGravity(client, GetSpecialGravity(client));
+	if(!Abducted[client])
+		ReturnGravity(client);
+	
 	return Plugin_Continue;
 }
 
@@ -1455,8 +1459,25 @@ void NormalGravity(int client)
 	{
 		delete WeightlessTimer[client];
 		Abducted[client] = false;
-		SetEntityGravity(client, GetSpecialGravity(client));
+		ReturnGravity(client);
 	}
+}
+
+void TakeGravity(int client)
+{
+	float gravity = GetEntityGravity(client);
+	if(gravity == WEIGHTLESS)
+		return;
+	
+	GravityBefore[client] = gravity;
+	SetEntityGravity(client, WEIGHTLESS);
+}
+
+// Leaves it alone when something else changed the gravity in the meantime, such as "rage_gravity"
+void ReturnGravity(int client)
+{
+	if(GetEntityGravity(client) == WEIGHTLESS)
+		SetEntityGravity(client, GravityBefore[client] > 0.0 ? GravityBefore[client] : GetSpecialGravity(client));
 }
 
 void Rage_Abduct(int client, const char[] ability, ConfigData cfg)
@@ -1569,7 +1590,7 @@ Action Timer_Abduct(Handle timer)
 			
 			lifted[client] = true;
 			Abducted[client] = true;
-			SetEntityGravity(client, 0.001);
+			TakeGravity(client);
 			
 			// Players stick to the ground below 250
 			float vel[3];
@@ -1598,7 +1619,7 @@ Action Timer_Abduct(Handle timer)
 		{
 			Abducted[client] = false;
 			if(IsClientInGame(client) && !WeightlessTimer[client])
-				SetEntityGravity(client, 1.0);
+				ReturnGravity(client);
 		}
 	}
 	
