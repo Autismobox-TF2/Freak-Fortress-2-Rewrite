@@ -40,7 +40,6 @@ jobs:
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_attack_abilities.smx" ff2r_attack_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_building_abilities.smx" ff2r_building_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_control_abilities.smx" ff2r_control_abilities.sp
-          spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_basic_abilities.smx" ff2r_basic_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_danmaku_abilities.smx" ff2r_danmaku_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_default_abilities.smx" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_effect_abilities.smx" ff2r_effect_abilities.sp
@@ -126,7 +125,6 @@ jobs:
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_attack_abilities.smx" ff2r_attack_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_building_abilities.smx" ff2r_building_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_control_abilities.smx" ff2r_control_abilities.sp
-          spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_basic_abilities.smx" ff2r_basic_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_danmaku_abilities.smx" ff2r_danmaku_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_default_abilities.smx" ff2r_default_abilities.sp
           spcomp -E -O2 -v2 -i "include" -o "plugins/ff2r_effect_abilities.smx" ff2r_effect_abilities.sp
