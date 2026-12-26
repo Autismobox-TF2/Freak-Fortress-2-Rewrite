@@ -11288,13 +11288,13 @@
 				{
 					"name": "target condition",
 					"example": "",
-					"description": "If filled, only enemies with this condition count",
+					"description": "If filled, only enemies who had this condition before the hit count",
 					"type": "text"
 				},
 				{
 					"name": "target without",
 					"example": "",
-					"description": "If filled, only enemies without this condition count",
+					"description": "If filled, only enemies who did not have this condition before the hit count",
 					"type": "text"
 				},
 				{
