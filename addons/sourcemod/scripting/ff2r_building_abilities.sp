@@ -293,7 +293,7 @@ void Rage_SentryLevel(int client, ConfigData cfg)
 	
 	float pos1[3], pos2[3];
 	GetClientAbsOrigin(client, pos1);
-	float distance = cfg.GetFloat("distance", NO_LIMIT);
+	float distance = GetMaxDistance(cfg);
 	int team = GetClientTeam(client);
 	
 	int entity = -1;
@@ -624,7 +624,7 @@ void Rage_SentryHijack(int client, ConfigData cfg)
 {
 	float pos1[3], pos2[3];
 	GetClientAbsOrigin(client, pos1);
-	float distance = cfg.GetFloat("distance", NO_LIMIT);
+	float distance = GetMaxDistance(cfg);
 	int team = GetClientTeam(client);
 	
 	int entity = -1;

@@ -1383,7 +1383,7 @@ void DoDamage(int client, ConfigData cfg)
 	float share = cfg.GetFloat("max health");
 	float falloff = cfg.GetFloat("falloff");
 	float minimum = cfg.GetFloat("minimum");
-	float distance = cfg.GetFloat("distance", NO_LIMIT);
+	float distance = GetMaxDistance(cfg);
 	
 	// Hits in a row do more and more damage
 	float combo = cfg.GetFloat("combo");
@@ -4669,7 +4669,7 @@ void Rage_Haywire(int client, const char[] ability, ConfigData cfg)
 {
 	float pos1[3], pos2[3];
 	GetClientAbsOrigin(client, pos1);
-	float distance = cfg.GetFloat("distance", NO_LIMIT);
+	float distance = GetMaxDistance(cfg);
 	int team = GetClientTeam(client);
 	
 	char particle[64];
