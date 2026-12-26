@@ -151,7 +151,7 @@
 		"target"		"false"		// If the target taunts
 		"enemies"		"true"		// If enemies taunt
 		"allies"		"false"		// If allies taunt
-		"distance"		"800.0"		// Max distance of enemies and allies
+		"distance"		""			// Max distance of enemies and allies. If left blank, there is no limit
 		
 		"plugin_name"	"ff2r_control_abilities"
 	}
@@ -2807,7 +2807,8 @@ void RunSwallow(int client, float time)
 		
 		GetClientAbsOrigin(target, other);
 		SubtractVectors(pos, other, vec);
-		if(FloatAbs(vec[2]) < 83.0 && SquareRoot(vec[0] * vec[0] + vec[1] * vec[1]) <= reach)
+		// Players who touch each other are just over 48 apart on one side
+		if(FloatAbs(vec[2]) < 83.0 && FloatAbs(vec[0]) <= reach + 1.0 && FloatAbs(vec[1]) <= reach + 1.0)
 		{
 			Swallow(client, target, cfg);
 			continue;
@@ -2878,6 +2879,14 @@ void SpitOut(int target)
 	SetEntityMoveType(target, MOVETYPE_WALK);
 	delete CollideTimer[target];
 	CollideTimer[target] = CreateTimer(1.0, Timer_Collide, target);
+	
+	// They would be stuck in a boss who stands still
+	if(IsClientInGame(client) && IsPlayerAlive(client))
+	{
+		SetEntProp(client, Prop_Send, "m_CollisionGroup", 2);
+		delete CollideTimer[client];
+		CollideTimer[client] = CreateTimer(1.0, Timer_Collide, client);
+	}
 	
 	AbilityData cfg = IsClientInGame(client) ? GetSettings(client, SwallowAbility[client]) : null;
 	float ang[3], vel[3];

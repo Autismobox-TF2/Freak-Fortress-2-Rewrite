@@ -639,8 +639,8 @@
 				},
 				{
 					"name": "fuse",
-					"example": "3.0",
-					"description": "Time before a bomb explodes by itself",
+					"example": "0.0",
+					"description": "Time before a bomb explodes by itself. 0 for the game's own, about 2.15 seconds",
 					"type": "number"
 				},
 				{
@@ -743,8 +743,8 @@
 				},
 				{
 					"name": "fuse",
-					"example": "2.0",
-					"description": "Time before pipes explode",
+					"example": "0.0",
+					"description": "Time before pipes explode. 0 for the game's own, about 2.15 seconds",
 					"type": "number"
 				},
 				{
@@ -2446,7 +2446,7 @@
 				{
 					"name": "crit",
 					"example": "0.05",
-					"description": "Chance of a critical hit (0.0 to 1.0)",
+					"description": "Chance of a critical hit (0.0 to 1.0). Not for \"tf_projectile_rocket\", use \"rage_projectiles\" for those",
 					"type": "number"
 				},
 				{
@@ -3380,8 +3380,8 @@
 				},
 				{
 					"name": "distance",
-					"example": "800.0",
-					"description": "Max distance of enemies and allies",
+					"example": "",
+					"description": "Max distance of enemies and allies. If left blank, there is no limit",
 					"type": "number"
 				}
 			]
@@ -8488,7 +8488,7 @@
 				{
 					"name": "maximum speed",
 					"example": "600.0",
-					"description": "Fastest speed on the ground",
+					"description": "Fastest speed on the ground. The boss's own \"maxspeed\" is a limit too",
 					"type": "number"
 				},
 				{
@@ -12604,7 +12604,7 @@
 				},
 				{
 					"name": "enemies",
-					"example": "true",
+					"example": "false",
 					"description": "If to run it for enemies",
 					"type": "boolean"
 				},
@@ -12616,8 +12616,8 @@
 				},
 				{
 					"name": "distance",
-					"example": "800.0",
-					"description": "Max distance of enemies and allies",
+					"example": "",
+					"description": "Max distance of enemies and allies. If left blank, there is no limit",
 					"type": "number"
 				}
 			]

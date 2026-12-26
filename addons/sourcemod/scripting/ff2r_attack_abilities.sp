@@ -148,7 +148,7 @@
 		"minimum"		"3"			// Fewest bombs of one throw
 		"maximum"		"5"			// Most bombs of one throw
 		"damage"		"55.0"		// Damage of a bomb
-		"fuse"			"3.0"		// Time before a bomb explodes by itself
+		"fuse"			"0.0"		// Time before a bomb explodes by itself. 0 for the game's own, about 2.15 seconds
 		"speed"			"500.0"		// Highest speed forward and to the side
 		"model"			""			// Model of the bombs, such as "models/props_lakeside_event/bomb_temp.mdl"
 		
@@ -170,7 +170,7 @@
 		"spread"		"0.0"						// With "eyes", how many degrees they can be off
 		"speed"			"1100.0"					// Speed
 		"damage"		"60.0"						// Damage, spells have their own
-		"fuse"			"2.0"						// Time before pipes explode
+		"fuse"			"0.0"						// Time before pipes explode. 0 for the game's own, about 2.15 seconds
 		"crit"			"false"						// If they are critical hits, or the chance of it (0.0 to 1.0)
 		"stun"			"0.0"						// How long players are stunned when they are hit
 		"blast"			"0.0"						// Damage to every enemy near the place where they end
@@ -576,7 +576,7 @@
 		"slot"			"0"			// Ability slot
 		"spell"			"fireball"	// Spell (fireball, bats, orb, meteor, monoculus, skeletons, pumpkins, teleport), "random", or the classname of a projectile. More than one is a random one each time, such as "fireball ; bats"
 		"speed"			"1100.0"	// Speed
-		"crit"			"0.05"		// Chance of a critical hit (0.0 to 1.0)
+		"crit"			"0.05"		// Chance of a critical hit (0.0 to 1.0). Not for "tf_projectile_rocket", use "rage_projectiles" for those
 		"count"			"1"			// Number of spells
 		"interval"		"0.2"		// Time between them
 		"spread"		"0.0"		// How many degrees they can be off
@@ -776,6 +776,7 @@ enum struct Haywire
 }
 
 ArrayList BarrageList;
+ArrayList BlastList;	// Refs of projectiles that blow up near enemies
 ArrayList MeteorList;
 ArrayList ParasiteList;
 ArrayList MachineList;
@@ -854,6 +855,7 @@ public void OnPluginStart()
 {
 	RocketList = new ArrayList(sizeof(Rocket));
 	BarrageList = new ArrayList(sizeof(Barrage));
+	BlastList = new ArrayList();
 	MeteorList = new ArrayList(sizeof(Meteors));
 	ParasiteList = new ArrayList(sizeof(Parasite));
 	MachineList = new ArrayList(sizeof(Machine));
@@ -2075,7 +2077,7 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 		SetEntPropEnt(entity, Prop_Send, "m_hOwnerEntity", client);
 		SetEntPropEnt(entity, Prop_Send, "m_hThrower", client);
 		DispatchSpawn(entity);
-		SetEntPropFloat(entity, Prop_Data, "m_flDetonateTime", GetGameTime() + cfg.GetFloat("fuse", 3.0));
+		SetFuse(entity, cfg.GetFloat("fuse"));
 		if(model[0])
 			SetEntityModel(entity, model);
 		
@@ -2083,6 +2085,19 @@ Action Timer_Bombs(Handle timer, DataPack pack)
 	}
 	
 	return Plugin_Continue;
+}
+
+// The property called "m_flDetonateTime" belongs to grenades of other games. TF2 keeps its own time without a name, behind this one
+void SetFuse(int entity, float time)
+{
+	if(time <= 0.0)
+		return;
+	
+	static int offset;
+	if(!offset)
+		offset = FindSendPropInfo("CTFGrenadePipebombProjectile", "m_hDeflectOwner") + 20;
+	
+	SetEntDataFloat(entity, offset, GetGameTime() + time, true);
 }
 
 public void OnEntityCreated(int entity, const char[] classname)
@@ -2126,7 +2141,7 @@ void Frame_ProjectileSpawned(int ref)
 			char kind[64], classname[64];
 			GetEntityClassname(entity, classname, sizeof(classname));
 			if(!cfg.GetString("projectile", kind, sizeof(kind)) || StrEqual(kind, classname, false))
-				SDKHook(entity, SDKHook_Think, ProjectileThink);
+				BlastList.Push(EntIndexToEntRef(entity));	// Rockets have no Think to hook
 		}
 		
 		cfg = boss.GetAbility("special_projectile_effect");
@@ -2140,6 +2155,22 @@ void Frame_ProjectileSpawned(int ref)
 	for(int i; i < count; i++)
 	{
 		AttachParticle(entity, particle, 30.0, 0.0);
+	}
+}
+
+void RunBlasts()
+{
+	for(int i = BlastList.Length - 1; i >= 0; i--)
+	{
+		int entity = EntRefToEntIndex(BlastList.Get(i));
+		if(entity == INVALID_ENT_REFERENCE)
+		{
+			BlastList.Erase(i);
+		}
+		else
+		{
+			ProjectileThink(entity);
+		}
 	}
 }
 
@@ -2178,8 +2209,6 @@ void ProjectileThink(int entity)
 	
 	if(closest > cfg.GetFloat("distance", 80.0))
 		return;
-	
-	SDKUnhook(entity, SDKHook_Think, ProjectileThink);
 	
 	char buffer[PLATFORM_MAX_PATH];
 	if(cfg.GetString("particle", buffer, sizeof(buffer), "ExplosionCore_MidAir"))
@@ -2385,13 +2414,16 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 	TeleportEntity(entity, pos, ang, NULL_VECTOR);
 	DispatchSpawn(entity);
 	
+	if(GetEntProp(entity, Prop_Send, "m_CollisionGroup") == 24)
+		SetEntProp(entity, Prop_Send, "m_CollisionGroup", 27);	// Rockets that start in the same place don't hit each other
+	
 	// Rockets and the likes keep their damage behind this one
 	static int offset;
 	if(!offset)
 		offset = FindSendPropInfo("CTFProjectile_Rocket", "m_iDeflected") + 4;
 	
 	if(pipe)
-		SetEntPropFloat(entity, Prop_Data, "m_flDetonateTime", GetGameTime() + cfg.GetFloat("fuse", 2.0));
+		SetFuse(entity, cfg.GetFloat("fuse"));
 	else if(StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_sentryrocket"))
 		SetEntDataFloat(entity, offset, damage, true);
 	
@@ -3145,6 +3177,9 @@ AbilityData GetRunning(int userid, int life, const char[] ability, int &client)
 
 public void OnGameFrame()
 {
+	if(BlastList.Length)
+		RunBlasts();
+	
 	if(BarrageList.Length)
 		RunBarrages();
 	
@@ -3212,6 +3247,7 @@ int CreateRocket(int client, int type, const float pos[3], const float ang[3], f
 	
 	TeleportEntity(entity, pos, ang, vel);
 	DispatchSpawn(entity);
+	SetEntProp(entity, Prop_Send, "m_CollisionGroup", 27);	// Rockets that start in the same place don't hit each other
 	TeleportEntity(entity, pos, ang, vel);
 	
 	// Some of the game's code expects a weapon
