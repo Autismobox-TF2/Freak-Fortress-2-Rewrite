@@ -3,6 +3,8 @@
 #pragma semicolon 1
 #pragma newdecls required
 
+#include "freak_fortress_2/weapon_ranks.sp"
+
 #define TF2ITEMS_LIBRARY	"tf2items"
 
 enum struct WeaponData
