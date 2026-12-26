@@ -309,6 +309,7 @@
 #include "freak_fortress_2/player_count.sp"
 
 Handle PictureTimer[MAXTF2PLAYERS];
+int PictureKillTick[MAXTF2PLAYERS];	// When a picture was given for dying, 0 for other pictures
 bool PictureMuffled[MAXTF2PLAYERS];
 
 ConVar CvarTimescale;
@@ -747,8 +748,8 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	if(attacker && attacker != client && MakesActionSounds(attacker))
 		FF2R_EmitBossSoundToAll("sound_action_kill", attacker, _, client, _, SNDLEVEL_TRAFFIC);
 	
-	// Dying takes the old picture away, and the killer can give a new one
-	if(PictureTimer[client])
+	// Dying takes the old picture away, and the killer can give a new one. Slot 4 can have done that already
+	if(PictureTimer[client] && PictureKillTick[client] != GetGameTickCount())
 		TriggerTimer(PictureTimer[client]);
 	
 	if(attacker && attacker != client)
@@ -1679,6 +1680,7 @@ void ShowPicture(int client, ConfigData cfg, const int[] players, int count)
 		delete PictureTimer[target];
 		PictureTimer[target] = CreateTimer(duration, Timer_EndPicture, target);
 		PictureMuffled[target] = cfg.GetBool("muffle", false);
+		PictureKillTick[target] = GetClientHealth(target) < 1 ? GetGameTickCount() : 0;
 		
 		SetVariantString(file);
 		AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
