@@ -986,7 +986,7 @@ void EndMove(int client, bool land = false)
 		SetEntityMoveType(client, MOVETYPE_WALK);
 	
 	if(state == Move_SlamDrop)
-		SetEntityGravity(client, 1.0);
+		SetEntityGravity(client, GetSpecialGravity(client));
 	
 	if(MoveThirdPerson[client])
 	{
@@ -1379,7 +1379,7 @@ void EndClimb(int client)
 		return;
 	
 	Climbing[client] = false;
-	SetEntityGravity(client, 1.0);
+	SetEntityGravity(client, GetSpecialGravity(client));
 }
 
 // Looks around for the closest wall. Keeps the one the boss is on when another is about as close
