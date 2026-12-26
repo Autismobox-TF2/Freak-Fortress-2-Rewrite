@@ -1998,7 +1998,7 @@ bool CanSeeFrom(int client, int target)
 
 void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
-	int shot = GetShot(victim, inflictor);
+	int shot = GetShot(victim, attacker, inflictor);
 	if(shot && ShotStun[shot] > 0.0 && IsPlayerAlive(victim))
 		TF2Tools_StunPlayer(victim, ShotStun[shot], 0.0, TF_STUNFLAGS_NORMALBONK, attacker);
 }
@@ -2480,11 +2480,12 @@ bool IsShot(int entity)
 }
 
 // The shot of "rage_projectiles" that does this damage, or 0
-int GetShot(int victim, int inflictor)
+int GetShot(int victim, int attacker, int inflictor)
 {
 	// The game doesn't tell what did the damage of syringes and cleavers, but they do it while they touch
-	if(inflictor < 0 && TouchingShot && TouchedPlayer == victim)
-		return IsShot(TouchingShot) ? TouchingShot : 0;
+	// It gives -1 before the damage and 0 after it
+	if(inflictor < 1 && IsShot(TouchingShot) && TouchedPlayer == victim && GetProjectileOwner(TouchingShot) == attacker)
+		return TouchingShot;
 	
 	return IsShot(inflictor) ? inflictor : 0;
 }
@@ -3938,7 +3939,7 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 		}
 	}
 	
-	int shot = GetShot(victim, inflictor);
+	int shot = GetShot(victim, attacker, inflictor);
 	if(shot && ShotDamage[shot] > 0.0 && attacker > 0 && attacker <= MaxClients)
 	{
 		damage = ShotDamage[shot];
