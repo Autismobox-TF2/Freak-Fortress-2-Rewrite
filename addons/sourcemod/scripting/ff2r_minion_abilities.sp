@@ -999,6 +999,9 @@ void RemoveCloneCfg(int userid)
 
 Action Timer_RemoveCloneStatus(Handle timer, int client)
 {
+	// First, because changing teams can kill the player, which deletes the timer that is set here
+	CloneTimer[client] = null;
+	
 	if(CloneOwner[client])
 	{
 		CloneOwner[client] = 0;
@@ -1008,7 +1011,6 @@ Action Timer_RemoveCloneStatus(Handle timer, int client)
 	
 	CloneIdle[client] = false;
 	CloneLowPrio[client] = false;
-	CloneTimer[client] = null;
 	return Plugin_Continue;
 }
 
