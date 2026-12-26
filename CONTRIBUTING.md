@@ -66,6 +66,7 @@ Give every issue and pull request exactly one of these labels when you open it, 
 | `enhancement` | Something new, or something that can do more than before, such as an ability or a setting |
 | `documentation` | Only guides and other documents change |
 | `tools` | Things around the game, such as scripts, checks and builds |
+| `question` | Only a question, in an issue. It needs no severity |
 
 Add `compatibility` as a second label when it is about old FF2 bosses and plugins that run through the compatibility layer.
 
