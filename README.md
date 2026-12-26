@@ -4,7 +4,7 @@
 
 ## Installation:
 
-**[View Releases](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite/releases)**  
+**[View Releases](https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite/releases)**  
 Use `New Install Package` for installing for the first time  
 Use `Update Package` to update your current version of Rewrite
 
@@ -28,6 +28,7 @@ Supported:
 
 ## Credits
 
+- [Batfoxkid](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) - The original Freak Fortress 2 Rewrite, which this is a fork of
 - [VSH2](https://github.com/VSH2-Devs/Vs-Saxton-Hale-2) - ConfigMap system
 - [Artvin](https://github.com/artvin01) - Boss vs Boss testing and support
 - [Marxvee](https://github.com/Marxvee) - HUDs, scores, disguises, menu abilities

@@ -209,7 +209,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid",
 	description	=	"I must I must I must",
 	version		=	PLUGIN_VERSION,
-	url		=	"https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite"
+	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
 }
 
 public APLRes AskPluginLoad2(Handle myself, bool late, char[] error, int err_max)
