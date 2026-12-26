@@ -55,4 +55,5 @@ jobs:
           spcomp -E -O2 -v2 -i "include" ff2r_movement_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_status_abilities.sp
           spcomp -E -O2 -v2 -i "include" ff2r_trigger_abilities.sp
+          spcomp -E -O2 -v2 -i "include" ff2r_weapon_abilities.sp
         working-directory: ${{ env.SCRIPTS_PATH }}
