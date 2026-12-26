@@ -81,6 +81,7 @@
 		"heal"			"0.0"		// Part of the blocked damage that they get back as health
 		"reflect"		"0.0"		// Part of the damage that attackers get themselves
 		"chance"		"1.0"		// Chance for a hit to be blocked, from 0.0 to 1.0
+		"layer"			"0"			// Which shield it is, from 0 to 3. A new one replaces the running one of the same layer, and shields of other layers stay. A hit tries the lowest layer first
 		"boss"			"true"		// If the boss gets it
 		"target"		"false"		// If the target gets it
 		"allies"		"false"		// If allies get it
@@ -268,6 +269,7 @@ StringMap AttributeBefore;
 int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
 #define MAX_CONDITIONS	4
+#define SHIELD_LAYERS	4
 int ConditionsCount[MAXTF2PLAYERS];
 char ConditionsAbility[MAXTF2PLAYERS][MAX_CONDITIONS][64];
 bool ConditionsOn[MAXTF2PLAYERS][MAX_CONDITIONS];
@@ -289,11 +291,11 @@ int LivesDelays[MAXTF2PLAYERS];	// How often "rage_lives" was used
 float RageBlockedUntil[MAXTF2PLAYERS];	// Until then, the boss can't have more rage than this
 float RageBlockedAt[MAXTF2PLAYERS];
 
-int ShieldBy[MAXTF2PLAYERS];	// Boss who gave the shield
-float ShieldUntil[MAXTF2PLAYERS];	// 0.0 when this boss has no shield
-float ShieldHealth[MAXTF2PLAYERS];
+int ShieldBy[MAXTF2PLAYERS][SHIELD_LAYERS];	// Boss who gave the shield
+float ShieldUntil[MAXTF2PLAYERS][SHIELD_LAYERS];	// 0.0 when there is no shield
+float ShieldHealth[MAXTF2PLAYERS][SHIELD_LAYERS];
 float ShieldSoundAt[MAXTF2PLAYERS];
-char ShieldAbility[MAXTF2PLAYERS][64];
+char ShieldAbility[MAXTF2PLAYERS][SHIELD_LAYERS][64];
 int RepeatStop[MAXTF2PLAYERS];	// Goes up when the repeated parts of a boss have to end
 bool Reflecting;	// While a shield gives damage back
 
@@ -375,7 +377,7 @@ public void OnMapEnd()
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		ForgetConditions(client);
-		ShieldUntil[client] = 0.0;
+		ForgetShields(client);
 		ShieldSoundAt[client] = 0.0;	// The clock starts over on the next map
 		RegenAt[client] = 0.0;
 	}
@@ -435,7 +437,7 @@ void KeepGiantHealth(int client)
 public void OnClientDisconnect(int client)
 {
 	ForgetConditions(client);
-	ShieldUntil[client] = 0.0;
+	ForgetShields(client);
 }
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
@@ -481,7 +483,7 @@ public void FF2R_OnBossEquipped(int client, bool weapons)
 public void FF2R_OnBossRemoved(int client)
 {
 	StopConditions(client);
-	EndShield(client);
+	EndShields(client);
 	ConditionsCount[client] = 0;
 	
 	BossLife[client]++;
@@ -582,8 +584,11 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 	if(HidesOutline[client] && GetEntProp(client, Prop_Send, "m_bGlowEnabled"))
 		SetEntProp(client, Prop_Send, "m_bGlowEnabled", false);
 
-	if(ShieldUntil[client] && GetGameTime() > ShieldUntil[client])
-		FinishShield(client);
+	for(int layer; layer < SHIELD_LAYERS; layer++)
+	{
+		if(ShieldUntil[client][layer] && GetGameTime() > ShieldUntil[client][layer])
+			FinishShield(client, layer);
+	}
 	
 	if(RageBlockedUntil[client])
 	{
@@ -614,7 +619,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 	int client = GetClientOfUserId(event.GetInt("userid"));
 	if(client && !(event.GetInt("death_flags") & TF_DEATHFLAG_DEADRINGER))
 	{
-		EndShield(client);
+		EndShields(client);
 	}
 }
 
@@ -974,6 +979,10 @@ Action Timer_Repeat(Handle timer, DataPack pack)
 void Rage_Shield(int client, const char[] ability, ConfigData cfg)
 {
 	float duration = cfg.GetFloat("duration", 10.0);
+	int layer = cfg.GetInt("layer");
+	if(layer < 0 || layer >= SHIELD_LAYERS)
+		layer = 0;
+	
 	int players[MAXTF2PLAYERS];
 	for(int group; group < Group_MAX; group++)
 	{
@@ -984,36 +993,63 @@ void Rage_Shield(int client, const char[] ability, ConfigData cfg)
 		for(int i; i < count; i++)
 		{
 			int target = players[i];
-			EndShield(target);
-			SDKHook(target, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+			if(!HasShield(target))
+				SDKHook(target, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
 			
-			ShieldBy[target] = client;
-			strcopy(ShieldAbility[target], sizeof(ShieldAbility[]), ability);
-			ShieldHealth[target] = cfg.GetFloat("health");
-			ShieldUntil[target] = GetGameTime() + (duration > 0.0 ? duration : 99999.0);
+			ShieldBy[target][layer] = client;
+			strcopy(ShieldAbility[target][layer], sizeof(ShieldAbility[][]), ability);
+			ShieldHealth[target][layer] = cfg.GetFloat("health");
+			ShieldUntil[target][layer] = GetGameTime() + (duration > 0.0 ? duration : 99999.0);
 		}
 	}
 }
 
-void EndShield(int client)
+bool HasShield(int client)
 {
-	if(ShieldUntil[client])
+	for(int layer; layer < SHIELD_LAYERS; layer++)
 	{
-		ShieldUntil[client] = 0.0;
-		SDKUnhook(client, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+		if(ShieldUntil[client][layer])
+			return true;
+	}
+	return false;
+}
+
+void ForgetShields(int client)
+{
+	for(int layer; layer < SHIELD_LAYERS; layer++)
+	{
+		ShieldUntil[client][layer] = 0.0;
+	}
+}
+
+void EndShield(int client, int layer)
+{
+	if(ShieldUntil[client][layer])
+	{
+		ShieldUntil[client][layer] = 0.0;
+		if(!HasShield(client))
+			SDKUnhook(client, SDKHook_OnTakeDamageAlive, ShieldTakeDamage);
+	}
+}
+
+void EndShields(int client)
+{
+	for(int layer; layer < SHIELD_LAYERS; layer++)
+	{
+		EndShield(client, layer);
 	}
 }
 
 // Ends it and activates the slots for that
-void FinishShield(int client)
+void FinishShield(int client, int layer)
 {
-	EndShield(client);
+	EndShield(client, layer);
 	
 	BossData boss = FF2R_GetBossData(client);
-	if(!boss || ShieldBy[client] != client)
+	if(!boss || ShieldBy[client][layer] != client)
 		return;
 	
-	AbilityData cfg = boss.GetAbility(ShieldAbility[client]);
+	AbilityData cfg = boss.GetAbility(ShieldAbility[client][layer]);
 	if(cfg)
 		DoSlots(client, cfg, "low", "high");
 }
@@ -1023,10 +1059,26 @@ Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	if(damage <= 0.0 || attacker < 1 || attacker > MaxClients || attacker == victim)
 		return Plugin_Continue;
 	
-	BossData boss = FF2R_GetBossData(ShieldBy[victim]);
+	Action result = Plugin_Continue;
+	for(int layer; layer < SHIELD_LAYERS && damage > 0.0; layer++)
+	{
+		if(!ShieldUntil[victim][layer])
+			continue;
+		
+		Action action = ShieldBlock(victim, layer, attacker, inflictor, damage, damagetype, damagecustom);
+		if(action > result)
+			result = action;
+	}
+	return result;
+}
+
+Action ShieldBlock(int victim, int layer, int attacker, int inflictor, float &damage, int damagetype, int damagecustom)
+{
+	int by = ShieldBy[victim][layer];
+	BossData boss = FF2R_GetBossData(by);
 	AbilityData cfg;
 	if(boss)
-		cfg = boss.GetAbility(ShieldAbility[victim]);
+		cfg = boss.GetAbility(ShieldAbility[victim][layer]);
 	
 	if(!cfg || !IsShieldedFrom(cfg, damagetype, damagecustom))
 		return Plugin_Continue;
@@ -1063,21 +1115,21 @@ Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 			SetEntityHealth(victim, health);
 	}
 	
-	if(ShieldHealth[victim] > 0.0)
+	if(ShieldHealth[victim][layer] > 0.0)
 	{
-		ShieldHealth[victim] -= damage * (1.0 - through);
-		if(ShieldHealth[victim] <= 0.0)
+		ShieldHealth[victim][layer] -= damage * (1.0 - through);
+		if(ShieldHealth[victim][layer] <= 0.0)
 		{
-			FF2R_EmitBossSoundToAll("sound_shield_break", ShieldBy[victim], _, victim, _, SNDLEVEL_TRAFFIC);
+			FF2R_EmitBossSoundToAll("sound_shield_break", by, _, victim, _, SNDLEVEL_TRAFFIC);
 			ShieldSoundAt[victim] = GetGameTime() + 0.1;
-			FinishShield(victim);
+			FinishShield(victim, layer);
 		}
 	}
 	
 	if(ShieldSoundAt[victim] < GetGameTime())
 	{
 		ShieldSoundAt[victim] = GetGameTime() + 0.1;
-		FF2R_EmitBossSoundToAll("sound_shield_block", ShieldBy[victim], _, victim, _, SNDLEVEL_TRAFFIC);
+		FF2R_EmitBossSoundToAll("sound_shield_block", by, _, victim, _, SNDLEVEL_TRAFFIC);
 	}
 	
 	damage *= through;
@@ -1551,8 +1603,11 @@ void ForgetBoss(int client)
 	BossLife[client]++;
 	for(int target = 1; target <= MaxClients; target++)
 	{
-		if(ShieldBy[target] == client)
-			EndShield(target);	// Also of others
+		for(int layer; layer < SHIELD_LAYERS; layer++)
+		{
+			if(ShieldBy[target][layer] == client)
+				EndShield(target, layer);	// Also of others
+		}
 	}
 	FeignReady[client] = false;
 	FeignUntil[client] = 0.0;
