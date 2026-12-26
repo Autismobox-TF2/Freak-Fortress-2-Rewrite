@@ -561,9 +561,10 @@ methodmap BossData < ConfigData
 	//
 	// @param slot	Slot number
 	// @return	Amount of charge, eg. 100% RAGE returns 100.0
+	// @note	A plugin compiled with an older version of this file mixes up slots 10 and higher, compile it again
 	public float GetCharge(int slot)
 	{
-		char buffer[8];
+		char buffer[16];
 		FormatEx(buffer, sizeof(buffer), "charge%d", slot);
 		return this.GetFloat(buffer);
 	}
@@ -572,9 +573,10 @@ methodmap BossData < ConfigData
 	// 
 	// @param slot	Slot number
 	// @param value	Amount of charge
+	// @note	A plugin compiled with an older version of this file mixes up slots 10 and higher, compile it again
 	public void SetCharge(int slot, float value)
 	{
-		char buffer[8];
+		char buffer[16];
 		FormatEx(buffer, sizeof(buffer), "charge%d", slot);
 		this.SetFloat(buffer, value);
 	}
