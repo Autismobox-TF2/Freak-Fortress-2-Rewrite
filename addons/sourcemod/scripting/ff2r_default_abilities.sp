@@ -281,7 +281,6 @@
 		"slot"				"1"						// Charge slot (Only used for sound_ability)
 		"options"			"1"						// Mobility flags (1=Super Jump, 2=Teleport)
 		"button"			"11"					// Button type (11=M2, 13=Reload, 25=M3)
-		"crouch"			"false"					// Crouching charges too, as in FF2 up to 1.10
 		"charge"			"1.5"					// Time to fully charge
 		"cooldown"			"5.0"					// Cooldown after use
 		"delay"				"5.0"					// Delay before first use
@@ -887,7 +886,7 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 							hud = true;
 						}
 					}
-					else if((buttons & (1 << button)) || ((buttons & IN_DUCK) && ability.GetBool("crouch", false)))
+					else if(buttons & (1 << button))
 					{
 						if(!timeIn)
 						{
