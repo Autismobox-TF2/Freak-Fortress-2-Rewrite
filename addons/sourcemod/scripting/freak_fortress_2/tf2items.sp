@@ -555,9 +555,9 @@ stock int TF2Items_CreateFromStruct(int client, WeaponData data, ArrayList cfgs 
 			SetEntityRenderMode(entity, RENDER_ENVIRONMENTAL);
 		}
 		
-		if(data.Alpha != 255 && data.Red != 255 && data.Green != 255 && data.Blue != 255)
+		if(data.Alpha != 255 || data.Red != 255 || data.Green != 255 || data.Blue != 255)
 		{
-			if(data.Alpha != 255)
+			if(data.Alpha != 255 && (data.Show || wearable))	// Keep hidden weapons hidden
 				SetEntityRenderMode(entity, RENDER_TRANSCOLOR);
 			
 			SetEntityRenderColor(entity, data.Red, data.Green, data.Blue, data.Alpha);
