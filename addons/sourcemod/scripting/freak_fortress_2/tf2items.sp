@@ -207,7 +207,7 @@ stock int TF2Items_CreateFromStruct(int client, WeaponData data, ArrayList cfgs 
 	GetClassWeaponClassname(class, data.Classname, sizeof(data.Classname));
 	bool wearable = StrContains(data.Classname, "tf_weap") != 0 && StrContains(data.Classname, "tf2c_weap") != 0;
 	
-	int kills = -1;
+	int kills = data.Rank;
 	if(data.Rank < 0 && data.Level == -1 && !data.Override)
 		kills = GetURandomInt() % 21;
 	
