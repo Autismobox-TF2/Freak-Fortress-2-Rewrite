@@ -25,6 +25,7 @@ Freak Fortress 2 Rewrite (FF2R) is a SourceMod plugin for Team Fortress 2 in whi
 ## Rules
 
 - Open an issue first, then make the smallest pull request that solves it, with `Fixes #number` in its text. One bug or feature per pull request. See "Issues and pull requests" in `CONTRIBUTING.md`.
+- When an issue or pull request names a boss that doesn't come with FF2 Rewrite, link its name to its forum thread. See "Links to bosses" in `CONTRIBUTING.md`.
 - Give every issue and pull request about something players can see a `## Proof` section with screenshots or a video from the game. See "Proof" in `CONTRIBUTING.md`.
 - Give every issue and pull request one of the labels, and `compatibility` too when it is about old FF2 bosses and plugins. A pull request gets the same as its issue. An issue also gets a severity label, such as `severity: high`. See "Labels" in `CONTRIBUTING.md`.
 - Search the ability plugins before writing a new ability. Many old abilities already exist under the same name.
