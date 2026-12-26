@@ -373,6 +373,8 @@ public void OnMapEnd()
 	{
 		ForgetConditions(client);
 		ShieldUntil[client] = 0.0;
+		ShieldSoundAt[client] = 0.0;	// The clock starts over on the next map
+		RegenAt[client] = 0.0;
 	}
 }
 
@@ -995,10 +997,15 @@ Action ShieldTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 	float heal = cfg.GetFloat("heal");
 	if(heal > 0.0)
 	{
-		int health = GetClientHealth(victim) + RoundToCeil(damage * (1.0 - through) * heal);
+		int current = GetClientHealth(victim);
+		int health = current + RoundToCeil(damage * (1.0 - through) * heal);
 		BossData own = FF2R_GetBossData(victim);
 		int maximum = own ? own.MaxHealth * own.Lives : GetEntProp(victim, Prop_Data, "m_iMaxHealth");
-		SetEntityHealth(victim, health > maximum ? maximum : health);
+		if(health > maximum)
+			health = maximum;
+		
+		if(health > current)	// Somebody can have more than their maximum
+			SetEntityHealth(victim, health);
 	}
 	
 	if(ShieldHealth[victim] > 0.0)
@@ -1485,6 +1492,11 @@ float GetClassDamage(int client, int attacker, int inflictor, int weapon)
 void ForgetBoss(int client)
 {
 	BossLife[client]++;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(ShieldBy[target] == client)
+			EndShield(target);	// Also of others
+	}
 	FeignReady[client] = false;
 	FeignUntil[client] = 0.0;
 }

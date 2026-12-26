@@ -27,7 +27,7 @@
 				"maximum"	"100.0"	// Maximum amount
 				
 				"display"	"0.0"	// Starting display amount. If left blank, "start" is used
-				"rolling"	"0.0"	// Rolling animation speed
+				"rolling"	"0.0"	// Rolling animation speed. Does nothing with "hud" "true"
 				"hidden"	"false"	// If to show it at the spells it pays for, as a number of charges, and not on its own
 				"mode"		"-1"	// Only shown and gained in this mode (-1=Always), see "rage_menu_mode"
 				
@@ -143,6 +143,7 @@
 #define RAN_ONRAGE		0x0004	// Refresh on rage
 
 bool Enabled;
+bool DiedAsMinion[MAXTF2PLAYERS];	// FF2R forgets that a player is a minion before OnPlayerDeath
 Handle SDKGetMaxHealth;
 Handle MenuTimer[MAXTF2PLAYERS];
 bool ViewingMenu[MAXTF2PLAYERS];
@@ -185,6 +186,7 @@ public void OnPluginStart()
 	
 	delete gamedata;
 	
+	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
 	HookEvent("player_death", OnPlayerDeath, EventHookMode_Post);
 	HookEvent("player_hurt", OnPlayerHurt, EventHookMode_Post);
 	HookEvent("object_deflected", OnObjectDeflected, EventHookMode_Post);
@@ -603,6 +605,7 @@ public void ShowMenu(int target, int client, BossData boss, AbilityData ability,
 					{
 						amount = GetBossCharge(boss, key);
 					}
+					CheckFull(client, mana, amount, maximum);
 					
 					float rolling = mana.GetFloat("rolling");
 					if(rolling > 0.0)
@@ -1191,14 +1194,19 @@ void TickManas(int client, BossData boss, AbilityData ability)
 		SetBossCharge(boss, key, amount);
 		mana.SetFloat("display", amount);
 		
-		int full = mana.GetInt("full", -1);
-		if(full >= 0 && maximum > 0.0 && amount >= maximum)
-		{
-			mana.SetInt("full", -1);	// Only once
-			FF2R_DoBossSlot(client, full);
-		}
+		CheckFull(client, mana, amount, maximum);
 	}
 	delete snap;
+}
+
+void CheckFull(int client, ConfigData mana, float amount, float maximum)
+{
+	int full = mana.GetInt("full", -1);
+	if(full >= 0 && maximum > 0.0 && amount >= maximum)
+	{
+		mana.SetInt("full", -1);	// Only once
+		FF2R_DoBossSlot(client, full);
+	}
 }
 
 // Shows mana and spells as text, for the boss and those who watch it
@@ -1593,6 +1601,15 @@ public void RefreshSpells(int client, BossData boss, AbilityData ability)
 	}
 }
 
+Action OnPlayerKilled(Event event, const char[] name, bool dontBroadcast)
+{
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	if(victim)
+		DiedAsMinion[victim] = FF2R_GetClientMinion(victim) != 0;
+	
+	return Plugin_Continue;
+}
+
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	if(Enabled)
@@ -1673,7 +1690,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 					{
 						AddManaEvent(i, "ondeath");
 						
-						if(FF2R_GetBossData(victim) && !FF2R_GetClientMinion(victim))
+						if(FF2R_GetBossData(victim) && !DiedAsMinion[victim])
 							AddManaEvent(i, "onbossdeath");
 						
 						if(i != victim && IsClientInGame(i) && IsClientInGame(victim) && GetClientTeam(i) == GetClientTeam(victim))
