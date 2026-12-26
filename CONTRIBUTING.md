@@ -95,7 +95,14 @@ Only pull requests in our own repositories may open before that. Until the revie
 
 ## Sending changes to the original project
 
-Work is merged into this fork's `main` first. An agent posts nothing on [Batfoxkid's repository](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) without the project owner's approval of that exact text.
+Every bug fix is also offered to the original project, as an issue and a pull request, when both of these are true:
+
+- The bug is in the original project's current `main`, not only in this fork.
+- The bug was reproduced on a server running that code.
+
+If a fix does not qualify, say why in its pull request here.
+
+An agent posts nothing on [Batfoxkid's repository](https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite) without the project owner's approval of that exact text.
 
 For a bug report:
 
@@ -106,7 +113,13 @@ For a bug report:
 
 > 🤖 Written by an agent, but I (human) reviewed it before posting.
 
-The owner answers any replies. Pull requests to that repository wait until its maintainer has said that agent-written code is welcome.
+The owner answers any replies.
+
+For the pull request that goes with it:
+
+1. Branch from the original project's `main` and bring over only the fix, without this fork's other changes.
+2. Compile and test that branch by itself.
+3. Have the text approved in the same way, then link the issue with `Fixes #number`.
 
 To keep changes easy to send, keep each one small and do not reformat code you are not changing.
 
