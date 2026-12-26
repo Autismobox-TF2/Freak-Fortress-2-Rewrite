@@ -1,0 +1,354 @@
+"rage_cloneattack"	// Brings dead players back as minions
+{
+	"slot"				"0"			// Ability slot
+	"amount"			"n/3 + 1"	// Amount of clones to summon
+	"die on boss death"	"true"		// If clones die when the boss dies
+	"allow bosses"		"false"		// Allow bosses to become minions (in the process the boss becomes normal player)
+	"rival"				"false"		// Whether players will spawn on ally or rival team
+	"move to spawn"		"false"		// Whether player should be moved to spawnroom
+	"low prio"			"false"		// If clones can be resummoned while still alive and bypasses "allow bosses" (if true, does not resummon other low prio)
+	"high prio"			"false"		// If the clone is NOT considered a minion
+	"weapons only"		"false"		// If the clone is NOT considered a boss (will use config to setup, then removed after)
+
+	"character"
+	{
+		// Boss Config
+	}
+	
+	
+	"plugin_name"		"ff2r_default_abilities"
+}
+
+"rage_explosive_dance"	// Explosions around the boss
+{
+	"slot"			"0"		// Ability slot
+	"initial"		"0.15"	// Initial delay before explosions
+	"delay"			"0.12"	// Delay between ticks
+	"count"			"35"	// Amount of ticks
+	"taunt"			"true"	// Force taunt on first explosion
+	
+	"amount"		"5"		// Amount of explosions per a tick
+	"damage"		"180.0"	// Explosion damage force
+	"distance"		"350.0"	// Max spawn distance from the boss
+	"magnitude"		"280"	// Explosion magnitude
+	"radius"		"200"	// Explosion radius
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"rage_instant_teleport"	// Teleports to a random player
+{
+	"slot"			"0"		// Ability slot
+	"friendly"		"false"	// If to prefer teleporting to allies
+	"stun"			"2.0"	// Self stun time
+	"slowdown"		"0.0"	// Stun slowdown
+	"flags"			"97"	// Stun flags
+	// 1: Slows movement
+	// 2: Bonk stun, with stars
+	// 4: Limits movement
+	// 8: Cheer sound
+	// 32: No sound or effect
+	// 64: Third person view and no weapon
+	// 128: Ghost effect
+	// 256: Stun sound
+	"sound"			"false"	// Stun sound
+	"particle"		""		// Stun particle effect
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"rage_tradespam"	// Covers the enemies' screens with pictures, faster and faster
+{	
+	"slot"			"0"									// Ability slot
+	"path"			"freak_fortress_2/demopan/trade_"	// Filepath (Numbers are added to the end with the count)
+	"duration"		"6.0"								// Overlay duration
+	"distance"		"9999.0"							// How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody
+	"blind"			"0"									// If to blind the player (1 = Last Only, 2 = All)
+	"muffle"		"1"									// If to confuse the player (1 = Last Only, 2 = All)
+	
+	"count"			"12"		// Amount of phases
+	"delay"			"1.0 / n"	// Delay between phases (n is phase here)
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"sound_tradespam"
+{
+	"ui/notification_alert.wav"
+	{
+		"mode"		"2"
+		"channel"	"0"
+		"volume"	"1.0"
+	}
+}
+
+"rage_matrix_attack"	// Slows down time. Attacking dashes to an enemy and hits them
+{
+	"slot"			"0"			// Ability slot
+	"timescale"		"0.1"		// Server timescale
+	"duration"		"6.0"		// Ability duration (Timescale taken into account)
+	"initial"		"0.5"		// Initial delay between strikes (Timescale taken into account)
+	"delay"			"2.0"		// Delay between strikes (Timescale taken into account)
+	"speed"			"2012.0"	// Strike push force
+	"distance"		"1500.0"	// Max strike distance
+	"damage"		"850.0"		// Strike damage
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"sound_time_speedup"
+{
+	"replay/exitperformancemode.wav"	""
+}
+"sound_time_speeddown"
+{
+	"replay/enterperformancemode.wav"	""
+}
+
+"rage_new_weapon"	// Gives a weapon
+{
+	"slot"			"0"								// Ability slot
+	"classname"		"tf_weapon_compound_bow"		// Weapon classname
+	"attributes"	"2 ; 3.0 ; 6 ; 0.5 ; 37 ; 0.0"	// Weapon attributes (Values can be formulas)
+	"weapon slot"	"0"								// Weapon slot (Auto detects if removed)
+	"index"			"1005"							// Weapon index
+	"level"			"101"							// Weapon level
+	"quality"		"5"								// Weapon quality
+	"preserve"		"true"							// Preserve weapon attributes
+	"rank"			"19"							// Weapon strange rank
+	"clip"			"1"								// Weapon clip
+	"ammo"			"n"								// Weapon ammo
+	"max"			"5"								// Max weapon ammo (For forumla purposes)
+	"show"			"true"							// Weapon visibility
+	"worldmodel"	""								// Weapon worldmodel
+	"alpha"			"255"							// Weapon alpha
+	"red"			"255"							// Weapon red
+	"green"			"255"							// Weapon green
+	"blue"			"255"							// Weapon blue
+	"class"			""								// Override class setup
+	"force switch"	"false"							// Always force weapon switch
+	"lifetime"		""								// Weapon lifetime (Won't replace weapon slot if used)
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"rage_overlay"	// Shows a picture over the enemies' screens
+{
+	"slot"			"0"									// Ability slot
+	"path"			"freak_fortress_2/demopan/trade_12"	// Filepath
+	"duration"		"6.0"								// Overlay duration
+	"distance"		"9999.0"							// How far away it reaches. Always write it: without it, Batfoxkid's version reaches nobody
+	"blind"			"false"								// If to blind the player (For full-screen overlays)
+	"muffle"		"true"								// If to confuse the player (For majority screen blocking overlays)
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"rage_stun"	// Stuns nearby enemies
+{
+	"slot"			"0"			// Ability slot
+	"delay"			"0.1"		// Ability delay
+	"duration"		"2.25"		// Base stun duration
+	"distance"		"800.0"		// Stun radius
+	"flags"			"97"		// Stun flags
+	// 1: Slows movement
+	// 2: Bonk stun, with stars
+	// 4: Limits movement
+	// 8: Cheer sound
+	// 32: No sound or effect
+	// 64: Third person view and no weapon
+	// 128: Ghost effect
+	// 256: Stun sound
+	"slowdown"		"0.34"		// Stun slowdown
+	"sound"			"false"		// Stun sound
+	"particle"		"yikes_fx"	// Stun particle effect
+	"uber"			"0"			// Penerate Uber (1 = Uber, 2 = Quick-Fix, 3 = Both)
+	"friendly"		""			// Friendly fire (Auto detects if removed)
+	"basejumper"	"false"		// Removes base jumper effect
+	"add"			"0.75"		// Duration added per player hit
+	"max"			"6.0"		// Max stun duration
+	"solo"			"2.5"		// Stun duration on single hit
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"rage_stunsg"	// Disables nearby buildings
+{
+	"slot"			"0"			// Ability slot
+	"delay"			"0.1"		// Ability delay
+	"duration"		"5.0"		// Base stun duration
+	"distance"		"800.0"		// Stun radius
+	"health"		"0.6"		// Building health multiplier
+	"ammo"			"0.5"		// Building ammo/metal multiplier
+	"rocket"		"0.4"		// Sentry rocket multiplier
+	"particle"		"yikes_fx"	// Stun particle effect
+	"building"		"1"			// Building types (1 = Sentry, 2 = Dispenser, 4 = Teleporter)
+	"friendly"		""			// Friendly fire (Auto detects if removed)
+	"add"			"1.0"		// Duration added per building hit
+	"max"			"10.0"		// Max stun duration
+	"solo"			"5.75"		// Stun duration on single hit
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"rage_uber"	// Makes the boss invulnerable
+{
+	"slot"			"0"		// Ability slot
+	"duration"		"10.0"	// Base uration
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"spawn_many_objects_on_death"	// Drops pickups when the boss dies
+{
+	"model"			"models/player/saxton_hale/w_easteregg.mdl"	// Pickup model
+	"skin"			"1"											// Model skin
+	"amount"		"4"											// Pickup count
+	"distance"		"30.0"										// Spawn position offset upwards
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"spawn_many_objects_on_kill"	// Drops pickups from players the boss kills
+{
+	"model"			"models/player/saxton_hale/w_easteregg.mdl"	// Pickup model
+	"skin"			"1"											// Model skin
+	"amount"		"n / 3"										// Pickup count
+	"distance"		"30.0"										// Spawn position offset upwards
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"special_anchor"	// Crouching makes the boss hard to push
+{
+	"basic"			"0.5"	// Crouch time before gaining knockback resistance
+	"full"			"3.5"	// Crouch time before gaining stun & airblast resistance
+	"speed"			"175.0"	// Movement speed while crouching (Capped at 173 HU/s by default TF2)
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"special_cbs_multimelee"	// Changes to a random melee weapon on a kill
+{
+	// Weapon indexes
+	"1"				"171"
+	"2"				"193"
+	"3"				"232"
+	"4"				"401"
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"special_democharge"	// Charge with a shield, using rage
+{
+	"slot"			"0"		// Charge slot
+	"button"		"13"	// Button type (11=M2, 13=Reload, 25=M3)
+	"minimum"		"10.0"	// Minimum charge amount
+	"maximum"		"90.0"	// Maximum charge amount
+	"rage"			"1.0"	// Charge to drain if within minimum and maximum
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"special_dissolve"	// Killed players dissolve
+{
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"special_dropprop"	// Killed players drop a prop
+{
+	"model"				"models/freak_fortress_2/demopan/giant_shako.mdl"	// Model
+	"remove ragdolls"	"true"												// Remove ragdoll
+	"duration"			"120.0"												// Prop lifetime
+	
+	"plugin_name"		"ff2r_default_abilities"
+}
+
+"special_projectile_model"	// Changes the model of the boss's projectiles
+{
+	"tf_projectile_pipe"
+	{
+		"model"		"models/player/saxton_hale/w_easteregg.mdl"	// Model
+		"hitbox"	"true"										// If to replace hitbox
+		"scale"		"1.0"										// Size
+	}
+	
+	"all"	// All other projectiles
+	{
+		"model"		"models/props_halloween/eyeball_projectile.mdl"
+	}
+	
+	"plugin_name"			"ff2r_default_abilities"
+}
+
+"special_mobility"	// Super Jump or teleport, by holding and releasing a button
+{
+	"slot"				"1"						// Charge slot (Only used for sound_ability)
+	"options"			"1"						// Mobility flags (1=Super Jump, 2=Teleport)
+	"button"			"11"					// Button type (11=M2, 13=Reload, 25=M3)
+	"charge"			"1.5"					// Time to fully charge
+	"cooldown"			"5.0"					// Cooldown after use
+	"delay"				"5.0"					// Delay before first use
+	"upward"			"750 + (n * 3.25)"		// Super Jump upward velocity set (n=0.0 ~ 100.0)
+	"forward"			"1.0 + (n * 0.00275)"	// Super Jump forward velocity multi (n=0.0 ~ 100.0)
+	"emergency"			"2000.0"				// Super Jump upward velocity added when touching a hazard
+	"stun"				"2.0"					// Teleport stun duration
+	"flags"				"97"					// Teleport stun flags
+	// 1: Slows movement
+	// 2: Bonk stun, with stars
+	// 4: Limits movement
+	// 8: Cheer sound
+	// 32: No sound or effect
+	// 64: Third person view and no weapon
+	// 128: Ghost effect
+	// 256: Stun sound
+	"slowdown"			"1.0"					// Teleport stun slowdown
+	"sound"				"false"					// Teleport stun sound
+	"particle"			""						// Teleport stun particle effect
+	"reset on attack"	"false"					// Reset charge on attack
+	"targets"			"3"						// Teleport targets (1=Teammates, 2=Enemies)
+	
+	"plugin_name"		"ff2r_default_abilities"
+}
+
+"sound_ability"
+{
+	"vo/null.mp3"	"1"
+}
+
+"special_noanims"	// Changes how a custom model is animated
+{
+	"custom model animation"	"false"	// Playermodel plays animations
+	"custom model rotates"		"true"	// Playermodel rotates
+	
+	"plugin_name"				"ff2r_default_abilities"
+}
+
+"special_weighdown"	// Look down and crouch in midair to fall fast
+{
+	"slot"			"2"			// Charge slot (Only used for sound_ability)
+	"delay"			"3.0"		// Airtime before being able to use
+	"gravity"		"6.0"		// Weighdown gravity
+	"velocity"		"1000.0"	// Downward velocity
+	
+	"plugin_name"	"ff2r_default_abilities"
+}
+
+"sound_ability"
+{
+	"vo/null.mp3"	"2"
+}
+
+"ff2r_default_abilities"
+{
+	"health"	"1.0"
+	"nolives"	"0"
+	"nopassive"	"0"
+	
+	"multiply"
+	{
+	}
+	"override"
+	{
+	}
+}

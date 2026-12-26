@@ -10,12 +10,33 @@ Rules for this list:
 
 ## Reusable ability parts
 
-Abilities are split into small parts that any boss can combine, as described in the boss repository's best practices. Parts for targets, freezing, delays and loadouts are in `ff2r_basic_abilities.sp`, and its opening comment lists them.
+Abilities are split into small parts that any boss can combine, as described in the boss repository's best practices. Each part is in a plugin named after what it does, and the opening comment of the plugin lists its parts:
 
-- [ ] List the parts FF2R's bundled abilities already offer, and which of them do several jobs at once
-- [ ] Agree on shared argument names, such as `duration`, `distance` and `delay`, and on one way to describe targets
-- [ ] Let `rage_ability_management` set the aim distance and width for its "Aimed" flag. They are fixed at 10000 and 20
+| Plugin | Parts |
+| --- | --- |
+| `ff2r_trigger_abilities` | When something happens, and to whom: buttons, hits, timers, chances, targets |
+| `ff2r_movement_abilities` | How the boss moves and jumps, and teleports |
+| `ff2r_attack_abilities` | Damage: projectiles, explosions, beams, touch |
+| `ff2r_control_abilities` | What happens to players: holding, pulling, freezing, scrambled controls |
+| `ff2r_status_abilities` | Conditions, healing, shields, attributes, rage and lives |
+| `ff2r_effect_abilities` | What players see and hear: models, colors, particles, pictures, texts, music |
+| `ff2r_weapon_abilities` | Weapons, ammo and loadouts |
+| `ff2r_minion_abilities` | Minions, clones and revived players |
+| `ff2r_building_abilities` | Sentry Guns, Dispensers and Teleporters |
+| `ff2r_spellmenu_abilities` | A menu of spells that use mana |
+
+The plugins only use what Batfoxkid's version has too. Ported bosses therefore run on that version with these plugins added.
+
+- [x] List the parts FF2R's bundled abilities already offer: [parts.json](parts.json), made by `tools/list_parts.py` from the plugins' opening comments. Run it again after changing one
+- [x] Agree on shared argument names. Newer parts use `duration`, `distance` and `delay`, and pick players with `boss`, `target`, `enemies` and `allies`
 - [ ] When a port needs a one-off ability, add its missing parts here with the boss's name
+- [x] Medics reviving players from markers (`revive_markers`): `special_revive_markers`
+- [x] Lunges and slams (`saxton_lunge`, `saxton_slam`): `rage_lunge` and `rage_slam`, with `rage_touch` and `rage_strike` for the damage
+- [x] A weapon that is taken away again after a while (`rage_timed_new_weapon`): `lifetime` of `rage_give_weapon`
+- [x] Holding on to walls and climbing them (`dynamic_parkour`): `special_climb`
+- [ ] A disease that spreads by touch (`plague_passive`)
+- [ ] A disguise as an enemy (`special_mimicer`)
+- [x] A limit on living minions: `limit` of `rage_minions`
 
 ## Features to add to FF2R
 
