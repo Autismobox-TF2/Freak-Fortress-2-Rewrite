@@ -309,6 +309,7 @@
 #include "freak_fortress_2/player_count.sp"
 
 Handle PictureTimer[MAXTF2PLAYERS];
+int PictureBy[MAXTF2PLAYERS];	// The boss whose picture this player sees
 int PictureKillTick[MAXTF2PLAYERS];	// When a picture was given for dying, 0 for other pictures
 bool PictureMuffled[MAXTF2PLAYERS];
 int JustKilled[MAXTF2PLAYERS];	// Who this player killed last
@@ -520,6 +521,7 @@ public void FF2R_OnBossRemoved(int client)
 {
 	EndParticles(client);
 	EndMusic(client);
+	EndPictures(client);
 	
 	if(HasSpecialColor(client))
 		SetColor(client, 255, 255, 255, 255);
@@ -1702,6 +1704,7 @@ void ShowPicture(int client, ConfigData cfg, const int[] players, int count)
 		int target = players[i];
 		delete PictureTimer[target];
 		PictureTimer[target] = CreateTimer(duration, Timer_EndPicture, target);
+		PictureBy[target] = client;
 		PictureMuffled[target] = cfg.GetBool("muffle", false);
 		PictureKillTick[target] = GetClientHealth(target) < 1 ? GetGameTickCount() : 0;
 		
@@ -1720,6 +1723,16 @@ void ShowPicture(int client, ConfigData cfg, const int[] players, int count)
 		msg.WriteByte(0);
 		msg.WriteByte(255);
 		EndMessage();
+	}
+}
+
+// Nobody keeps a picture of a boss who isn't one anymore, such as in the next round
+void EndPictures(int client)
+{
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(PictureTimer[target] && PictureBy[target] == client)
+			TriggerTimer(PictureTimer[target]);
 	}
 }
 
