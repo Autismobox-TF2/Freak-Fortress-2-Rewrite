@@ -158,7 +158,7 @@ Look especially at changed defaults, at natives, forwards, settings and plugins 
 - **Say the outcome in the pull request**, in a part called `## Old bosses`. If nothing changes, one sentence is enough. If something does, say what changes, who notices it and what they have to do.
 - **Avoid a break when you can.** Keep the old name or behavior next to the new one, or make the new behavior a setting.
 - **A fix can change old bosses too.** Say when only the bug itself goes away, and when a boss could have relied on it.
-- **The reviewer checks this separately**, from the code and not from the text of the pull request. The review comment has its own line about old bosses, and starts with a clear warning when the pull request breaks something.
+- **The reviewer checks this separately**, from the code and not from the text of the pull request. The review comment has its own line about old bosses. When something breaks, a clear warning comes first, right after the 🤖 line.
 - **Only the owner decides to merge a pull request that breaks something**, after reading that warning.
 
 ## Testing on a server
