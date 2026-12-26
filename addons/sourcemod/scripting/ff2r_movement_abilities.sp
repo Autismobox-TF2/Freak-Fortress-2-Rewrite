@@ -835,7 +835,8 @@ void SpeedThink(int client)
 		return;
 	}
 	
-	if(TF2_IsPlayerInCondition(client, TFCond_Dazed) || GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") <= 5.0)
+	// A stun slows down or holds the player. The condition alone, such as from rage_condition, does neither and has no flags
+	if((TF2_IsPlayerInCondition(client, TFCond_Dazed) && GetEntProp(client, Prop_Send, "m_iStunFlags")) || GetEntPropFloat(client, Prop_Send, "m_flMaxspeed") <= 5.0)
 		return;
 	
 	float speed = SpeedValue[client];
