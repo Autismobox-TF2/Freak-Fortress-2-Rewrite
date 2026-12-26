@@ -338,6 +338,10 @@ Handle ColorTimer[MAXTF2PLAYERS];
 // There is one fog at a time
 int FogRef = INVALID_ENT_REFERENCE;
 int FogBy;
+int FogTeam;
+bool FogForBoss;
+bool FogForEnemies;
+bool FogForAllies;
 Handle FogTimer;
 int FogBefore[MAXTF2PLAYERS] = { INVALID_ENT_REFERENCE, ... };	// The map's own fog
 bool FogOn[MAXTF2PLAYERS];
@@ -370,6 +374,7 @@ public Plugin myinfo =
 
 public void OnPluginStart()
 {
+	HookEvent("player_spawn", OnFogSpawn);
 	CvarTimescale = FindConVar("host_timescale");
 	CvarCheats = FindConVar("sv_cheats");
 	
@@ -1168,20 +1173,44 @@ void Rage_Fog(int client, ConfigData cfg)
 	if(duration > 0.0)
 		FogTimer = CreateTimer(duration, Timer_EndFog);
 	
-	bool boss = cfg.GetBool("boss", true);
-	bool enemies = cfg.GetBool("enemies", true);
-	bool allies = cfg.GetBool("allies", true);
-	int team = GetClientTeam(client);
+	FogForBoss = cfg.GetBool("boss", true);
+	FogForEnemies = cfg.GetBool("enemies", true);
+	FogForAllies = cfg.GetBool("allies", true);
+	FogTeam = GetClientTeam(client);
 	for(int target = 1; target <= MaxClients; target++)
 	{
-		if(!IsClientInGame(target) || !(target == client ? boss : GetClientTeam(target) == team ? allies : enemies))
-			continue;
-		
-		int before = GetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl");
-		FogBefore[target] = before == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(before);
-		FogOn[target] = true;
-		SetEntPropEnt(target, Prop_Send, "m_PlayerFog.m_hCtrl", fog);
+		if(IsClientInGame(target))
+			ShowFog(target);
 	}
+}
+
+void ShowFog(int client)
+{
+	int fog = EntRefToEntIndex(FogRef);
+	if(fog == -1 || !(client == FogBy ? FogForBoss : GetClientTeam(client) == FogTeam ? FogForAllies : FogForEnemies))
+		return;
+	
+	int before = GetEntPropEnt(client, Prop_Send, "m_PlayerFog.m_hCtrl");
+	if(before == fog)
+		return;
+	
+	FogBefore[client] = before == -1 ? INVALID_ENT_REFERENCE : EntIndexToEntRef(before);
+	FogOn[client] = true;
+	SetEntPropEnt(client, Prop_Send, "m_PlayerFog.m_hCtrl", fog);
+}
+
+void OnFogSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	// The game gives players the map's own fog when they spawn
+	if(FogRef != INVALID_ENT_REFERENCE)
+		RequestFrame(Frame_FogSpawn, event.GetInt("userid"));
+}
+
+void Frame_FogSpawn(int userid)
+{
+	int client = GetClientOfUserId(userid);
+	if(client && IsClientInGame(client))
+		ShowFog(client);
 }
 
 Action Timer_EndFog(Handle timer)
