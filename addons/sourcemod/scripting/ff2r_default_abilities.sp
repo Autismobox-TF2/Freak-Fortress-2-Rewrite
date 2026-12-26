@@ -934,7 +934,6 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 							
 							float distance;
 							float pos2[3];
-							float scale = GetEntPropFloat(client, Prop_Send, "m_flModelScale");
 							bool arena = FF2R_GetGamemodeType() == 2;
 							int team1 = GetClientTeam(client);
 							
@@ -958,13 +957,10 @@ public void OnPlayerRunCmdPost(int client, int buttons, int impulse, const float
 								}
 
 								// Don't teleport into spawn rooms
-								if(team1 != team2 && !arena && TF2U_IsInRespawnRoom(target))
+								if(team1 != team2 && !arena && TF2U_IsInRespawnRoom(i))
 									continue;
 
 								if(team1 > TFTeam_Spectator && !SpecTeam && team2 <= TFTeam_Spectator)
-									continue;
-								
-								if(scale < GetEntPropFloat(i, Prop_Send, "m_flModelScale"))
 									continue;
 								
 								if(emergency)
