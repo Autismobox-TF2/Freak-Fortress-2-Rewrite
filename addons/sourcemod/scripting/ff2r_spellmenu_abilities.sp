@@ -143,6 +143,7 @@
 #define RAN_ONRAGE		0x0004	// Refresh on rage
 
 bool Enabled;
+bool DiedAsMinion[MAXTF2PLAYERS];	// FF2R forgets that a player is a minion before OnPlayerDeath
 Handle SDKGetMaxHealth;
 Handle MenuTimer[MAXTF2PLAYERS];
 bool ViewingMenu[MAXTF2PLAYERS];
@@ -185,6 +186,7 @@ public void OnPluginStart()
 	
 	delete gamedata;
 	
+	HookEvent("player_death", OnPlayerKilled, EventHookMode_Pre);
 	HookEvent("player_death", OnPlayerDeath, EventHookMode_Post);
 	HookEvent("player_hurt", OnPlayerHurt, EventHookMode_Post);
 	HookEvent("object_deflected", OnObjectDeflected, EventHookMode_Post);
@@ -1593,6 +1595,15 @@ public void RefreshSpells(int client, BossData boss, AbilityData ability)
 	}
 }
 
+Action OnPlayerKilled(Event event, const char[] name, bool dontBroadcast)
+{
+	int victim = GetClientOfUserId(event.GetInt("userid"));
+	if(victim)
+		DiedAsMinion[victim] = FF2R_GetClientMinion(victim) != 0;
+	
+	return Plugin_Continue;
+}
+
 void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 {
 	if(Enabled)
@@ -1673,7 +1684,7 @@ void OnPlayerDeath(Event event, const char[] name, bool dontBroadcast)
 					{
 						AddManaEvent(i, "ondeath");
 						
-						if(FF2R_GetBossData(victim) && !FF2R_GetClientMinion(victim))
+						if(FF2R_GetBossData(victim) && !DiedAsMinion[victim])
 							AddManaEvent(i, "onbossdeath");
 						
 						if(i != victim && IsClientInGame(i) && IsClientInGame(victim) && GetClientTeam(i) == GetClientTeam(victim))
