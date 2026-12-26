@@ -19,6 +19,8 @@ static bool CWXLoaded;
 #if defined IS_MAIN_FF2
 static bool InMenu[MAXTF2PLAYERS];
 static ArrayList LoadoutList;
+static int OverfullWeapon[MAXTF2PLAYERS];
+static int OverfullClip[MAXTF2PLAYERS];
 #endif
 
 void Weapons_PluginStart()
@@ -340,6 +342,61 @@ static void FormatValue(const char[] value, char[] buffer, int length, const cha
 		strcopy(buffer, length, value);
 	}
 }
+
+#if defined IS_MAIN_FF2
+/**
+ * TF2 doesn't play the idle animation while a player reloads, and automatic reload keeps
+ * trying for as long as the clip isn't exactly full. A weapon with more in its clip than
+ * its magazine holds never gets there. So when the animation is due, the clip counts as
+ * full for one command, and Weapons_PlayerRunCmdPost adds the rest again in the same tick.
+ */
+void Weapons_PlayerRunCmd(int client, int buttons)
+{
+	Weapons_PlayerRunCmdPost(client);
+
+	// A few times per second is enough
+	if((GetGameTickCount() + client) % 8)
+		return;
+	
+	if((buttons & (IN_ATTACK|IN_ATTACK2|IN_ATTACK3)) || !IsPlayerAlive(client))
+		return;
+	
+	int weapon = GetEntPropEnt(client, Prop_Send, "m_hActiveWeapon");
+	if(weapon == -1)
+		return;
+	
+	int clip = GetEntProp(weapon, Prop_Data, "m_iClip1");
+	if(clip < 1)
+		return;
+	
+	// TF2 plays it in time by itself when nothing is in the way
+	float time = GetGameTime() - 0.1;
+	if(GetEntPropFloat(weapon, Prop_Send, "m_flTimeWeaponIdle") > time || GetEntPropFloat(weapon, Prop_Send, "m_flNextPrimaryAttack") > time)
+		return;
+	
+	SetVariantString("if(self.GetMaxClip1() > 0 && self.Clip1() > self.GetMaxClip1()) self.SetClip1(self.GetMaxClip1())");
+	AcceptEntityInput(weapon, "RunScriptCode");
+
+	int full = GetEntProp(weapon, Prop_Data, "m_iClip1");
+	if(full == clip)
+		return;
+	
+	OverfullWeapon[client] = EntIndexToEntRef(weapon);
+	OverfullClip[client] = clip - full;
+}
+
+void Weapons_PlayerRunCmdPost(int client)
+{
+	if(!OverfullClip[client])
+		return;
+	
+	int weapon = EntRefToEntIndex(OverfullWeapon[client]);
+	if(weapon != INVALID_ENT_REFERENCE)	// A charged shot can be fired in this command
+		SetEntProp(weapon, Prop_Data, "m_iClip1", GetEntProp(weapon, Prop_Data, "m_iClip1") + OverfullClip[client]);
+	
+	OverfullClip[client] = 0;
+}
+#endif
 
 void Weapons_EntityCreated(int entity, const char[] classname)
 {
