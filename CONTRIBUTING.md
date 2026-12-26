@@ -48,10 +48,12 @@ If you can't record it yet, keep the section and say what is still missing. If n
 
 Someone other than the author reviews the code of every pull request before it is merged. That can be a person or another agent.
 
+- **First ask who runs into it.** Look for a real boss, plugin or server where the problem happens. A fault that only a made-up test can show is not worth a pull request. A setting or command that players, server owners or boss makers are told to use does count, even if no boss uses it yet.
 - **Judge the code**, not only the text of the pull request. Read the whole change against its base branch, and look up how the code it calls really works.
 - **Look for** faults players would notice, things that stay behind after a boss, a round or a map ends, old bosses that would change, and guides that don't match the code.
-- **Leave one comment with the result.** It says **Approved** or **Changes requested**, and names the commit that was reviewed. An agent's comment starts with the 🤖 line from "Working with agents".
+- **Leave one comment with the result.** It says **Approved**, **Changes requested** or **Not needed**, and names the commit that was reviewed. An agent's comment starts with the 🤖 line from "Working with agents".
 - **When changes are needed**, say for each fault in which file it is, what goes wrong and how to fix it. Keep remarks that don't block the pull request apart from the faults.
+- **When it is not needed**, say where you looked and why nobody runs into it, and advise to close the pull request and its issue. Don't approve it because the code is right.
 - **Say what you only suspect.** If the code can't show whether something goes wrong, ask for a test.
 - **Look again after new commits**, and leave a new comment. An approval counts only for the commit it names. The exception is a commit that only merges the base branch in: check that the pull request's own changes stayed the same, and leave the comment as it is.
 - **An agent's approval is not the owner's.** A pull request is merged only when the review says "Approved" and the owner agrees.
