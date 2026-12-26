@@ -427,6 +427,11 @@ static any NativeOld_DoAbility(Handle plugin, int params)
 		char plugi[64], ability[64];
 		GetNativeString(2, plugi, sizeof(plugi));
 		GetNativeString(3, ability, sizeof(ability));
+		
+		int pos = FindCharInString(plugi, '.', true);
+		if(pos != -1)
+			plugi[pos] = '\0';
+		
 		Bosses_UseAbility(client, plugi, ability, GetNativeCell(4), GetNativeCell(5));
 	}
 	
