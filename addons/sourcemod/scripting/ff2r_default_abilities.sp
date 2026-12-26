@@ -382,6 +382,7 @@ bool SoloVictim[MAXTF2PLAYERS];
 float SpecialUber[MAXTF2PLAYERS];
 
 Handle OverlayTimer[MAXTF2PLAYERS];
+int OverlayBy[MAXTF2PLAYERS];	// The boss whose overlay this player sees
 bool OverlayMuffled[MAXTF2PLAYERS];
 
 bool PlayerSuicide[MAXTF2PLAYERS];
@@ -1377,6 +1378,9 @@ public void FF2R_OnBossRemoved(int client)
 	{
 		if(CloneOwner[target] == client)
 			ForcePlayerSuicide(target);
+		
+		if(OverlayTimer[target] && OverlayBy[target] == client)
+			TriggerTimer(OverlayTimer[target]);
 	}
 	
 	if(MobilityEnabled[client])
@@ -1450,6 +1454,7 @@ public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
 				SetVariantString(file);
 				AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
 				OverlayTimer[target] = CreateTimer(duration, Timer_RemoveOverlay, target);
+				OverlayBy[target] = client;
 				
 				if(blind)
 					victim[victims++] = target;
@@ -2322,6 +2327,7 @@ void Rage_TradeSpam(int client, ConfigData cfg, const char[] ability, int phase)
 			AcceptEntityInput(target, "SetScriptOverlayMaterial", target, target);
 			
 			OverlayTimer[target] = CreateTimer(duration, Timer_RemoveOverlay, target);
+			OverlayBy[target] = client;
 			
 			victim[victims++] = target;
 			
