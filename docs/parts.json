@@ -10244,6 +10244,18 @@
 					"type": "number"
 				},
 				{
+					"name": "drain from",
+					"example": "0.0",
+					"description": "With less rage than this, nothing is used up and it stays on",
+					"type": "number"
+				},
+				{
+					"name": "drain to",
+					"example": "0.0",
+					"description": "With more rage than this, nothing is used up and it stays on, 0 for no limit",
+					"type": "number"
+				},
+				{
 					"name": "cooldown",
 					"example": "0.0",
 					"description": "Time after turning it on before it can be turned on again",
