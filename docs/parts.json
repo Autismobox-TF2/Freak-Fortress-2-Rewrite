@@ -9901,7 +9901,7 @@
 								{
 									"name": "full",
 									"example": "",
-									"description": "Slot to activate the first time it reaches the maximum. Needs \"hud\" \"true\"",
+									"description": "Slot to activate the first time it reaches the maximum",
 									"type": "text"
 								}
 							],
