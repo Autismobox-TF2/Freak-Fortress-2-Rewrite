@@ -18,7 +18,7 @@
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"special_button"	// A button activates slots. Use more than one with other names, such as "special_button_slam"
+	"special_button"	// A button activates slots. Use up to four with other names, such as "special_button_slam"
 	{
 		"button"		"13"		// Button (11=M2, 13=Reload, 25=M3)
 		"cost"			"20.0"		// Rage used up
@@ -246,7 +246,7 @@
 		"plugin_name"	"ff2r_trigger_abilities"
 	}
 	
-	"rage_choice"	// A button goes through a list, and the rage activates the slot of the chosen line. Use more than one with other names
+	"rage_choice"	// A button goes through a list, and the rage activates the slot of the chosen line. Use up to four with other names
 	{
 		"slot"			"0"			// Ability slot
 		"button"		"13"		// Button to choose the next one (11=M2, 13=Reload, 25=M3)
@@ -653,6 +653,7 @@ public void OnMapEnd()
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		ForgetClient(client);
+		ChoiceTextAt[client] = 0.0;	// The clock starts over on the next map
 	}
 }
 
@@ -765,6 +766,7 @@ public void FF2R_OnBossRemoved(int client)
 	TimerCount[client] = 0;
 	
 	BossLife[client]++;
+	EndMarksOf(client);
 	HasSwing[client] = false;
 	HitCount[client] = 0;
 	HasHazard[client] = false;
@@ -995,6 +997,7 @@ void Rage_TargetNear(int client, ConfigData cfg)
 	int count = GetGroup(client, Group_Enemies, cfg, players);
 	if(!count)
 	{
+		SetTarget(client, 0);
 		DoSlots(client, cfg, "miss_low", "miss_high");
 		return;
 	}
@@ -2359,12 +2362,7 @@ void ForgetBoss(int client)
 	GazeUntil[client] = 0.0;
 	HasRerolls[client] = false;
 	DiceAbility[client][0] = 0;
-	MarkAbility[client][0] = 0;
-	for(int target = 1; target <= MaxClients; target++)
-	{
-		if(MarkBy[target] == client)
-			EndMark(target);
-	}
+	EndMarksOf(client);
 	for(int target; target < sizeof(SensedUntil[]); target++)
 	{
 		GazedUntil[client][target] = 0.0;
@@ -2590,6 +2588,17 @@ int MarkParticle(int client, const char[] effect)
 	ActivateEntity(entity);
 	AcceptEntityInput(entity, "Start");
 	return EntIndexToEntRef(entity);
+}
+
+// The marks a boss gave end with the boss
+void EndMarksOf(int client)
+{
+	MarkAbility[client][0] = 0;
+	for(int target = 1; target <= MaxClients; target++)
+	{
+		if(MarkBy[target] == client)
+			EndMark(target);
+	}
 }
 
 void EndMark(int client)
