@@ -651,6 +651,8 @@ bool AnyBlackHole;	// If any boss had them since the map started
 int ShotRef[2049];
 float ShotDamage[2049];	// 0.0 when the projectile knows its damage by itself
 float ShotStun[2049];
+int TouchingShot;	// The shot that touches a player right now, and that player
+int TouchedPlayer;
 float ShotBlast[2049];
 float ShotRadius[2049];
 float ShotBuildings[2049];
@@ -1996,8 +1998,9 @@ bool CanSeeFrom(int client, int target)
 
 void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
-	if(IsShot(inflictor) && ShotStun[inflictor] > 0.0 && IsPlayerAlive(victim))
-		TF2Tools_StunPlayer(victim, ShotStun[inflictor], 0.0, TF_STUNFLAGS_NORMALBONK, attacker);
+	int shot = GetShot(victim, inflictor);
+	if(shot && ShotStun[shot] > 0.0 && IsPlayerAlive(victim))
+		TF2Tools_StunPlayer(victim, ShotStun[shot], 0.0, TF_STUNFLAGS_NORMALBONK, attacker);
 }
 
 // For players who are leaving
@@ -2455,6 +2458,12 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		ShotBuildings[entity] = cfg.GetFloat("blast buildings");
 		ShotLow[entity] = cfg.GetInt("blast low", cfg.GetInt("blast high"));
 		ShotHigh[entity] = cfg.GetInt("blast high", ShotLow[entity]);
+		
+		if(hit > 0.0 || ShotStun[entity] > 0.0)
+		{
+			SDKHook(entity, SDKHook_Touch, ShotTouch);
+			SDKHook(entity, SDKHook_TouchPost, ShotTouchPost);
+		}
 	}
 	
 	if(cfg.GetString("sound", buffer, sizeof(buffer)))
@@ -2468,6 +2477,32 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 bool IsShot(int entity)
 {
 	return entity > MaxClients && entity < sizeof(ShotRef) && ShotRef[entity] && ShotRef[entity] == EntIndexToEntRef(entity);
+}
+
+// The shot of "rage_projectiles" that does this damage, or 0
+int GetShot(int victim, int inflictor)
+{
+	// The game doesn't tell what did the damage of syringes and cleavers, but they do it while they touch
+	if(inflictor < 0 && TouchingShot && TouchedPlayer == victim)
+		return IsShot(TouchingShot) ? TouchingShot : 0;
+	
+	return IsShot(inflictor) ? inflictor : 0;
+}
+
+Action ShotTouch(int entity, int other)
+{
+	TouchingShot = 0;
+	if(other > 0 && other <= MaxClients)
+	{
+		TouchingShot = entity;
+		TouchedPlayer = other;
+	}
+	return Plugin_Continue;
+}
+
+void ShotTouchPost(int entity, int other)
+{
+	TouchingShot = 0;
 }
 
 void BlastShot(int entity)
@@ -3903,9 +3938,10 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 		}
 	}
 	
-	if(IsShot(inflictor) && ShotDamage[inflictor] > 0.0 && attacker > 0 && attacker <= MaxClients)
+	int shot = GetShot(victim, inflictor);
+	if(shot && ShotDamage[shot] > 0.0 && attacker > 0 && attacker <= MaxClients)
 	{
-		damage = ShotDamage[inflictor];
+		damage = ShotDamage[shot];
 		action = Plugin_Changed;
 	}
 	
