@@ -41,7 +41,7 @@
 				"onhit"			"0.0"	// Gain every time the boss hurts someone, however much
 				"onairblast"	"0.0"	// Gain when airblasted
 				
-				"full"			""		// Slot to activate the first time it reaches the maximum. Needs "hud" "true"
+				"full"			""		// Slot to activate the first time it reaches the maximum
 			}
 		}
 		
@@ -605,6 +605,7 @@ public void ShowMenu(int target, int client, BossData boss, AbilityData ability,
 					{
 						amount = GetBossCharge(boss, key);
 					}
+					CheckFull(client, mana, amount, maximum);
 					
 					float rolling = mana.GetFloat("rolling");
 					if(rolling > 0.0)
@@ -1193,14 +1194,19 @@ void TickManas(int client, BossData boss, AbilityData ability)
 		SetBossCharge(boss, key, amount);
 		mana.SetFloat("display", amount);
 		
-		int full = mana.GetInt("full", -1);
-		if(full >= 0 && maximum > 0.0 && amount >= maximum)
-		{
-			mana.SetInt("full", -1);	// Only once
-			FF2R_DoBossSlot(client, full);
-		}
+		CheckFull(client, mana, amount, maximum);
 	}
 	delete snap;
+}
+
+void CheckFull(int client, ConfigData mana, float amount, float maximum)
+{
+	int full = mana.GetInt("full", -1);
+	if(full >= 0 && maximum > 0.0 && amount >= maximum)
+	{
+		mana.SetInt("full", -1);	// Only once
+		FF2R_DoBossSlot(client, full);
+	}
 }
 
 // Shows mana and spells as text, for the boss and those who watch it
