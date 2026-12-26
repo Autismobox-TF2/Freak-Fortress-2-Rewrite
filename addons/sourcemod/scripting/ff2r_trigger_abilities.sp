@@ -780,6 +780,7 @@ public void FF2R_OnBossRemoved(int client)
 	HasAirblast[client] = false;
 	HasPower[client] = false;
 	HoldSince[client] = 0.0;
+	ForgetNoticed(client);
 }
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
@@ -2356,7 +2357,6 @@ void ForgetBoss(int client)
 	BossLife[client]++;
 	HasWater[client] = false;
 	HasSense[client] = false;
-	GazeUntil[client] = 0.0;
 	HasRerolls[client] = false;
 	DiceAbility[client][0] = 0;
 	MarkAbility[client][0] = 0;
@@ -2365,6 +2365,13 @@ void ForgetBoss(int client)
 		if(MarkBy[target] == client)
 			EndMark(target);
 	}
+	ForgetNoticed(client);
+}
+
+// The next boss of this player starts without the cooldowns of this one
+void ForgetNoticed(int client)
+{
+	GazeUntil[client] = 0.0;
 	for(int target; target < sizeof(SensedUntil[]); target++)
 	{
 		GazedUntil[client][target] = 0.0;
