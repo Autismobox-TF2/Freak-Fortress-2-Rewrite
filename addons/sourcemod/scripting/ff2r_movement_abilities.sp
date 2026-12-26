@@ -462,6 +462,7 @@ public void OnMapEnd()
 		ForgetChanges(client);
 		MoveState[client] = Move_None;
 		NoclipUntil[client] = 0.0;
+		FlightTextAt[client] = 0.0;	// The clock starts over on the next map
 	}
 }
 
