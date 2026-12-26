@@ -111,6 +111,18 @@
 		"plugin_name"	"ff2r_movement_abilities"
 	}
 	
+	"special_charge"	// The boss charges like a Demoman with a shield while a button is held. It needs no shield, and works for any class
+	{
+		"button"		"13"		// Button to hold (11=M2, 13=Reload, 25=M3)
+		"interval"		"0.2"		// Time between the moments it is renewed and takes rage
+		"duration"		"0.25"		// How long it goes on after each of them, so also after the button is let go
+		"cost"			"0.4"		// Rage used up every time
+		"minimum"		"10.0"		// It only takes rage above this. With less the boss can still charge
+		"maximum"		"90.0"		// It only takes rage below this. With more the boss can still charge
+		
+		"plugin_name"	"ff2r_movement_abilities"
+	}
+	
 	"special_climb"	// Hold a button in midair to cling to a wall. Look up or down and walk to climb, jump to leap away
 	{
 		"button"		"11"		// Button to hold (11=M2, 13=Reload, 25=M3)
@@ -321,6 +333,9 @@ Handle GravityTimer[MAXTF2PLAYERS];
 bool HasFlap[MAXTF2PLAYERS];
 float FlapAt[MAXTF2PLAYERS];
 
+bool HasCharge[MAXTF2PLAYERS];
+float ChargeAt[MAXTF2PLAYERS];
+
 enum
 {
 	Move_None = 0,
@@ -491,6 +506,9 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	HasFlap[client] = cfg.GetAbility("special_flap").IsMyPlugin();
 	FlapAt[client] = 0.0;
 	
+	HasCharge[client] = cfg.GetAbility("special_charge").IsMyPlugin();
+	ChargeAt[client] = 0.0;
+	
 	HasSteady[client] = cfg.GetAbility("special_steady").IsMyPlugin();
 	
 	EndClimb(client);
@@ -554,6 +572,7 @@ public void FF2R_OnBossRemoved(int client)
 		SetEntityGravity(client, 1.0);
 	HasGlide[client] = false;
 	HasFlap[client] = false;
+	HasCharge[client] = false;
 	HasSpecialSpeed[client] = false;
 
 	if(GetSpecialGravity(client) != 1.0)
@@ -658,6 +677,9 @@ public void OnPlayerRunCmdPost(int client, int buttons)
 
 	if(HasFlap[client] && (buttons & IN_JUMP))
 		Flap(client);
+
+	if(HasCharge[client])
+		Charge(client, buttons);
 
 	if(HasGlide[client])
 		Glide(client, buttons);
@@ -1265,6 +1287,34 @@ void Flap(int client)
 	TeleportEntity(client, NULL_VECTOR, NULL_VECTOR, vel);
 	
 	FF2R_EmitBossSoundToAll("sound_flap", client, _, client, SNDCHAN_AUTO, SNDLEVEL_NORMAL);
+}
+
+void Charge(int client, int buttons)
+{
+	float time = GetGameTime();
+	if(ChargeAt[client] > time || !IsPlayerAlive(client))
+		return;
+	
+	BossData boss = FF2R_GetBossData(client);
+	AbilityData cfg;
+	if(boss)
+		cfg = boss.GetAbility("special_charge");
+	
+	if(!cfg || !(buttons & (1 << cfg.GetInt("button", 13))))
+		return;
+	
+	ChargeAt[client] = time + cfg.GetFloat("interval", 0.2);
+	
+	// The game ends a charge when the meter is empty, and without a shield it never fills
+	SetEntPropFloat(client, Prop_Send, "m_flChargeMeter", 100.0);
+	TF2Tools_AddCondition(client, TFCond_Charging, cfg.GetFloat("duration", 0.25), client);
+	
+	float rage = boss.GetFloat("charge0");
+	if(rage > cfg.GetFloat("minimum", 10.0) && rage < cfg.GetFloat("maximum", 90.0))
+	{
+		rage -= cfg.GetFloat("cost", 0.4);
+		boss.SetFloat("charge0", rage > 0.0 ? rage : 0.0);
+	}
 }
 
 // Returns true if it took away buttons

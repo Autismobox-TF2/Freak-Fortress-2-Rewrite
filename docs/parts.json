@@ -9049,6 +9049,65 @@
 			"single": true
 		},
 		{
+			"name": "special_charge",
+			"plugin": "ff2r_movement_abilities",
+			"kind": "passive",
+			"description": "The boss charges like a Demoman with a shield while a button is held. It needs no shield, and works for any class",
+			"settings": [
+				{
+					"name": "button",
+					"example": "13",
+					"description": "Button to hold (11=M2, 13=Reload, 25=M3)",
+					"options": [
+						{
+							"value": 11,
+							"text": "M2"
+						},
+						{
+							"value": 13,
+							"text": "Reload"
+						},
+						{
+							"value": 25,
+							"text": "M3"
+						}
+					],
+					"type": "choice"
+				},
+				{
+					"name": "interval",
+					"example": "0.2",
+					"description": "Time between the moments it is renewed and takes rage",
+					"type": "number"
+				},
+				{
+					"name": "duration",
+					"example": "0.25",
+					"description": "How long it goes on after each of them, so also after the button is let go",
+					"type": "number"
+				},
+				{
+					"name": "cost",
+					"example": "0.4",
+					"description": "Rage used up every time",
+					"type": "number"
+				},
+				{
+					"name": "minimum",
+					"example": "10.0",
+					"description": "It only takes rage above this. With less the boss can still charge",
+					"type": "number"
+				},
+				{
+					"name": "maximum",
+					"example": "90.0",
+					"description": "It only takes rage below this. With more the boss can still charge",
+					"type": "number"
+				}
+			],
+			"single": true
+		},
+		{
 			"name": "special_climb",
 			"plugin": "ff2r_movement_abilities",
 			"kind": "passive",
