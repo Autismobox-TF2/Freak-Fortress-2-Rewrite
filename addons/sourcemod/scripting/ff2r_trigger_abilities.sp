@@ -691,7 +691,7 @@ public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 	
 	RoundState state = GameRules_GetRoundState();
 	if(!setup && StartedLife[client] != BossLife[client] && (state == RoundState_RoundRunning || state == RoundState_Stalemate))
-		StartSlots(client, cfg);
+		StartSlots(client, cfg, 0.3);	// They get their normal weapons 0.1 seconds after this, and lose all others
 
 	FindButtons(client, cfg);
 	
@@ -1254,7 +1254,7 @@ void OnArenaStart(Event event, const char[] name, bool dontBroadcast)
 	}
 }
 
-void StartSlots(int client, BossData boss)
+void StartSlots(int client, BossData boss, float least = 0.1)
 {
 	StringMapSnapshot snap = boss.Snapshot();
 	int length = snap.Length;
@@ -1274,7 +1274,7 @@ void StartSlots(int client, BossData boss)
 		// Never at once, the other plugins may not know this boss yet
 		float delay = cfg.GetFloat("delay");
 		DataPack pack;
-		CreateDataTimer(delay > 0.1 ? delay : 0.1, Timer_StartSlots, pack, TIMER_FLAG_NO_MAPCHANGE);
+		CreateDataTimer(delay > least ? delay : least, Timer_StartSlots, pack, TIMER_FLAG_NO_MAPCHANGE);
 		pack.WriteCell(GetClientUserId(client));
 		pack.WriteCell(BossLife[client]);
 		pack.WriteString(key);
