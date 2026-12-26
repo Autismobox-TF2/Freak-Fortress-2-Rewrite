@@ -653,6 +653,7 @@ public void OnMapEnd()
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		ForgetClient(client);
+		ChoiceTextAt[client] = 0.0;	// The clock starts over on the next map
 	}
 }
 
