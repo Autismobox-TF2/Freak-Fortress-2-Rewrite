@@ -193,6 +193,7 @@ public void OnPluginStart()
 	SDKSetSpeed = PrepSetSpeed();
 
 	HookEvent("player_death", OnPlayerDeath);
+	HookEvent("teamplay_round_start", OnRoundStart, EventHookMode_PostNoCopy);
 
 	EquippedForward = new GlobalForward("FF2R_OnBossEquipped", ET_Ignore, Param_Cell, Param_Cell);
 	
@@ -241,6 +242,15 @@ public void OnClientPutInServer(int client)
 	BlockedUntil[client] = 0.0;
 
 	SDKHook(client, SDKHook_WeaponEquip, PlayerEquipWeapon);
+}
+
+// A block never lasts longer than the round
+void OnRoundStart(Event event, const char[] name, bool dontBroadcast)
+{
+	for(int client = 1; client <= MaxClients; client++)
+	{
+		BlockedUntil[client] = 0.0;
+	}
 }
 
 public void OnClientDisconnect(int client)
