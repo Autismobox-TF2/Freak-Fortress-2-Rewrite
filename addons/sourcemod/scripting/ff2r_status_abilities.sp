@@ -1231,9 +1231,25 @@ void Rage_Attributes(int client, ConfigData cfg)
 				pack.WriteCell(uses);
 			}
 			
+			ForgetAttributeValues(players[i]);
+			
 			// Speed only changes when the game looks at it again
 			TF2Tools_AddCondition(players[i], TFCond_SpeedBuffAlly, 0.001);
 		}
+	}
+}
+
+// A weapon that was used before keeps the values that the game worked out then, also those that come from the player
+void ForgetAttributeValues(int client)
+{
+	TF2Attrib_ClearCache(client);
+	
+	int length = GetEntPropArraySize(client, Prop_Send, "m_hMyWeapons");
+	for(int i; i < length; i++)
+	{
+		int weapon = GetEntPropEnt(client, Prop_Send, "m_hMyWeapons", i);
+		if(weapon != -1)
+			TF2Attrib_ClearCache(weapon);
 	}
 }
 
@@ -1265,6 +1281,8 @@ Action Timer_Attribute(Handle timer, DataPack pack)
 		{
 			TF2Attrib_SetByDefIndex(client, index, before);
 		}
+		
+		ForgetAttributeValues(client);
 		
 		if(IsPlayerAlive(client))
 			TF2Tools_AddCondition(client, TFCond_SpeedBuffAlly, 0.001);
