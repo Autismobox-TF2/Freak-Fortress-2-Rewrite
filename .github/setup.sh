@@ -16,4 +16,4 @@ done
 
 # Install Required Includes
 cd include
-wget "https://raw.githubusercontent.com/DoctorMcKay/sourcemod-plugins/master/scripting/include/morecolors.inc"
+wget --tries=6 --waitretry=10 --retry-on-http-error=429,500,502,503,504 "https://raw.githubusercontent.com/DoctorMcKay/sourcemod-plugins/master/scripting/include/morecolors.inc"
