@@ -121,7 +121,7 @@ public Plugin myinfo =
 	author		=	"Batfoxkid",
 	description	=	"Watch what happens when I cast a spell I don't know!",
 	version		=	PLUGIN_VERSION,
-	url		=	"https://github.com/Batfoxkid/Freak-Fortress-2-Rewrite"
+	url		=	"https://github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
 }
 
 public void OnPluginStart()

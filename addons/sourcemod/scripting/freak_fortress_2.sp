@@ -26,7 +26,7 @@
 #define FILE_CHARACTERS	"data/freak_fortress_2/characters.cfg"
 #define FOLDER_CONFIGS	"configs/freak_fortress_2"
 
-#define GITHUB_URL	"github.com/Batfoxkid/Freak-Fortress-2-Rewrite"
+#define GITHUB_URL	"github.com/Autismobox-TF2/Freak-Fortress-2-Rewrite"
 
 #define FAR_FUTURE	100000000.0
 #define MAXTF2PLAYERS	MAXPLAYERS+1
