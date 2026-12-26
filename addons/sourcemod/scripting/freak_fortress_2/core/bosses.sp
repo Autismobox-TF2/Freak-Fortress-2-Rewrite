@@ -3257,7 +3257,14 @@ static bool IsSubpluginLoaded(const char[] name)
 	{
 		Handle plugin = ReadPlugin(iter);
 		GetPluginFilename(plugin, filename, sizeof(filename));
-		if(StrContains(filename, name, false) != -1)
+		
+		// Compare without the folder, Windows uses backslashes, Linux uses forward slashes
+		int pos = FindCharInString(filename, '/', true);
+		int pos2 = FindCharInString(filename, '\\', true);
+		if(pos2 > pos)
+			pos = pos2;
+		
+		if(StrEqual(filename[pos + 1], name, false))
 		{
 			delete iter;
 			return true;
