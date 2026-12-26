@@ -2880,6 +2880,14 @@ void SpitOut(int target)
 	delete CollideTimer[target];
 	CollideTimer[target] = CreateTimer(1.0, Timer_Collide, target);
 	
+	// They would be stuck in a boss who stands still
+	if(IsClientInGame(client) && IsPlayerAlive(client))
+	{
+		SetEntProp(client, Prop_Send, "m_CollisionGroup", 2);
+		delete CollideTimer[client];
+		CollideTimer[client] = CreateTimer(1.0, Timer_Collide, client);
+	}
+	
 	AbilityData cfg = IsClientInGame(client) ? GetSettings(client, SwallowAbility[client]) : null;
 	float ang[3], vel[3];
 	GetClientEyeAngles(target, ang);
