@@ -10519,6 +10519,12 @@
 					"type": "number"
 				},
 				{
+					"name": "layer",
+					"example": "0",
+					"description": "Which shield it is, from 0 to 3. A new one replaces the running one of the same layer, and shields of other layers stay. A hit tries the lowest layer first",
+					"type": "number"
+				},
+				{
 					"name": "boss",
 					"example": "true",
 					"description": "If the boss gets it",
