@@ -59,8 +59,8 @@
 		"cooldown"		"0.0"		// Time before another hit counts
 		"chance"		"1.0"		// Chance for a hit to count, from 0.0 to 1.0
 		"condition"		""			// If filled, hits only count while the boss has this condition
-		"target condition"	""		// If filled, only enemies with this condition count
-		"target without"	""		// If filled, only enemies without this condition count
+		"target condition"	""		// If filled, only enemies who had this condition before the hit count
+		"target without"	""		// If filled, only enemies who did not have this condition before the hit count
 		"weapons"		""		// If filled, only hits while holding one of these weapons count, by index. For example "5 ; 1105"
 		"every"			"1"		// How many hits it takes, such as 3 for every third hit
 		"within"		"0.0"	// With "every": the count starts over when the next hit takes longer than this, 0 for no limit
@@ -495,6 +495,7 @@ float HazardReadyAt[MAXTF2PLAYERS];
 int HitCount[MAXTF2PLAYERS];
 char HitAbility[MAXTF2PLAYERS][MAX_HITS][64];
 float HitReadyAt[MAXTF2PLAYERS][MAX_HITS];
+bool HitTargetFits[MAXTF2PLAYERS][MAX_HITS];	// By victim, before the hit that they are taking
 int HitStreak[MAXTF2PLAYERS][MAX_HITS];	// Hits for "every"
 float HitStreakAt[MAXTF2PLAYERS][MAX_HITS];
 
@@ -661,6 +662,7 @@ public void OnClientPutInServer(int client)
 {
 	SDKHook(client, SDKHook_OnTakeDamage, HazardTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamageAlivePost, PlayerTookDamage);
+	SDKHook(client, SDKHook_OnTakeDamage, HitTakeDamage);
 	SDKHook(client, SDKHook_OnTakeDamagePost, PlayerTakeDamagePost);
 
 	SDKHook(client, SDKHook_OnTakeDamagePost, StabbedTakeDamagePost);
@@ -1698,7 +1700,7 @@ bool ListHas(const char[] list, int number)
 	return false;
 }
 
-bool HitCounts(int attacker, int victim, int damagetype, ConfigData cfg)
+bool HitCounts(int attacker, int damagetype, ConfigData cfg)
 {
 	bool ranged = cfg.GetBool("ranged", false);
 	if((damagetype & DMG_CLUB) ? ranged : (!ranged && cfg.GetBool("melee", true)))
@@ -1716,15 +1718,36 @@ bool HitCounts(int attacker, int victim, int damagetype, ConfigData cfg)
 	}
 	
 	int condition = cfg.GetInt("condition", -1);
-	if(condition != -1 && !TF2_IsPlayerInCondition(attacker, view_as<TFCond>(condition)))
-		return false;
-	
-	condition = cfg.GetInt("target condition", -1);
+	return condition == -1 || TF2_IsPlayerInCondition(attacker, view_as<TFCond>(condition));
+}
+
+bool TargetFits(int victim, ConfigData cfg)
+{
+	int condition = cfg.GetInt("target condition", -1);
 	if(condition != -1 && !TF2_IsPlayerInCondition(victim, view_as<TFCond>(condition)))
 		return false;
 	
 	condition = cfg.GetInt("target without", -1);
 	return condition == -1 || !TF2_IsPlayerInCondition(victim, view_as<TFCond>(condition));
+}
+
+// The hit itself can give a condition, such as with a weapon that marks for death
+Action HitTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype)
+{
+	if(attacker < 1 || attacker > MaxClients || attacker == victim || !HitCount[attacker])
+		return Plugin_Continue;
+	
+	BossData boss = FF2R_GetBossData(attacker);
+	if(!boss)
+		return Plugin_Continue;
+	
+	int hits = HitCount[attacker];
+	for(int i; i < hits; i++)
+	{
+		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
+		HitTargetFits[victim][i] = cfg && TargetFits(victim, cfg);
+	}
+	return Plugin_Continue;
 }
 
 void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype)
@@ -1746,7 +1769,7 @@ void PlayerTakeDamagePost(int victim, int attacker, int inflictor, float damage,
 	for(int i; i < hits; i++)
 	{
 		AbilityData cfg = boss.GetAbility(HitAbility[attacker][i]);
-		counts[i] = cfg && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, victim, damagetype, cfg);
+		counts[i] = cfg && HitTargetFits[victim][i] && HitReadyAt[attacker][i] <= GetGameTime() && HitCounts(attacker, damagetype, cfg);
 		
 		int every = counts[i] ? cfg.GetInt("every", 1) : 1;
 		if(every > 1)
