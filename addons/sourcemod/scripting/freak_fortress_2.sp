@@ -395,7 +395,8 @@ public Action OnPlayerRunCmd(int client, int &buttons)
 	Bosses_PlayerRunCmd(client, buttons);
 	Gamemode_PlayerRunCmd(client, buttons);
 	Music_PlayerRunCmd(client);
-	return Weapons_PlayerRunCmd(client, buttons) ? Plugin_Changed : Plugin_Continue;
+	Weapons_PlayerRunCmd(client, buttons);
+	return Plugin_Continue;
 }
 
 public void OnPlayerRunCmdPost(int client, int buttons)
