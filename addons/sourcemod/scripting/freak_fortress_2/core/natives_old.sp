@@ -68,7 +68,7 @@ void NativeOld_PluginLoad()
 	CreateNative("FF2_SetClientShield", NativeOld_SetClientShield);
 	CreateNative("FF2_RemoveClientShield", NativeOld_RemoveClientShield);
 	CreateNative("FF2_LogError", NativeOld_LogError);
-	CreateNative("FF2_ReportError", NativeOld_LogError);
+	CreateNative("FF2_ReportError", NativeOld_ReportError);
 	CreateNative("FF2_Debug", NativeOld_Debug);
 	CreateNative("FF2_SetCheats", NativeOld_SetCheats);
 	CreateNative("FF2_GetCheats", NativeOld_GetCheats);
@@ -924,7 +924,26 @@ static any NativeOld_LogError(Handle plugin, int params)
 {
 	char buffer[256];
 	FormatNativeString(0, 1, 2, sizeof(buffer), _, buffer);
-	LogError(buffer);
+	LogError("%s", buffer);
+	return 0;
+}
+
+static any NativeOld_ReportError(Handle plugin, int params)
+{
+	char buffer[256];
+	FormatNativeString(0, 2, 3, sizeof(buffer), _, buffer);
+	
+	int client = FindClientOfBossIndex(GetNativeCell(1));
+	if(client != -1 && Client(client).IsBoss)
+	{
+		char name[64];
+		Bosses_GetBossNameCfg(Client(client).Cfg, name, sizeof(name));
+		LogError("[Boss] '%s': %s", name, buffer);
+	}
+	else
+	{
+		LogError("%s", buffer);
+	}
 	return 0;
 }
 
