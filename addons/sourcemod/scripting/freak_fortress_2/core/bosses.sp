@@ -289,7 +289,7 @@ void Bosses_BuildPacks(int &charset, const char[] mapname)
 					if(!cfgSub)
 						continue;
 					
-					cfg.Get("name", packname, sizeof(packname));
+					cfgSub.Get("name", packname, sizeof(packname));
 					if(StrEqual(packname, name, false))
 					{
 						charset = pack;
