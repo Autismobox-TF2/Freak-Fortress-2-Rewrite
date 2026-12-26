@@ -748,6 +748,12 @@
 					"type": "number"
 				},
 				{
+					"name": "cannonball",
+					"example": "false",
+					"description": "If pipes are those of the Loose Cannon: they push who they hit and only explode after \"fuse\"",
+					"type": "boolean"
+				},
+				{
 					"name": "crit",
 					"example": "false",
 					"description": "If they are critical hits, or the chance of it (0.0 to 1.0)",
