@@ -2385,6 +2385,9 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 	TeleportEntity(entity, pos, ang, NULL_VECTOR);
 	DispatchSpawn(entity);
 	
+	if(GetEntProp(entity, Prop_Send, "m_CollisionGroup") == 24)
+		SetEntProp(entity, Prop_Send, "m_CollisionGroup", 27);	// Rockets that start in the same place don't hit each other
+	
 	// Rockets and the likes keep their damage behind this one
 	static int offset;
 	if(!offset)
@@ -3212,6 +3215,7 @@ int CreateRocket(int client, int type, const float pos[3], const float ang[3], f
 	
 	TeleportEntity(entity, pos, ang, vel);
 	DispatchSpawn(entity);
+	SetEntProp(entity, Prop_Send, "m_CollisionGroup", 27);	// Rockets that start in the same place don't hit each other
 	TeleportEntity(entity, pos, ang, vel);
 	
 	// Some of the game's code expects a weapon
