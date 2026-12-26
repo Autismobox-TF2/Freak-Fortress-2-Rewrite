@@ -526,6 +526,9 @@ public bool ShowMenuAll(int client, bool ticked)
 					TickManas(client, boss, ability);
 				
 				ShowHud(client, boss, ability, enabled);
+				if(enabled && ticked)
+					CheckFull(client, boss, ability);
+				
 				return true;
 			}
 			
@@ -549,7 +552,7 @@ public bool ShowMenuAll(int client, bool ticked)
 			
 			// Last, because what a full mana sets off can draw the menu again
 			if(filled)
-				CheckAllFull(client, boss, ability);
+				CheckFull(client, boss, ability);
 			
 			return true;
 		}
@@ -1200,13 +1203,11 @@ void TickManas(int client, BossData boss, AbilityData ability)
 		
 		SetBossCharge(boss, key, amount);
 		mana.SetFloat("display", amount);
-		
-		CheckFull(client, mana, amount, maximum);
 	}
 	delete snap;
 }
 
-void CheckAllFull(int client, BossData boss, AbilityData ability)
+void CheckFull(int client, BossData boss, AbilityData ability)
 {
 	ConfigData manas = ability.GetSection("manas");
 	if(!manas)
@@ -1241,13 +1242,6 @@ void CheckAllFull(int client, BossData boss, AbilityData ability)
 	}
 	
 	delete slots;
-}
-
-void CheckFull(int client, ConfigData mana, float amount, float maximum)
-{
-	int slot = TakeFull(mana, amount, maximum);
-	if(slot >= 0)
-		FF2R_DoBossSlot(client, slot);
 }
 
 // The slot that this mana sets off now that it is full, or -1. Only once
