@@ -27,7 +27,7 @@
 	"special_condition"	// Conditions the boss has all the time, or while a button keeps them on and uses up rage. Use up to four with other names, such as "special_condition_fast"
 	{
 		"start"			"5 ; 3.0"	// Conditions and durations for when the boss spawns
-		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is on
+		"always"		"57 ; 64"	// Conditions without durations. With "button", only while it is on. 17 is the charge of a shield, only Demomen get faster from it
 		"button"		"0"			// Button that turns it on (0=None, 11=M2, 13=Reload, 25=M3)
 		"hold"			"true"		// If the button has to be held. If false, pressing again turns it off
 		"minimum"		"20.0"		// Rage needed to turn it on
