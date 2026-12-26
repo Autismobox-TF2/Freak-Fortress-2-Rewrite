@@ -13154,6 +13154,12 @@
 					"example": "models/weapons/c_models/c_scout_arms.mdl",
 					"description": "Model of the arms",
 					"type": "model"
+				},
+				{
+					"name": "classname",
+					"example": "",
+					"description": "Only while holding this weapon. If left blank, for every weapon",
+					"type": "text"
 				}
 			],
 			"single": true

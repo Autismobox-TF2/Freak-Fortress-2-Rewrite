@@ -87,6 +87,7 @@
 	"special_arms"	// Other arms in the boss's own view
 	{
 		"model"			"models/weapons/c_models/c_scout_arms.mdl"	// Model of the arms
+		"classname"		""											// Only while holding this weapon. If left blank, for every weapon
 		
 		"plugin_name"	"ff2r_weapon_abilities"
 	}
@@ -745,6 +746,10 @@ Action PlayerEquipWeapon(int client, int weapon)
 	
 	AbilityData cfg = boss.GetAbility("special_arms");
 	if(!cfg.IsMyPlugin())
+		return Plugin_Continue;
+	
+	char classname[64], only[64];
+	if(cfg.GetString("classname", only, sizeof(only)) && GetEntityClassname(weapon, classname, sizeof(classname)) && !StrEqual(classname, only, false))
 		return Plugin_Continue;
 	
 	char model[PLATFORM_MAX_PATH];
