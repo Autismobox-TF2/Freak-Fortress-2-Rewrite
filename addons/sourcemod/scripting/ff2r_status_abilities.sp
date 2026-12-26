@@ -281,6 +281,9 @@ int ImmuneWhile[MAXTF2PLAYERS];	// Condition the boss needs for it, -1 for alway
 TFCond Immune[MAXTF2PLAYERS][16];
 bool HidesOutline[MAXTF2PLAYERS];
 
+bool WasGiant[MAXTF2PLAYERS];
+int GiantHealth[MAXTF2PLAYERS];	// Health one moment ago, 0 when not known
+
 int LivesDelays[MAXTF2PLAYERS];	// How often "rage_lives" was used
 
 float RageBlockedUntil[MAXTF2PLAYERS];	// Until then, the boss can't have more rage than this
@@ -381,6 +384,50 @@ public void OnClientPutInServer(int client)
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
 
 	SDKHook(client, SDKHook_OnTakeDamageAlive, FeignTakeDamage);
+	SDKHook(client, SDKHook_GetMaxHealth, GiantMaxHealth);
+	SDKHook(client, SDKHook_OnTakeDamageAlivePost, GiantTakeDamagePost);
+	WasGiant[client] = false;
+	GiantHealth[client] = 0;
+}
+
+// The game gives giants ten times the max health, which leaves a boss with a health bar that starts at a tenth
+Action GiantMaxHealth(int client, int &maxhealth)
+{
+	if(!TF2_IsPlayerInCondition(client, TFCond_HalloweenGiant))
+		return Plugin_Continue;
+	
+	BossData boss = FF2R_GetBossData(client);
+	if(!boss || boss.MaxHealth < 1 || boss.MaxHealth >= maxhealth)
+		return Plugin_Continue;
+	
+	maxhealth = boss.MaxHealth;
+	return Plugin_Changed;
+}
+
+void GiantTakeDamagePost(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
+{
+	KeepGiantHealth(victim);
+}
+
+// The game replaces the health of a player who becomes a giant or stops being one, so a boss gets the health from before back
+void KeepGiantHealth(int client)
+{
+	if(!IsPlayerAlive(client))
+	{
+		WasGiant[client] = false;
+		GiantHealth[client] = 0;
+		return;
+	}
+	
+	bool giant = TF2_IsPlayerInCondition(client, TFCond_HalloweenGiant);
+	if(giant != WasGiant[client])
+	{
+		WasGiant[client] = giant;
+		if(GiantHealth[client] > 0 && FF2R_GetBossData(client))
+			SetEntityHealth(client, GiantHealth[client]);
+	}
+	
+	GiantHealth[client] = GetClientHealth(client);
 }
 
 public void OnClientDisconnect(int client)
@@ -391,6 +438,8 @@ public void OnClientDisconnect(int client)
 
 public void FF2R_OnBossCreated(int client, BossData cfg, bool setup)
 {
+	GiantHealth[client] = 0;
+	
 	StopConditions(client);
 	FindConditions(client, cfg);
 	
@@ -513,6 +562,8 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnPlayerRunCmdPost(int client, int buttons)
 {
+	KeepGiantHealth(client);
+	
 	// One frame late, so an ability of another plugin on the same button takes its rage first
 	for(int i; i < ConditionsCount[client]; i++)
 	{
@@ -675,6 +726,8 @@ void Rage_Condition(int client, ConfigData cfg)
 // Reads "condition ; duration ; condition ; duration"
 void AddConditions(int client, const char[] list, int inflictor, float chance = 1.0, bool remove = false)
 {
+	KeepGiantHealth(client);
+	
 	char buffers[32][16];
 	int count = ExplodeString(list, ";", buffers, sizeof(buffers), sizeof(buffers[]));
 	for(int i; i + 1 < count; i += 2)
@@ -707,6 +760,8 @@ void AddConditions(int client, const char[] list, int inflictor, float chance = 
 				TF2Tools_AddCondition(client, condition, duration, inflictor);
 		}
 	}
+	
+	KeepGiantHealth(client);
 }
 
 // Keeps the conditions of special_condition on the boss, and takes the rage they cost
@@ -1411,6 +1466,8 @@ int CountEnemies(int client)
 
 Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
+	KeepGiantHealth(victim);	// Before the damage, or it can kill a boss whose health was just replaced
+	
 	bool player = attacker > 0 && attacker <= MaxClients;
 	if(!player)
 		return Plugin_Continue;
