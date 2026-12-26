@@ -2929,7 +2929,14 @@ Action Timer_Trap(Handle timer, DataPack pack)
 	float speed = GetVectorDistance(pos, last) * 10.0;
 	
 	if(now < start)
+	{
+		// Only what it does after the delay counts for its speed
+		pack.Position = position;
+		pack.WriteFloatArray(pos, sizeof(pos));
+		pack.WriteString(ability);
+		pack.WriteCell(false);
 		return Plugin_Continue;
+	}
 	
 	if(!works)
 	{
