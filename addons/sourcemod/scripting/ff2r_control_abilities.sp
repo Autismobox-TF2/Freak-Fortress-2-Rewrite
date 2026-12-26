@@ -2807,7 +2807,8 @@ void RunSwallow(int client, float time)
 		
 		GetClientAbsOrigin(target, other);
 		SubtractVectors(pos, other, vec);
-		if(FloatAbs(vec[2]) < 83.0 && SquareRoot(vec[0] * vec[0] + vec[1] * vec[1]) <= reach)
+		// Players who touch each other are just over 48 apart on one side
+		if(FloatAbs(vec[2]) < 83.0 && FloatAbs(vec[0]) <= reach + 1.0 && FloatAbs(vec[1]) <= reach + 1.0)
 		{
 			Swallow(client, target, cfg);
 			continue;
