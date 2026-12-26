@@ -771,7 +771,7 @@ static void VScriptDoBossSlot(ScriptContext context)
 	{
 		int low = context.GetArgInt(1);
 		int high = context.ArgCount > 2 ? context.GetArgInt(2) : low;
-		if(high > low)
+		if(high < low)
 			high = low;
 		
 		Bosses_UseSlot(client, low, high);
