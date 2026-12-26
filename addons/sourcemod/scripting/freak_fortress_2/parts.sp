@@ -51,6 +51,13 @@ stock bool IsChosen(ConfigData cfg, int group, int usual)
 	return any ? cfg.GetBool(GroupNames[group], false) : (group == usual && !cfg.GetString(GroupNames[group], buffer, sizeof(buffer)));
 }
 
+// There is no limit when "distance" is left out or blank. GetFloat gives 0 for a blank value
+stock float GetMaxDistance(ConfigData cfg)
+{
+	char buffer[16];
+	return cfg.GetString("distance", buffer, sizeof(buffer)) ? StringToFloat(buffer) : NO_LIMIT;
+}
+
 // The living players of a group. "distance" limits enemies and allies, and so does "angle": how far they can be from where the boss looks
 stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAYERS])
 {
@@ -69,7 +76,7 @@ stock int GetGroup(int client, int group, ConfigData cfg, int players[MAXTF2PLAY
 		}
 		default:
 		{
-			float distance = cfg ? cfg.GetFloat("distance", NO_LIMIT) : NO_LIMIT;
+			float distance = cfg ? GetMaxDistance(cfg) : NO_LIMIT;
 			distance *= distance;
 			float angle = cfg ? cfg.GetFloat("angle") : 0.0;
 			
