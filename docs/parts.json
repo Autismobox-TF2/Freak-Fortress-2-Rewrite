@@ -10192,7 +10192,7 @@
 				{
 					"name": "always",
 					"example": "57 ; 64",
-					"description": "Conditions without durations. With \"button\", only while it is on",
+					"description": "Conditions without durations. With \"button\", only while it is on. 17 is the charge of a shield, only Demomen get faster from it",
 					"type": "text"
 				},
 				{
@@ -10241,6 +10241,18 @@
 					"name": "drain",
 					"example": "2.5",
 					"description": "Rage used up every second while on",
+					"type": "number"
+				},
+				{
+					"name": "drain from",
+					"example": "0.0",
+					"description": "With less rage than this, nothing is used up and it stays on",
+					"type": "number"
+				},
+				{
+					"name": "drain to",
+					"example": "0.0",
+					"description": "With more rage than this, nothing is used up and it stays on, 0 for no limit",
 					"type": "number"
 				},
 				{
