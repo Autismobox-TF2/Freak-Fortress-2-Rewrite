@@ -80,7 +80,7 @@
 	"special_rolling"	// Rolls forward all the time, such as a minion that is a rock. A and D or the mouse turn it, and it hurts who it rolls over
 	{
 		"minimum speed"	"440.0"		// Slowest speed on the ground, half of it in midair. Everyone gets a random one
-		"maximum speed"	"600.0"		// Fastest speed on the ground
+		"maximum speed"	"600.0"		// Fastest speed on the ground. The boss's own "maxspeed" is a limit too
 		"turn"			"120.0"		// Degrees it can turn every second
 		"damage"		"40.0"		// Damage to enemies
 		"push"			"3.0"		// How hard it throws enemies away, multiplies its speed
