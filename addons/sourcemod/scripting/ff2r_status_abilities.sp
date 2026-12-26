@@ -370,6 +370,8 @@ public void OnMapEnd()
 	{
 		ForgetConditions(client);
 		ShieldUntil[client] = 0.0;
+		ShieldSoundAt[client] = 0.0;	// The clock starts over on the next map
+		RegenAt[client] = 0.0;
 	}
 }
 
