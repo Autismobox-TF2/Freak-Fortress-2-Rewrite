@@ -689,7 +689,8 @@ static void Events_PlayerDeath(Event event, const char[] name, bool dontBroadcas
 				{
 					float engineTime = GetEngineTime();
 					
-					if(alive > 2)
+					// Not over the last player sound
+					if(alive > 2 && !IsLastPlayerLeft(alive, victim))
 					{
 						if(!FirstBlood || !Bosses_PlaySoundToAll(attacker, "sound_first_blood", _, attacker, SNDCHAN_AUTO, SNDLEVEL_AIRCRAFT, _, SNDVOL_BOSS))
 						{
