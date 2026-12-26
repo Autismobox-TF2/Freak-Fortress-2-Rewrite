@@ -265,6 +265,8 @@ public void FF2R_OnBossRemoved(int client)
 		if(target != client && ClassBy[target] == client)
 			UndoClass(target);
 	}
+	
+	ForgetChanges(client);	// FF2 gives the player their own class back
 }
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)
