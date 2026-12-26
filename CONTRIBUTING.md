@@ -43,6 +43,19 @@ When a change is about something players can see, such as text on the screen, a 
 
 If you can't record it yet, keep the section and say what is still missing. If nothing can be seen, leave the section out and describe the test as usual.
 
+## Texts that players read
+
+A person writes every text that players read. An agent never writes, rewords, shortens, translates or corrects one, not even a typo.
+
+This is about everything players see in the game: the phrases in `addons/sourcemod/translations/`, weapon changes, menus, chat, texts on the screen, and the names and descriptions of bosses and modifiers. It also covers texts in the code of a plugin, such as a default for when a config has none, and example texts in a guide, because people copy those into their boss.
+
+- **An unclear or wrong text** goes on the list of texts for a person to write, or in an issue. Say where it is, what it says now and what is wrong with it. Don't suggest new words.
+- **A change that needs a new text** says in the pull request which text is missing and what it has to tell the player. It is merged once a person has written the text.
+- **Put in the words a person gave exactly as they are**, and say in the pull request who wrote them.
+- **When code moves**, take its texts along unchanged.
+
+Documentation, code comments, error logs and texts on GitHub are not part of this.
+
 ## Titles
 
 Start every issue and pull request title with one tag in brackets, for example `[Porting] Rewrite Demopan`:
