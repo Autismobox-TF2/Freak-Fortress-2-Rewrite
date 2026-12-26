@@ -10192,7 +10192,7 @@
 				{
 					"name": "always",
 					"example": "57 ; 64",
-					"description": "Conditions without durations. With \"button\", only while it is on",
+					"description": "Conditions without durations. With \"button\", only while it is on. 17 is the charge of a shield, only Demomen get faster from it",
 					"type": "text"
 				},
 				{
