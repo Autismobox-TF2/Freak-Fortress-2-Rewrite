@@ -9147,13 +9147,13 @@
 				{
 					"name": "speed",
 					"example": "50.0",
-					"description": "Falling speed, 0.0 to turn it off",
+					"description": "Falling speed, 0.0 to turn it off, unless \"decay\" is below 0",
 					"type": "number"
 				},
 				{
 					"name": "decay",
 					"example": "0.0",
-					"description": "Falling speed added every second",
+					"description": "Falling speed added every second, below 0.0 to rise more and more",
 					"type": "number"
 				},
 				{
