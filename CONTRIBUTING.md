@@ -142,7 +142,7 @@ $SM/spcomp64 -E -O2 -v2 -i include -i $SM/include freak_fortress_2.sp
 
 Skip `optional.sh` to check the build without the optional includes.
 
-Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change.
+Merging to `main` runs the packaging workflow, which publishes a release. Put `[skip]` in the merge commit message when a change needs no release, such as a documentation change. The text of a release lists the title of every pull request merged since the release before it, including the ones merged with `[skip]`.
 
 ## Testing on a server
 
