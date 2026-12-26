@@ -304,7 +304,6 @@
 
 Handle SDKSetSpeed;
 
-int BossLife[MAXTF2PLAYERS];	// Changes whenever a boss is removed, so old timers can tell
 
 // Temporary changes to any player. "By" is the boss that made them, 0 if there is no change
 int SpeedBy[MAXTF2PLAYERS];
@@ -544,15 +543,12 @@ public void FF2R_OnBossRemoved(int client)
 {
 	EndMove(client);
 	
-	BossLife[client]++;
 	EndClimb(client);
 	HasClimb[client] = false;
 	HasWallHit[client] = false;
 	HasBhop[client] = false;
 	EndNoclip(client);
 	HasSteady[client] = false;
-	if(GetSpecialGravity(client) != 1.0)
-		SetEntityGravity(client, 1.0);
 	HasGlide[client] = false;
 	HasFlap[client] = false;
 	HasSpecialSpeed[client] = false;
@@ -2004,7 +2000,6 @@ void EndRope(int client)
 
 void ForgetBoss(int client)
 {
-	BossLife[client]++;
 	HasFlight[client] = false;
 	Flying[client] = false;
 	HasPlaces[client] = false;
