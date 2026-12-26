@@ -133,6 +133,7 @@ stock int TotalPlayersAliveEnemy(int team)
 	return amount;
 }
 
+// item_tools.sp has a copy of this and of GetKillsOfCosmeticRank for the ability plugins. Change both
 int GetKillsOfWeaponRank(int rank = -1, int index = 0)
 {
 	switch(rank)
