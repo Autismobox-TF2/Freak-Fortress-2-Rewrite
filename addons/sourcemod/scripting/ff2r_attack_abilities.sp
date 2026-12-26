@@ -169,7 +169,7 @@
 		"height"		"800.0"						// With "sky", how far above the boss
 		"spread"		"0.0"						// With "eyes", how many degrees they can be off
 		"speed"			"1100.0"					// Speed
-		"damage"		"60.0"						// Damage, spells have their own
+		"damage"		"60.0"						// Damage, spells have their own. If left blank, rockets and pipes do 60, energy balls none and other kinds their own
 		"fuse"			"0.0"						// Time before pipes explode. 0 for the game's own, about 2.15 seconds
 		"crit"			"false"						// If they are critical hits, or the chance of it (0.0 to 1.0)
 		"stun"			"0.0"						// How long players are stunned when they are hit
@@ -649,7 +649,10 @@ bool AnyBlackHole;	// If any boss had them since the map started
 
 // What to do when a projectile of "rage_projectiles" hits or ends
 int ShotRef[2049];
+float ShotDamage[2049];	// 0.0 when the projectile knows its damage by itself
 float ShotStun[2049];
+int TouchingShot;	// The shot that touches a player right now, and that player
+int TouchedPlayer;
 float ShotBlast[2049];
 float ShotRadius[2049];
 float ShotBuildings[2049];
@@ -1995,8 +1998,9 @@ bool CanSeeFrom(int client, int target)
 
 void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
-	if(IsShot(inflictor) && ShotStun[inflictor] > 0.0 && IsPlayerAlive(victim))
-		TF2Tools_StunPlayer(victim, ShotStun[inflictor], 0.0, TF_STUNFLAGS_NORMALBONK, attacker);
+	int shot = GetShot(victim, attacker, inflictor);
+	if(shot && ShotStun[shot] > 0.0 && IsPlayerAlive(victim))
+		TF2Tools_StunPlayer(victim, ShotStun[shot], 0.0, TF_STUNFLAGS_NORMALBONK, attacker);
 }
 
 // For players who are leaving
@@ -2419,14 +2423,22 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 		SetEntProp(entity, Prop_Send, "m_CollisionGroup", 27);	// Rockets that start in the same place don't hit each other
 	
 	// Rockets and the likes keep their damage behind this one
-	static int offset;
+	static int offset, ballOffset;
 	if(!offset)
+	{
 		offset = FindSendPropInfo("CTFProjectile_Rocket", "m_iDeflected") + 4;
+		ballOffset = FindSendPropInfo("CTFProjectile_EnergyBall", "m_iDeflected") + 4;
+	}
 	
+	float hit;
 	if(pipe)
 		SetFuse(entity, cfg.GetFloat("fuse"));
 	else if(StrEqual(classname, "tf_projectile_rocket") || StrEqual(classname, "tf_projectile_sentryrocket"))
 		SetEntDataFloat(entity, offset, damage, true);
+	else if(StrEqual(classname, "tf_projectile_energy_ball"))
+		SetEntDataFloat(entity, ballOffset, cfg.GetFloat("damage"), true);
+	else if(StrContains(classname, "tf_projectile_spell") != 0)
+		hit = cfg.GetFloat("damage");	// Other kinds always do their own damage, so it changes when they hit
 	
 	if(cfg.GetString("model", buffer, sizeof(buffer)) && PrecacheModel(buffer))
 		SetEntityModel(entity, buffer);
@@ -2439,12 +2451,19 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 	if(entity < sizeof(ShotRef))
 	{
 		ShotRef[entity] = EntIndexToEntRef(entity);
+		ShotDamage[entity] = hit;
 		ShotStun[entity] = cfg.GetFloat("stun");
 		ShotBlast[entity] = cfg.GetFloat("blast");
 		ShotRadius[entity] = cfg.GetFloat("blast radius", 150.0);
 		ShotBuildings[entity] = cfg.GetFloat("blast buildings");
 		ShotLow[entity] = cfg.GetInt("blast low", cfg.GetInt("blast high"));
 		ShotHigh[entity] = cfg.GetInt("blast high", ShotLow[entity]);
+		
+		if(hit > 0.0 || ShotStun[entity] > 0.0)
+		{
+			SDKHook(entity, SDKHook_Touch, ShotTouch);
+			SDKHook(entity, SDKHook_TouchPost, ShotTouchPost);
+		}
 	}
 	
 	if(cfg.GetString("sound", buffer, sizeof(buffer)))
@@ -2458,6 +2477,33 @@ void ShootProjectile(int client, ConfigData cfg, int shot)
 bool IsShot(int entity)
 {
 	return entity > MaxClients && entity < sizeof(ShotRef) && ShotRef[entity] && ShotRef[entity] == EntIndexToEntRef(entity);
+}
+
+// The shot of "rage_projectiles" that does this damage, or 0
+int GetShot(int victim, int attacker, int inflictor)
+{
+	// The game doesn't tell what did the damage of syringes and cleavers, but they do it while they touch
+	// It gives -1 before the damage and 0 after it
+	if(inflictor < 1 && IsShot(TouchingShot) && TouchedPlayer == victim && GetProjectileOwner(TouchingShot) == attacker)
+		return TouchingShot;
+	
+	return IsShot(inflictor) ? inflictor : 0;
+}
+
+Action ShotTouch(int entity, int other)
+{
+	TouchingShot = 0;
+	if(other > 0 && other <= MaxClients)
+	{
+		TouchingShot = entity;
+		TouchedPlayer = other;
+	}
+	return Plugin_Continue;
+}
+
+void ShotTouchPost(int entity, int other)
+{
+	TouchingShot = 0;
 }
 
 void BlastShot(int entity)
@@ -3891,6 +3937,13 @@ Action PlayerTakeDamage(int victim, int &attacker, int &inflictor, float &damage
 			damage = ConfigDamage(attacker, OrbDamage[attacker]);
 			action = Plugin_Changed;
 		}
+	}
+	
+	int shot = GetShot(victim, attacker, inflictor);
+	if(shot && ShotDamage[shot] > 0.0 && attacker > 0 && attacker <= MaxClients)
+	{
+		damage = ShotDamage[shot];
+		action = Plugin_Changed;
 	}
 	
 	return action;

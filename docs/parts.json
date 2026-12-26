@@ -738,7 +738,7 @@
 				{
 					"name": "damage",
 					"example": "60.0",
-					"description": "Damage, spells have their own",
+					"description": "Damage, spells have their own. If left blank, rockets and pipes do 60, energy balls none and other kinds their own",
 					"type": "number"
 				},
 				{
