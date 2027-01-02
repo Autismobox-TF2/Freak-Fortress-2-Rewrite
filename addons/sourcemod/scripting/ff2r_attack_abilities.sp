@@ -5076,14 +5076,16 @@ void RunParasites()
 
 void HurtThrough(int client, int target, float damage, bool through)
 {
-	bool ubered = through && TF2_IsPlayerInCondition(target, TFCond_Ubercharged);
+	// Only hides the condition, so that it still ends at its own time
+	int bit = 1 << view_as<int>(TFCond_Ubercharged);
+	bool ubered = through && (GetEntProp(target, Prop_Send, "m_nPlayerCond") & bit);
 	if(ubered)
-		TF2Tools_RemoveCondition(target, TFCond_Ubercharged);
+		SetEntProp(target, Prop_Send, "m_nPlayerCond", GetEntProp(target, Prop_Send, "m_nPlayerCond") & ~bit);
 	
 	SDKHooks_TakeDamage(target, client, client, damage, DMG_PREVENT_PHYSICS_FORCE);
 	
 	if(ubered && IsPlayerAlive(target))
-		TF2Tools_AddCondition(target, TFCond_Ubercharged);
+		SetEntProp(target, Prop_Send, "m_nPlayerCond", GetEntProp(target, Prop_Send, "m_nPlayerCond") | bit);
 }
 
 // Leaves it where its host was
