@@ -616,6 +616,7 @@ float ButtonTextAt[MAXTF2PLAYERS];
 float NextHitUntil[MAXTF2PLAYERS];	// 0.0 when the next hit does nothing special
 char NextHitAbility[MAXTF2PLAYERS][64];
 int NextHitsLeft[MAXTF2PLAYERS];
+int NextHitBusy;	// Client whose "rage_next_hit" is activating its slots, which can hurt players too
 float NextVoiceFrom[MAXTF2PLAYERS];
 float NextVoiceUntil[MAXTF2PLAYERS];	// 0.0 when voice commands do nothing special
 char NextVoiceAbility[MAXTF2PLAYERS][64];
@@ -1997,7 +1998,7 @@ void DrawButtonTexts(int client, BossData boss)
 
 void PlayerTookDamage(int victim, int attacker, int inflictor, float damage, int damagetype, int weapon, const float damageForce[3], const float damagePosition[3], int damagecustom)
 {
-	if(attacker < 1 || attacker > MaxClients || !NextHitUntil[attacker] || victim == attacker || GetClientTeam(victim) == GetClientTeam(attacker))
+	if(attacker < 1 || attacker > MaxClients || !NextHitUntil[attacker] || attacker == NextHitBusy || victim == attacker || GetClientTeam(victim) == GetClientTeam(attacker))
 		return;
 	
 	BossData boss = FF2R_GetBossData(attacker);
@@ -2064,7 +2065,11 @@ void Frame_NextHit(DataPack pack)
 		cfg = boss.GetAbility(NextHitAbility[client]);
 	
 	if(cfg)
+	{
+		NextHitBusy = client;
 		DoSlots(client, cfg, "low", "high");
+		NextHitBusy = 0;
+	}
 }
 
 Action OnVoiceCommand(int client, const char[] command, int args)
