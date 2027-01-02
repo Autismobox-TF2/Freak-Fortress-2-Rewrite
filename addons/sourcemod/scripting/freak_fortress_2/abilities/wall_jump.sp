@@ -182,7 +182,7 @@ static bool JumperTestJump(int client, bool success)
 			}
 		}
 		
-		if(ability.GetFloat("cooldown") < gameTime)
+		if(ability.GetBool("walljumps", true) && ability.GetFloat("cooldown") < gameTime)
 		{
 			float pos[3];
 			GetClientAbsOrigin(client, pos);
