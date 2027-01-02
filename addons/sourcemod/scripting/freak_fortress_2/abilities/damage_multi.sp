@@ -27,6 +27,7 @@ enum CritType
 #endif
 
 static bool OTDLoaded;
+static bool HasDamageMulti[MAXTF2PLAYERS];	// Apart, because 0 means no damage at all
 static float PlayerDamageMulti[MAXTF2PLAYERS];
 static float BuildingDamageMulti[MAXTF2PLAYERS];
 
@@ -65,7 +66,7 @@ void DamageMulti_LibraryRemoved(const char[] name)
 
 void DamageMulti_BossCreated(int client, BossData boss)
 {
-	if(PlayerDamageMulti[client] || BuildingDamageMulti[client])
+	if(HasDamageMulti[client])
 		return;
 	
 	// Other names, such as "special_damage_multi_2", multiply on top of each other
@@ -93,6 +94,7 @@ void DamageMulti_BossCreated(int client, BossData boss)
 	
 	if(found)
 	{
+		HasDamageMulti[client] = true;
 		PlayerDamageMulti[client] = players;
 		BuildingDamageMulti[client] = buildings;
 	}
@@ -100,8 +102,7 @@ void DamageMulti_BossCreated(int client, BossData boss)
 
 void DamageMulti_BossRemoved(int client)
 {
-	PlayerDamageMulti[client] = 0.0;
-	BuildingDamageMulti[client] = 0.0;
+	HasDamageMulti[client] = false;
 }
 
 void DamageMulti_PutInServer(int client)
@@ -118,7 +119,7 @@ void DamageMulti_EntityCreated(int entity, const char[] classname)
 
 static Action BuildingTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
 {
-	if(attacker > 0 && attacker <= MaxClients && BuildingDamageMulti[attacker])
+	if(attacker > 0 && attacker <= MaxClients && HasDamageMulti[attacker])
 	{
 		damage *= BuildingDamageMulti[attacker];
 		return Plugin_Changed;	
@@ -135,7 +136,7 @@ static Action MultiTakeDamage(int victim, int &attacker, int &inflictor, float &
 
 public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom, CritType &critType)
 {
-	if(attacker > 0 && attacker <= MaxClients && PlayerDamageMulti[attacker])
+	if(attacker > 0 && attacker <= MaxClients && HasDamageMulti[attacker])
 	{
 		damage *= PlayerDamageMulti[attacker];
 		return Plugin_Changed;	
