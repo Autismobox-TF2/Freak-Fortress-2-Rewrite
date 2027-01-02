@@ -1,0 +1,92 @@
+name: Abilities
+
+on:
+  pull_request:
+  schedule:
+    - cron: '30 6 * * 6'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: Only these abilities, with a space between them
+
+permissions:
+  contents: read
+
+concurrency:
+  group: abilities-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # A pull request tests the abilities of the plugins that it changes. Every Saturday and by hand, it is all of them
+  look:
+    name: Look for abilities to test
+    runs-on: ubuntu-latest
+    outputs:
+      parts: ${{ steps.look.outputs.parts }}
+      since: ${{ steps.look.outputs.since }}
+
+    steps:
+      - name: Install Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Look for Cases That Prove Nothing
+        run: python3 tests/abilities.py --list
+
+      - name: Choose the Cases
+        id: look
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          set -o pipefail # Otherwise "tee" hides that the plan failed
+          since=""
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then since="--since HEAD^1"; fi
+          echo "since=$since" >> "$GITHUB_OUTPUT"
+          python3 tests/abilities.py $ONLY $since --plan | tee -a "$GITHUB_OUTPUT"
+
+  # All of them take about an hour on one server, so at most eight servers share them
+  part:
+    name: Abilities, part ${{ matrix.part }}
+    needs: look
+    if: needs.look.outputs.parts != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.look.outputs.parts) }}
+
+    steps:
+      - name: Install Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Use the Abilities
+        run: python3 tests/abilities.py "$RUNNER_TEMP/server" $ONLY ${{ needs.look.outputs.since }} --share ${{ matrix.part }}
+        env:
+          ONLY: ${{ inputs.only }}
+
+      - name: Keep Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: abilities ${{ strategy.job-index }}
+          path: |
+            ${{ runner.temp }}/server/console.log
+            ${{ runner.temp }}/server/abilities
+            ${{ runner.temp }}/server/tf/addons/sourcemod/logs
+
+  # The one to require for main, because it also has a result when there is nothing to test
+  result:
+    name: Abilities
+    needs: [look, part]
+    if: always()
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Look at the Results
+        run: |
+          echo "Choice: ${{ needs.look.result }}, parts: ${{ needs.part.result }}"
+          [ "${{ needs.look.result }}" = success ] && { [ "${{ needs.part.result }}" = success ] || { [ "${{ needs.part.result }}" = skipped ] && [ '${{ needs.look.outputs.parts }}' = '[]' ]; }; }

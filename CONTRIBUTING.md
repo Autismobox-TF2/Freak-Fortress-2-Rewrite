@@ -371,9 +371,9 @@ Every pull request also runs the [automated tests](tests/README.md). They start 
 
 - **They must pass** before a pull request is merged. The log says what failed.
 - **When you fix a bug** that these tests could have found, add a test that fails without your fix.
-- **When you add an ability or a setting**, add a test if bots can show that it works, such as health that goes up. Also test that leaving the setting out changes nothing. "Adding a test" in [tests/README.md](tests/README.md) tells how, and it needs no server of your own.
+- **When you add an ability or a setting**, add a test if bots can show that it works, such as health that goes up. Also test that leaving the setting out changes nothing. "Abilities" in [tests/README.md](tests/README.md) tells how, and it needs no server of your own.
 - **When you change what a test checks on purpose**, change the test in the same pull request, and say so in its text.
-- **They don't replace the checks below.** Most abilities aren't used in any of these tests, so green tests say nothing about those. The tests also don't look at anything a player sees.
+- **They don't replace the checks below.** About 30 abilities aren't used in any of these tests, and the others only with the settings in `tests/abilities/`. The tests also don't look at anything a player sees.
 
 ## Testing on a server
 

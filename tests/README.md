@@ -26,9 +26,36 @@ SourceMod's error log has to stay empty too. A test run fails when any plugin lo
 
 Passing tests don't replace "Testing on a server" in [CONTRIBUTING.md](../CONTRIBUTING.md).
 
-- **What most abilities do.** The tests check that the core uses an ability at the right moment. Only abilities with a test of their own in `rounds/` are checked for what they do, such as that a stun stuns.
+- **About 30 abilities** that have no case in `abilities/` yet. `python3 tests/abilities.py --list` names them.
 - **Anything a player sees or hears**, such as models, menus, texts and sounds. Bots don't have a screen.
 - **Bosses from other repositories**, and old FF2 plugins that run through the compatibility layer.
+
+## Abilities
+
+`abilities.py` uses the abilities with bots, and measures if they do what their settings say: how long a stun lasts, who is hit, how much damage it does, how fast the boss flies. It has over 1,000 cases for more than 230 abilities. On GitHub, up to eight servers each take a part. Each needs about 12 minutes, and together they take longer when other checks are waiting for a server too. A pull request only tests the abilities of the plugins it changes, and every Saturday it is all of them. The check is called "Abilities".
+
+Run only the ones you need on your own computer, with the same folder as the other tests:
+
+```bash
+python3 tests/abilities.py ~/ff2-tests rage_heal rage_stun
+```
+
+`--since origin/main` instead of names takes the abilities that your branch changes, like GitHub does.
+
+A case is a line in one of the files in `abilities/`, with the settings of the ability and what has to happen:
+
+```python
+case("rage_heal", {"boss": "true", "amount": "500"}, lambda c: c.eq("heals", c.num(c.b, "hp", 0.3) - c.num(c.b, "hp", -0.05), 500), pre=["at_health {b} 3000"])
+```
+
+- `c.b` is the boss, `c.a` an ally and `c.e` the enemies, from near to far. They stand 150, 300, 450 units away, and so on.
+- `c.num` and `c.at` give what a player had at a time after the ability started. `measure.py` has everything that can be measured.
+- `pre` are commands before the ability starts, and `do` is what happens instead of only starting it. `scripting/ff2_ability_cases.sp` has the commands.
+- `passive` is for an ability that works all the time.
+- `nothing=True` is for a case about what must not happen, such as no damage too far away. It also passes when the ability is broken, so an ability needs another case that shows what it does. `python3 tests/abilities.py --list` finds cases that prove nothing, and needs no server.
+- Put a new ability in the file it fits in. Also test a setting left out, and who must not be reached.
+
+They run on `map/arena_bosstest.bsp`, an open floor made for these tests. Texts are sent to bots only here, because the plugin skips bots.
 
 ## Running them yourself
 

@@ -1,0 +1,13 @@
+name x y z pitch yaw
+cam_target_boss -1024 4096 1 0 0
+cam_front -864 4096 60 0 180
+cam_side -1024 4256 60 0 270
+cam_back -1184 4096 60 0 0
+cam_face -969 4096 72 0 180
+cam_giant -604 4096 120 8 180
+dark_cam_target_boss 1024 4096 1 0 0
+dark_cam_front 1184 4096 60 0 180
+dark_cam_side 1024 4256 60 0 270
+dark_cam_back 864 4096 60 0 0
+dark_cam_face 1079 4096 72 0 180
+dark_cam_giant 1444 4096 120 8 180

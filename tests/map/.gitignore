@@ -1,0 +1,7 @@
+mod/
+content/materials/
+files.txt
+*.vmf
+*.prt
+*.log
+*.vmx
