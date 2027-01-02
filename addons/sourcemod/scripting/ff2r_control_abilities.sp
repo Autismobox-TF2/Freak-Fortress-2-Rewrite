@@ -1198,9 +1198,21 @@ void EndHold(int client)
 	if(IsClientInGame(client))
 	{
 		TF2Tools_RemoveCondition(client, TFCond_FreezeInput);
-		if(IsPlayerAlive(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
-			SetEntityMoveType(client, MOVETYPE_WALK);
+		LetMove(client);
 	}
+}
+
+// If one of our abilities keeps this player in place. Several can do that at the same time
+bool IsHeld(int client)
+{
+	return HoldTimer[client] != null || (FrozenBy[client] && FrozenLanded[client]) || Stopped[client] || TrappedCount[client] || SwallowedBy[client];
+}
+
+// After one of them ends. The last one lets the player go
+void LetMove(int client)
+{
+	if(IsPlayerAlive(client) && !IsHeld(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
+		SetEntityMoveType(client, MOVETYPE_WALK);
 }
 
 void Rage_Slap(int client, ConfigData cfg)
@@ -2477,8 +2489,8 @@ void Unfreeze(int client)
 	RemoveRef(FrozenRef[client]);
 	FrozenRef[client] = INVALID_ENT_REFERENCE;
 	
-	if(FrozenLanded[client] && IsClientInGame(client) && IsPlayerAlive(client) && GetEntityMoveType(client) == MOVETYPE_NONE)
-		SetEntityMoveType(client, MOVETYPE_WALK);
+	if(FrozenLanded[client] && IsClientInGame(client))
+		LetMove(client);
 }
 
 void Rage_Reverse(int client, ConfigData cfg)
@@ -3097,7 +3109,9 @@ void SpitOut(int target)
 	if(!IsPlayerAlive(target))
 		return;
 	
-	SetEntityMoveType(target, MOVETYPE_WALK);
+	// Ice freezes them again where they land
+	FrozenLanded[target] = false;
+	LetMove(target);
 	delete CollideTimer[target];
 	CollideTimer[target] = CreateTimer(1.0, Timer_Collide, target);
 	
@@ -3753,12 +3767,14 @@ void EndTrap(int index)
 	if(!trap.holds || !target || !TrappedCount[target])
 		return;
 	
-	TrappedCount[target]--;
+	if(--TrappedCount[target])
+		return;
+	
 	HidePlayer(target, false);
 	if(IsPlayerAlive(target))
 	{
 		TF2Tools_RemoveCondition(target, TFCond_Dazed);
-		SetEntityMoveType(target, MOVETYPE_WALK);
+		LetMove(target);
 	}
 }
 
@@ -3988,10 +4004,16 @@ void StartTime()
 		if(!IsPlayerAlive(target))
 			continue;
 		
-		if(GetEntityMoveType(target) == MOVETYPE_NONE)
-			SetEntityMoveType(target, StoppedMove[target] == MOVETYPE_NONE ? MOVETYPE_WALK : StoppedMove[target]);
-		
-		TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, StoppedVel[target]);
+		if(!IsHeld(target))
+		{
+			// "rage_fly" turns flying on again by itself, when it still goes on
+			if(StoppedMove[target] == MOVETYPE_NONE || StoppedMove[target] == MOVETYPE_FLY)
+				LetMove(target);
+			else if(GetEntityMoveType(target) == MOVETYPE_NONE)
+				SetEntityMoveType(target, StoppedMove[target]);
+			
+			TeleportEntity(target, NULL_VECTOR, NULL_VECTOR, StoppedVel[target]);
+		}
 		
 		float damage = StoredDamage[target];
 		StoredDamage[target] = 0.0;
