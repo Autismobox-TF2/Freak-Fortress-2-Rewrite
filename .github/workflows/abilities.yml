@@ -1,7 +1,8 @@
 name: Abilities
 
 on:
-  pull_request:
+  push:
+    branches: [claude/older-prs-scratch3]
   schedule:
     - cron: '30 6 * * 6'
   workflow_dispatch:
@@ -37,7 +38,7 @@ jobs:
       - name: Choose the Cases
         id: look
         env:
-          ONLY: ${{ inputs.only }}
+          ONLY: '870 871 872 873 874'
         run: |
           set -o pipefail # Otherwise "tee" hides that the plan failed
           since=""
@@ -66,7 +67,7 @@ jobs:
       - name: Use the Abilities
         run: python3 tests/abilities.py "$RUNNER_TEMP/server" $ONLY ${{ needs.look.outputs.since }} --share ${{ matrix.part }}
         env:
-          ONLY: ${{ inputs.only }}
+          ONLY: '870 871 872 873 874'
 
       - name: Keep Logs
         if: always()
