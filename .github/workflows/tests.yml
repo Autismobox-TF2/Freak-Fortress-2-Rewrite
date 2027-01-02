@@ -1,6 +1,8 @@
 name: Tests
 
 on:
+  push:
+    branches: ['claude/older-prs-*']
   pull_request:
     paths-ignore:
       - 'docs/**'
