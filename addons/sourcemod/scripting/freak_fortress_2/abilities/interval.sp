@@ -16,6 +16,7 @@
 #define INTERVAL_MAX_PLAYERS	32	// Formulas such as "40-n" would reach 0 on servers with more places
 
 static Handle IntervalTimer[MAXTF2PLAYERS];
+static bool IntervalStopped[MAXTF2PLAYERS];	// Since the last time it activated slots
 static int IntervalAlive[TFTeam_MAXLimit];
 
 void Interval_BossCreated(int client, BossData boss, bool setup)
@@ -31,6 +32,7 @@ void Interval_BossCreated(int client, BossData boss, bool setup)
 void Interval_BossRemoved(int client)
 {
 	delete IntervalTimer[client];
+	IntervalStopped[client] = true;
 }
 
 void Interval_BossModifier(BossData boss)
@@ -55,6 +57,7 @@ void Interval_RoundEnd()
 	for(int client = 1; client <= MaxClients; client++)
 	{
 		delete IntervalTimer[client];
+		IntervalStopped[client] = true;
 	}
 }
 
@@ -76,6 +79,8 @@ static void StartInterval(int client, AbilityData ability)
 
 static Action Interval_Timer(Handle timer, int client)
 {
+	IntervalTimer[client] = null;	// It ends by itself, so nothing else may stop it
+	
 	AbilityData ability = FF2R_GetBossData(client).GetAbility("special_interval");
 	if(ability)
 	{
@@ -88,15 +93,16 @@ static Action Interval_Timer(Handle timer, int client)
 				if(ability.GetBool("rand"))
 					low = high = GetRandomInt(low, high);
 				
+				IntervalStopped[client] = false;
 				DoSlot(client, low, high);
+				
+				// An ability on that slot changed or removed the boss, or ended the round. A new boss has a timer of its own
+				if(IntervalStopped[client])
+					return Plugin_Continue;
 			}
 		}
 
 		StartInterval(client, ability);
-	}
-	else
-	{
-		IntervalTimer[client] = null;
 	}
 
 	return Plugin_Continue;
