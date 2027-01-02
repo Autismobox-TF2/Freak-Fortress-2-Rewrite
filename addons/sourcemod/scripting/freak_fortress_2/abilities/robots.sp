@@ -981,7 +981,7 @@ static void OnTeleporterSpawn(int building)
 	if(TeleporterList)
 	{
 		int client = GetEntPropEnt(building, Prop_Send, "m_hBuilder");
-		if(Teleporters[client])
+		if(client > 0 && client <= MaxClients && Teleporters[client])	// Maps and other plugins make ones without a builder
 		{
 			int particle = CreateEntityByName("trigger_push");
 			if(particle != -1)
