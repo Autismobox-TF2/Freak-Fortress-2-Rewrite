@@ -151,12 +151,12 @@ void AbilityList_Rage(int client, AbilityData cfg)
 		{
 			snap = CreateSortedSnapshot(spells);
 			if(snap.Length >= HasAbility[client])
-				hud = ActivateAbility(client, FF2R_GetBossData(client), spells, snap, HasAbility[client] - 1, GetGameTime());
+				hud = ActivateAbility(client, FF2R_GetBossData(client), spells, snap, HasAbility[client] - 1, GetGameTime(), _, _, cfg.GetInt("slot") == 0);	// Only the rage has taken "ragemin" already
 		}
 		else if(cfg.GetInt("slot") == 0)
 		{
 			snap = CreateSortedSnapshot(spells);
-			hud = ActivateAbility(client, FF2R_GetBossData(client), spells, snap, 0, GetGameTime());
+			hud = ActivateAbility(client, FF2R_GetBossData(client), spells, snap, 0, GetGameTime(), _, _, true);
 		}
 		
 		delete snap;
@@ -605,10 +605,8 @@ void AbilityList_RunCmdPost(int client, int buttons)
 	}
 }
 
-static bool ActivateAbility(int client, BossData boss, ConfigData spells, SortedSnapshot snap, int index, float gameTime, int &summonable = -2, int &allies = -2)
+static bool ActivateAbility(int client, BossData boss, ConfigData spells, SortedSnapshot snap, int index, float gameTime, int &summonable = -2, int &allies = -2, bool refund = false)
 {
-	bool refund = summonable == -2;
-	
 	int length = snap.KeyBufferSize(index)+1;
 	char[] key = new char[length];
 	snap.GetKey(index, key, length);
