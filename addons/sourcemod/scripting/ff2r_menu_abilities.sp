@@ -345,44 +345,15 @@ public void FF2R_OnBossModifier(int client, ConfigData cfg)
 {
 	BossData boss = FF2R_GetBossData(client);
 	
-	if(boss.GetBool("nomenu"))
+	if(cfg.GetBool("nomenu"))
 	{
 		AbilityData ability = boss.GetAbility(ABILITY_NAME);
 		if(ability.IsMyPlugin())
 			boss.Remove(ABILITY_NAME);
 	}
-	else if(boss.GetBool("nomana"))
-	{
-		AbilityData ability = boss.GetAbility(ABILITY_NAME);
-		if(ability.IsMyPlugin())
-		{
-			ConfigData manas = ability.GetSection("manas");
-			if(manas)
-			{
-				StringMapSnapshot snap = manas.Snapshot();
-				
-				int entries = snap.Length;
-				for(int i; i < entries; i++)
-				{
-					int length = snap.KeyBufferSize(i)+1;
-					char[] key = new char[length];
-					snap.GetKey(i, key, length);
-					
-					ConfigData mana = manas.GetSection(key);
-					if(mana)
-					{
-						SetBossCharge(boss, key, 0.0);
-						mana.SetFloat("maximum", 0.0);
-					}
-				}
-				
-				delete snap;
-			}
-		}
-	}
 	else
 	{
-		float multi = cfg.GetFloat("manarate", -1.0);
+		float multi = cfg.GetBool("nomana") ? 0.0 : cfg.GetFloat("manarate", -1.0);
 		if(multi >= 0.0 && multi != 1.0)
 		{
 			AbilityData ability = boss.GetAbility(ABILITY_NAME);

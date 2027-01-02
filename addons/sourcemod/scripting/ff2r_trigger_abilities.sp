@@ -957,7 +957,7 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnBossModifier(int client, ConfigData cfg)
 {
-	Interval_BossModifier(FF2R_GetBossData(client));
+	Interval_BossModifier(FF2R_GetBossData(client), cfg);
 }
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)

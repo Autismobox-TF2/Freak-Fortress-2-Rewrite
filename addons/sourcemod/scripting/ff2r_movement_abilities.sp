@@ -749,7 +749,7 @@ public void FF2R_OnBossRemoved(int client)
 
 public void FF2R_OnBossModifier(int client, ConfigData cfg)
 {
-	WallJump_BossModifier(client, FF2R_GetBossData(client));
+	WallJump_BossModifier(client, cfg);
 }
 
 public void FF2R_OnAbility(int client, const char[] ability, AbilityData cfg)

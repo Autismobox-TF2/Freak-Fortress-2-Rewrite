@@ -7,7 +7,7 @@
 	void WallJump_MapStart()
 	void WallJump_BossCreated(int client, BossData boss, bool setup)
 	void WallJump_BossRemoved(int client)
-	void WallJump_BossModifier(int client, BossData boss)
+	void WallJump_BossModifier(int client, ConfigData cfg)
 	void WallJump_Disconnect(int client)
 	void WallJump_RunCmd(int client)
 	void WallJump_RunCmdPost(int client)
@@ -88,9 +88,9 @@ void WallJump_BossRemoved(int client)
 	WallLagComped[client] = false;
 }
 
-void WallJump_BossModifier(int client, BossData boss)
+void WallJump_BossModifier(int client, ConfigData cfg)
 {
-	if(boss.GetBool("nopassive"))
+	if(cfg.GetBool("nopassive"))
 		WallJumper[client] = false;
 }
 

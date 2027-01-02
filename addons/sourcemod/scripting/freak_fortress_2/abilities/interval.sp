@@ -5,7 +5,7 @@
 
 	void Interval_BossCreated(int client, BossData boss, bool setup)
 	void Interval_BossRemoved(int client)
-	void Interval_BossModifier(BossData boss)
+	void Interval_BossModifier(BossData boss, ConfigData cfg)
 	void Interval_AliveChanged(const int[] alive, int teams)
 	void Interval_RoundEnd()
 */
@@ -35,9 +35,9 @@ void Interval_BossRemoved(int client)
 	IntervalStopped[client] = true;
 }
 
-void Interval_BossModifier(BossData boss)
+void Interval_BossModifier(BossData boss, ConfigData cfg)
 {
-	if(boss.GetBool("nopassive"))
+	if(cfg.GetBool("nopassive"))
 	{
 		if(boss.GetAbility("special_interval").IsMyPlugin())
 			boss.Remove("special_interval");

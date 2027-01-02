@@ -6,7 +6,7 @@
 	void AbilityList_PluginStart()
 	void AbilityList_BossCreated(int client, BossData boss, bool setup)
 	void AbilityList_BossRemoved(int client)
-	void AbilityList_BossModifier(BossData boss)
+	void AbilityList_BossModifier(BossData boss, ConfigData cfg)
 	void AbilityList_Rage(int client, AbilityData cfg)
 	void AbilityList_AliveChanged(const int alive[4])
 	void AbilityList_RunCmdPost(int client, int buttons)
@@ -126,9 +126,9 @@ void AbilityList_BossRemoved(int client)
 	PressedInspectKey[client] = false;
 }
 
-void AbilityList_BossModifier(BossData boss)
+void AbilityList_BossModifier(BossData boss, ConfigData cfg)
 {
-	if(boss.GetBool("nopassive"))
+	if(cfg.GetBool("nopassive"))
 	{
 		AbilityData ability = boss.GetAbility("rage_ability_management");
 		if(ability.IsMyPlugin())
