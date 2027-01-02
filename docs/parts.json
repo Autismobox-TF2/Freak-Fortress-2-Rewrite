@@ -6375,7 +6375,7 @@
 				{
 					"name": "building",
 					"example": "1",
-					"description": "Building types (1 = Sentry, 2 = Dispenser, 4 = Teleporter)",
+					"description": "Building types (1=Sentry, 2=Dispenser, 3=Teleporter, 4=Sentry and Dispenser, 5=Sentry and Teleporter, 6=Dispenser and Teleporter, 7=All)",
 					"options": [
 						{
 							"value": 1,
@@ -6386,11 +6386,27 @@
 							"text": "Dispenser"
 						},
 						{
-							"value": 4,
+							"value": 3,
 							"text": "Teleporter"
+						},
+						{
+							"value": 4,
+							"text": "Sentry and Dispenser"
+						},
+						{
+							"value": 5,
+							"text": "Sentry and Teleporter"
+						},
+						{
+							"value": 6,
+							"text": "Dispenser and Teleporter"
+						},
+						{
+							"value": 7,
+							"text": "All"
 						}
 					],
-					"type": "flags"
+					"type": "choice"
 				},
 				{
 					"name": "friendly",

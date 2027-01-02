@@ -201,7 +201,7 @@
 		"ammo"			"0.5"		// Building ammo/metal multiplier
 		"rocket"		"0.4"		// Sentry rocket multiplier
 		"particle"		"yikes_fx"	// Stun particle effect. No effect if left blank
-		"building"		"1"			// Building types (1 = Sentry, 2 = Dispenser, 4 = Teleporter)
+		"building"		"1"			// Building types (1=Sentry, 2=Dispenser, 3=Teleporter, 4=Sentry and Dispenser, 5=Sentry and Teleporter, 6=Dispenser and Teleporter, 7=All)
 		"friendly"		""			// Friendly fire (Auto detects if removed)
 		"add"			"1.0"		// Duration added per building hit
 		"max"			"10.0"		// Max stun duration, before "scaling"
