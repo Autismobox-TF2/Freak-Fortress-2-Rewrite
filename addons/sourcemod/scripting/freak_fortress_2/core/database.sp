@@ -70,7 +70,7 @@ static Action Database_SteamIdCmd(int args)
 	if(args)
 	{
 		char buffer[64];
-		GetCmdArgString(buffer, sizeof(buffer));
+		GetCmdArgName(buffer, sizeof(buffer));
 		
 		bool isTrans;
 		int targets;

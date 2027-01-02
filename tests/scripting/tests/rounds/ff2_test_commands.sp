@@ -8,6 +8,10 @@
 public void Steps_ff2_test_commands()
 {
 	AddStep(Step_Commands);
+	AddStep(Step_Override);
+	AddStep(Step_BossCommand);
+	AddStep(Step_ModifierCommand);
+	AddStep(Step_SteamIdCommand);
 	AddStep(Step_Listing);
 	AddStep(Step_Toggle);
 }
@@ -33,6 +37,137 @@ static bool Step_Commands()
 	
 	Check(HasCommandAccess(client, "ff2_boss"), "a command after its overrides are gone");
 	Check(!HasCommandAccess(client, "ff2_setcharge"), "an admin command without an override");
+	return true;
+}
+
+// The boss that "ff2_override" chooses, and it is back to nothing after that
+static int GetOverride(const char[] name)
+{
+	ServerCommand("ff2_override %s", name);
+	ServerExecute();
+	int special = Preference_PickBoss(Boss);
+	ServerCommand("ff2_override");
+	ServerExecute();
+	return special;
+}
+
+// Names can be typed with and without quotes
+static bool Step_Override()
+{
+	int tested;
+	char name[64], buffer[64];
+	ConfigMap cfg;
+	for(int i; (cfg = Bosses_GetConfig(i)); i++)
+	{
+		if(!Bosses_GetBossNameCfg(cfg, name, sizeof(name)) || StrContains(name, "Test ") != 0)
+			continue;
+		
+		tested++;
+		CheckInt(GetOverride(name), i, "boss of ff2_override %s", name);
+		FormatEx(buffer, sizeof(buffer), "\"%s\"", name);
+		CheckInt(GetOverride(buffer), i, "boss of ff2_override %s", buffer);
+		FormatEx(buffer, sizeof(buffer), "#%d", i);
+		CheckInt(GetOverride(buffer), i, "boss of ff2_override %s", buffer);
+		FormatEx(buffer, sizeof(buffer), "\"#%d\"", i);
+		CheckInt(GetOverride(buffer), i, "boss of ff2_override %s", buffer);
+	}
+	
+	Check(tested > 5, "only %d bosses to choose by name", tested);
+	return true;
+}
+
+// "ff2_boss" in the console of a player puts a boss in their list
+static void CheckBossCommand(int client, const char[] typed, const char[] filename)
+{
+	char entry[64];
+	Preference_ClearArrays(client);
+	FakeClientCommand(client, "ff2_boss %s", typed);
+	if(!Preference_GetBoss(client, 0, entry, sizeof(entry)))
+		entry[0] = '\0';
+	
+	CheckString(entry, filename, "boss in the list after ff2_boss %s", typed);
+	Preference_ClearArrays(client);
+}
+
+static bool Step_BossCommand()
+{
+	// One boss at a time, because the game kicks a player who sends more than 40 commands in a second
+	// (sv_quota_stringcmdspersecond), and the tests run three times as fast as a real game
+	static int next, tested;
+	int client = FindEnemy();
+	char name[64], filename[64], buffer[64];
+	ConfigMap cfg = Bosses_GetConfig(next);
+	if(!cfg)
+	{
+		Check(tested > 5, "only %d bosses to put in a list", tested);
+		return true;
+	}
+	
+	int special = next++;
+	if(!Preference_CanAccessBoss(client, special, PREF_MENU) || !Bosses_GetBossNameCfg(cfg, name, sizeof(name)) || StrContains(name, "Test ") != 0)
+		return false;
+	
+	tested++;
+	cfg.Get("filename", filename, sizeof(filename));
+	CheckBossCommand(client, name, filename);
+	FormatEx(buffer, sizeof(buffer), "\"%s\"", name);
+	CheckBossCommand(client, buffer, filename);
+	FormatEx(buffer, sizeof(buffer), "#%d", special);
+	CheckBossCommand(client, buffer, filename);
+	FormatEx(buffer, sizeof(buffer), "\"#%d\"", special);
+	CheckBossCommand(client, buffer, filename);
+	Wait(0.5);
+	return false;
+}
+
+// "ff2_modifier" in the console of a player puts a modifier in their list
+static void CheckModifierCommand(int client, const char[] typed, const char[] section)
+{
+	char entry[64];
+	Preference_ClearArrays(client);
+	FakeClientCommand(client, "ff2_modifier %s", typed);
+	if(!Preference_GetDifficulty(client, 0, entry, sizeof(entry)))
+		entry[0] = '\0';
+	
+	CheckString(entry, section, "modifier in the list after ff2_modifier %s", typed);
+	Preference_ClearArrays(client);
+}
+
+static bool Step_ModifierCommand()
+{
+	// The names and sections of modifiers.cfg
+	int client = FindEnemy();
+	Check(Preference_HasDifficulties(), "no modifiers to choose");
+	CheckModifierCommand(client, "Intermediate", "1");
+	CheckModifierCommand(client, "\"Intermediate\"", "1");
+	CheckModifierCommand(client, "Difficult", "2");
+	CheckModifierCommand(client, "\"Difficult\"", "2");
+	CheckModifierCommand(client, "Lunatic", "3");
+	CheckModifierCommand(client, "\"Lunatic\"", "3");
+	return true;
+}
+
+static void CheckSteamIdCommand(int client, const char[] typed)
+{
+	char expected[64], output[512];
+	FormatEx(expected, sizeof(expected), "%N: ", client);
+	ServerCommandEx(output, sizeof(output), "ff2_steamid %s", typed);
+	TrimString(output);
+	Check(StrContains(output, expected) == 0, "ff2_steamid %s answers \"%s\"", typed, output);
+}
+
+static bool Step_SteamIdCommand()
+{
+	int client = FindEnemy();
+	char typed[64];
+	FormatEx(typed, sizeof(typed), "%N", client);
+	CheckSteamIdCommand(client, typed);
+	FormatEx(typed, sizeof(typed), "\"%N\"", client);
+	CheckSteamIdCommand(client, typed);
+	FormatEx(typed, sizeof(typed), "#%d", GetClientUserId(client));
+	CheckSteamIdCommand(client, typed);
+	FormatEx(typed, sizeof(typed), "\"#%d\"", GetClientUserId(client));
+	CheckSteamIdCommand(client, typed);
 	return true;
 }
 

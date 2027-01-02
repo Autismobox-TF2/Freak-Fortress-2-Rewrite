@@ -629,7 +629,7 @@ static Action Preference_BossMenuCmd(int client, int args)
 		if(args && blacklist != 0)
 		{
 			char buffer[64];
-			GetCmdArgString(buffer, sizeof(buffer));
+			GetCmdArgName(buffer, sizeof(buffer));
 			
 			int special = -1;
 			if(buffer[0] == '#')
@@ -738,7 +738,7 @@ static Action Preference_BossMenuCmd(int client, int args)
 	else if(args)
 	{
 		char buffer[64];
-		GetCmdArgString(buffer, sizeof(buffer));
+		GetCmdArgName(buffer, sizeof(buffer));
 		
 		ViewingText[client] = 0;
 		if(buffer[0] == '#')
@@ -2273,7 +2273,7 @@ static Action Preference_ForceBossCmd(int client, int args)
 	if(args)
 	{
 		char name[64];
-		GetCmdArgString(name, sizeof(name));
+		GetCmdArgName(name, sizeof(name));
 		
 		SetGlobalTransTarget(client);
 		int lang = client ? GetClientLanguage(client) : GetServerLanguage();
@@ -2319,7 +2319,7 @@ static Action Preference_ForceBossCmd(int client, int args)
 	}
 	else
 	{
-		PrintToServer("[SM] Usage: ff2_special <name / #index>");
+		PrintToServer("[SM] Usage: ff2_override <name / #index>");
 	}
 	return Plugin_Handled;
 }
@@ -2655,7 +2655,7 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 			int lang = GetClientLanguage(client);
 			
 			char name[64], buffer[64];
-			GetCmdArgString(name, sizeof(name));
+			GetCmdArgName(name, sizeof(name));
 			if(GetDiffByName(name, buffer, sizeof(buffer), lang))
 			{
 				int index = -1;
@@ -2727,7 +2727,7 @@ static Action Preference_DifficultyMenuCmd(int client, int args)
 		Menu_Command(client);
 		
 		char name[64], buffer[64];
-		GetCmdArgString(name, sizeof(name));
+		GetCmdArgName(name, sizeof(name));
 		if(GetDiffByName(name, buffer, sizeof(buffer), GetClientLanguage(client)))
 		{
 			ViewingPage[client] = 0;

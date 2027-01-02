@@ -639,6 +639,14 @@ stock void FPrintToChatAll(const char[] message, any ...)
 	}
 }
 
+// Everything after the command as one name, which people type with and without quotes
+void GetCmdArgName(char[] buffer, int length)
+{
+	GetCmdArgString(buffer, length);
+	TrimString(buffer);
+	StripQuotes(buffer);
+}
+
 void FReplyToCommand(int client, const char[] message, any ...)
 {
 	char buffer[MAX_BUFFER_LENGTH];
