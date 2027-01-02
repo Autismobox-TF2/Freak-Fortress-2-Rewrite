@@ -1197,6 +1197,13 @@ void Rage_RandomSlot(int client, ConfigData cfg)
 	else
 	{
 		int range = high - low + 1;
+		if(range < 1)
+			return;
+		
+		// Each slot only once, so never more than there are
+		if(count > range)
+			count = range;
+		
 		int[] slots = new int[range];
 		
 		for(int i; i < range; i++)
