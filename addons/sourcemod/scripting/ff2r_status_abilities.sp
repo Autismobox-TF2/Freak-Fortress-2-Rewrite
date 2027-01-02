@@ -466,6 +466,8 @@ public void OnMapEnd()
 
 public void OnClientPutInServer(int client)
 {
+	DanmakuCondition_PutInServer(client);
+
 	SDKHook(client, SDKHook_OnTakeDamage, PlayerTakeDamage);
 
 	SDKHook(client, SDKHook_OnTakeDamageAlive, FeignTakeDamage);

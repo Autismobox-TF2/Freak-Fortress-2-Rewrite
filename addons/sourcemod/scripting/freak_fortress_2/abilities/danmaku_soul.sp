@@ -5,6 +5,7 @@
 	Goes in a plugin that has boss_config.sp, danmaku_records.sp, formula_parser.sp, player_count.sp and tf2items.sp
 
 	void DanmakuSoul_PluginStart()
+	void DanmakuSoul_PutInServer(int client)
 	void DanmakuSoul_BossPrecached(BossData boss)
 	void DanmakuSoul_BossCreated(int client, BossData boss, bool setup)
 	void DanmakuSoul_BossEquipped(int client, bool weapons)
@@ -169,6 +170,21 @@ public void FF2R_OnDanmakuResupply(int client)
 	AbilityData ability;
 	if(boss && (ability = boss.GetAbility("special_danmaku_soul")) && ability.IsMyPlugin())
 		EquipBoss(client);
+}
+
+void DanmakuSoul_PutInServer(int client)
+{
+	SDKHook(client, SDKHook_OnTakeDamage, OnSoulDamage);
+}
+
+// The forward below only exists with the plugin TFOnTakeDamage
+static Action OnSoulDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	if(LibraryExists("tf_ontakedamage"))
+		return Plugin_Continue;
+
+	CritType crit = (damagetype & DMG_CRIT) ? CritType_Crit : CritType_None;
+	return TF2_OnTakeDamage(victim, attacker, inflictor, damage, damagetype, weapon, damageForce, damagePosition, damagecustom, crit);
 }
 
 public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom, CritType &critType)

@@ -440,6 +440,7 @@ public void OnMapEnd()
 public void OnClientPutInServer(int client)
 {
 	WeaponSteal_PutInServer(client);
+	DanmakuSoul_PutInServer(client);
 	
 	SDKHook(client, SDKHook_WeaponCanSwitchTo, PlayerSwitchWeapon);
 	BlockedUntil[client] = 0.0;

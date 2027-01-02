@@ -1,6 +1,7 @@
 /*
 	"rage_danmaku_condition": conditions together with more damage
 
+	void DanmakuCondition_PutInServer(int client)
 	void DanmakuCondition_Rage(int client, AbilityData ability)
 	void DanmakuCondition_BossRemoved(int client)
 */
@@ -72,6 +73,21 @@ void DanmakuCondition_Rage(int client, AbilityData ability)
 void DanmakuCondition_BossRemoved(int client)
 {
 	DamageMultiFor[client] = 0.0;
+}
+
+void DanmakuCondition_PutInServer(int client)
+{
+	SDKHook(client, SDKHook_OnTakeDamage, OnConditionDamage);
+}
+
+// The forward below only exists with the plugin TFOnTakeDamage
+static Action OnConditionDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom)
+{
+	if(LibraryExists("tf_ontakedamage"))
+		return Plugin_Continue;
+
+	CritType crit = (damagetype & DMG_CRIT) ? CritType_Crit : CritType_None;
+	return TF2_OnTakeDamage(victim, attacker, inflictor, damage, damagetype, weapon, damageForce, damagePosition, damagecustom, crit);
 }
 
 public Action TF2_OnTakeDamage(int victim, int &attacker, int &inflictor, float &damage, int &damagetype, int &weapon, float damageForce[3], float damagePosition[3], int damagecustom, CritType &critType)
