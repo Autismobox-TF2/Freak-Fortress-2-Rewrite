@@ -1,0 +1,95 @@
+commit f0d76dbf829dc6e1fe3e381ad8ce81007bebdddc
+Author: Claude <noreply@anthropic.com>
+Date:   Sat Jan 2 16:19:52 2027 +0000
+
+    Bombs and rings of rockets at a chosen player no longer go off inside that player
+    
+    Co-authored-by: Joey Einerhand <19751158+Joey-Einerhand@users.noreply.github.com>
+
+diff --git a/addons/sourcemod/scripting/ff2r_attack_abilities.sp b/addons/sourcemod/scripting/ff2r_attack_abilities.sp
+index 316d22ab..2a1f57f2 100644
+--- a/addons/sourcemod/scripting/ff2r_attack_abilities.sp
++++ b/addons/sourcemod/scripting/ff2r_attack_abilities.sp
+@@ -2529,7 +2529,7 @@ Action Timer_Bombs(Handle timer, DataPack pack)
+ 	if(!places)
+ 	{
+ 		GetClientEyePosition(client, pos);
+-		ThrowBombs(client, cfg, model, pos);
++		ThrowBombs(client, cfg, model, pos, false);
+ 		return Plugin_Continue;
+ 	}
+ 	
+@@ -2539,13 +2539,13 @@ Action Timer_Bombs(Handle timer, DataPack pack)
+ 		places.GetArray(i, place);
+ 		pos = place.Pos;
+ 		pos[2] += 68.0;	// As high as the eyes of most players
+-		ThrowBombs(client, cfg, model, pos);
++		ThrowBombs(client, cfg, model, pos, true);
+ 	}
+ 	delete places;
+ 	return Plugin_Continue;
+ }
+ 
+-void ThrowBombs(int client, ConfigData cfg, const char[] model, const float pos[3])
++void ThrowBombs(int client, ConfigData cfg, const char[] model, const float pos[3], bool inside)
+ {
+ 	float speed = cfg.GetFloat("speed", 500.0);
+ 	float vel[3];
+@@ -2566,6 +2566,9 @@ void ThrowBombs(int client, ConfigData cfg, const char[] model, const float pos[
+ 		SetEntPropEnt(entity, Prop_Send, "m_hThrower", client);
+ 		DispatchSpawn(entity);
+ 		SetFuse(entity, cfg.GetFloat("fuse"));
++		if(inside)	// They start in an enemy, where they would be gone right away. After touching something, only the fuse counts
++			SetEntProp(entity, Prop_Send, "m_bTouched", true);
++		
+ 		if(model[0])
+ 			SetEntityModel(entity, model);
+ 		
+@@ -4733,7 +4736,7 @@ void Rage_RocketRing(int client, const char[] ability, ConfigData cfg)
+ 	if(!places)
+ 	{
+ 		GetClientAbsOrigin(client, pos);
+-		ShootRing(client, ability, cfg, pos);
++		ShootRing(client, ability, cfg, pos, 0.0);
+ 		return;
+ 	}
+ 	
+@@ -4741,14 +4744,14 @@ void Rage_RocketRing(int client, const char[] ability, ConfigData cfg)
+ 	{
+ 		Spot place;
+ 		places.GetArray(i, place);
+-		ShootRing(client, ability, cfg, place.Pos);
++		ShootRing(client, ability, cfg, place.Pos, 50.0);	// Around an enemy, and not in them
+ 	}
+ 	delete places;
+ }
+ 
+-void ShootRing(int client, const char[] ability, ConfigData cfg, const float feet[3])
++void ShootRing(int client, const char[] ability, ConfigData cfg, const float feet[3], float radius)
+ {
+-	float eyes[3], pos[3];
++	float eyes[3], pos[3], start[3];
+ 	GetClientEyeAngles(client, eyes);
+ 	pos = feet;
+ 	pos[2] += 40.0;
+@@ -4767,7 +4770,19 @@ void ShootRing(int client, const char[] ability, ConfigData cfg, const float fee
+ 		ang[0] = rocket.tilt * Cosine(DegToRad(rocket.spinYaw));
+ 		ang[1] = NormalAngle(rocket.spinYaw + rocket.baseYaw);
+ 		
+-		int entity = CreateRocket(client, Rocket_Normal, pos, ang, speed, damage, cfg);
++		start = pos;
++		if(radius > 0.0)
++		{
++			float dir[3];
++			GetAngleVectors(ang, dir, NULL_VECTOR, NULL_VECTOR);
++			ScaleVector(dir, radius);
++			AddVectors(pos, dir, start);
++			TR_TraceRayFilter(pos, start, MASK_SOLID, RayType_EndPoint, TraceRay_World);
++			if(TR_DidHit())
++				TR_GetEndPosition(start);
++		}
++		
++		int entity = CreateRocket(client, Rocket_Normal, start, ang, speed, damage, cfg);
+ 		if(entity == -1)
+ 			break;
+ 		
