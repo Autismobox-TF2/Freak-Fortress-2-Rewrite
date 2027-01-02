@@ -1,0 +1,39 @@
+name: Everything
+
+# For who can't run tools/test_pr.py themselves, such as an agent in the cloud. Start it by hand on a branch.
+# The last lines of the step are for under "Proof" in the pull request
+on:
+  push:
+    branches: [claude/test-pr-scratch]
+
+permissions:
+  contents: read
+
+jobs:
+  everything:
+    name: Everything that a pull request needs
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+
+    steps:
+      - name: Install Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: claude/test-pr
+
+      - name: Run Every Test
+        run: python3 -u tools/test_pr.py "$RUNNER_TEMP/ff2-tests"
+
+      - name: Show the Proof
+        if: always()
+        run: cat "$RUNNER_TEMP/ff2-tests/proof.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test_pr
+          path: |
+            ${{ runner.temp }}/ff2-tests/test_pr
+            ${{ runner.temp }}/ff2-tests/server/abilities
