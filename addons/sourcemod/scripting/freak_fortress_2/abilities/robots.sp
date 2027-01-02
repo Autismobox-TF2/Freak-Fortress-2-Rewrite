@@ -69,6 +69,20 @@ static const char LoopingSounds[][] =
 	""
 };
 
+static const char EngineerSounds[][] =
+{
+	"another01",
+	"another02",
+	"arrive01",
+	"arrive02",
+	"arrive03",
+	"dead_notele01",
+	"dead_notele02",
+	"dead_notele03",
+	"dead_tele01",
+	"dead_tele02"
+};
+
 static const char LoopingRawSounds[][] =
 {
 	"mvm/sentrybuster/mvm_sentrybuster_loop.wav",
@@ -153,6 +167,13 @@ void Robots_MapStart()
 	PrecacheScriptSound("Announcer.MVM_All_Dead");
 	PrecacheScriptSound("Announcer.MVM_Final_Wave_End");
 	PrecacheScriptSound("Announcer.MVM_Game_Over_Loss");
+
+	char buffer[PLATFORM_MAX_PATH];
+	for(int i; i < sizeof(EngineerSounds); i++)
+	{
+		FormatEx(buffer, sizeof(buffer), "vo/announcer_mvm_engbot_%s.mp3", EngineerSounds[i]);
+		PrecacheSound(buffer);
+	}
 
 	for(int i; i < sizeof(LoopingSounds); i++)
 	{
@@ -1077,6 +1098,25 @@ static Action Timer_ParticleRespawn(Handle timer, int ref)
 	return Plugin_Stop;
 }
 
+// TF2 only knows the names of these sounds on maps of Mann vs. Machine. On other maps, play one of their files
+static void EmitEngineerSound(const int[] clients, int count, const char[] name, const char[] file)
+{
+	if(!count || EmitGameSound(clients, count, name))
+		return;
+
+	int chosen;
+	int found;
+	for(int i; i < sizeof(EngineerSounds); i++)
+	{
+		if(!StrContains(EngineerSounds[i], file) && GetURandomInt() % ++found == 0)
+			chosen = i;
+	}
+
+	char buffer[PLATFORM_MAX_PATH];
+	FormatEx(buffer, sizeof(buffer), "vo/announcer_mvm_engbot_%s.mp3", EngineerSounds[chosen]);
+	EmitSound(clients, count, buffer);
+}
+
 static void RequestAnnouncement(int sound, float delay = 0.2, bool override = false)
 {
 	if(TheAnnouncer == -1)
@@ -1151,22 +1191,22 @@ static Action AnnounceDelay(Handle timer)
 			{
 				if(AnnouncedBefore[item])
 				{
-					EmitGameSound(targets, count, "Announcer.MVM_Another_Engineer_Teleport_Spawned");
+					EmitEngineerSound(targets, count, "Announcer.MVM_Another_Engineer_Teleport_Spawned", "another");
 				}
 				else
 				{
-					EmitGameSound(targets, count, "Announcer.MVM_First_Engineer_Teleport_Spawned");
+					EmitEngineerSound(targets, count, "Announcer.MVM_First_Engineer_Teleport_Spawned", "arrive");
 				}
 			}
 			case Announce_EngineerDead:
 			{
 				if(TeleporterList && TeleporterList.Length)
 				{
-					EmitGameSound(targets, count, "Announcer.MVM_An_Engineer_Bot_Is_Dead_But_Not_Teleporter");
+					EmitEngineerSound(targets, count, "Announcer.MVM_An_Engineer_Bot_Is_Dead_But_Not_Teleporter", "dead_tele");
 				}
 				else
 				{
-					EmitGameSound(targets, count, "Announcer.MVM_An_Engineer_Bot_Is_Dead");
+					EmitEngineerSound(targets, count, "Announcer.MVM_An_Engineer_Bot_Is_Dead", "dead_notele");
 				}
 			}
 			case Announce_Spy:
