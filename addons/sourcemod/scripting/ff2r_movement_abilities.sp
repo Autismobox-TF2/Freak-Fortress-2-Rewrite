@@ -2021,7 +2021,14 @@ void CheckNoclip(int client)
 		GetClientAbsOrigin(client, NoclipFree[client]);
 	
 	if(GetGameTime() > NoclipUntil[client])
+	{
 		EndNoclip(client);
+	}
+	else if(GetEntityMoveType(client) == MOVETYPE_WALK)
+	{
+		// Something else ended, such as "rage_explosive_dance". Walking inside a wall would leave them stuck
+		SetEntityMoveType(client, MOVETYPE_NOCLIP);
+	}
 }
 
 void EndNoclip(int client)
