@@ -35,7 +35,7 @@ FOLDER = run.REPO / "tests/abilities"
 MAP = "arena_bosstest"
 BOTS = 12
 TIMEOUT = 40 * 60
-TRIES = 4
+TRIES = 1
 CLASSES = cases.CLASSES
 SETTINGS = run.SETTINGS.split("host_timescale")[0] + "mp_maxrounds 0\nmp_winlimit 0\nmp_teams_unbalance_limit 0\n"
 ERROR_LOG = re.compile(r"^L [\d/]+ - [\d:]+: ")
@@ -436,11 +436,11 @@ def play(folder, sm, bosses, results, name):
     """Does the cases of these bosses on one server. Gives how many it did, and what went wrong"""
     install_cases(folder, sm, bosses)
     server = Server(folder, sm, name)
-    end, failed, done = time.time() + max(TIMEOUT, sum(len(boss.cases) for boss in bosses) * 10), [], 0
+    end, failed, done = time.time() + max(TIMEOUT, sum(len(boss.cases) for boss in bosses) * 300), [], 0
     try:
         server.start()
         runner = Runner(server)
-        for c in (c for boss in bosses for c in boss.cases):
+        for c in [dict(c) for boss in bosses for c in boss.cases] * 15:
             if time.time() > end or server.process.poll() is not None:
                 failed.append("The server stopped" if server.process.poll() is not None else "It took too long")
                 break
