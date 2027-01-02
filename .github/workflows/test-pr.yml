@@ -3,7 +3,8 @@ name: Everything
 # For who can't run tools/test_pr.py themselves, such as an agent in the cloud. Start it by hand on a branch.
 # The last lines of the step are for under "Proof" in the pull request
 on:
-  workflow_dispatch:
+  push:
+    branches: [claude/compare-scratch]
 
 permissions:
   contents: read

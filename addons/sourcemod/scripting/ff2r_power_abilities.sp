@@ -3705,7 +3705,7 @@ void RunShots()
 		{
 			float vel[3], ang[3];
 			GetEntPropVector(entity, Prop_Data, "m_vecAbsVelocity", vel);
-			vel[2] -= cfg.GetFloat("gravity", 533.0) * GetTickInterval();
+			vel[2] -= 800.0 * GetTickInterval();
 			GetVectorAngles(vel, ang);
 			TeleportEntity(entity, NULL_VECTOR, ang, vel);
 		}
