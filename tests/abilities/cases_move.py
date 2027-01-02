@@ -109,7 +109,7 @@ passive("special_rope", {"button": "11", "duration": "4", "cooldown": "1.5", "mo
 
 # ---- special_flight
 passive("special_flight", {"button": "1", "lift": "1600", "duration": "0.8", "text": "FUEL %d", "sound": "weapons/flame_thrower_dg_loop.wav", "end sound": "weapons/flame_thrower_end.wav"}, lambda c: (c.ok(c.up(c.b, 0, 1.0) > 250, f"flies up at {c.up(c.b, 0, 1.0):.0f}"), c.ok(c.down(c.b, 1.2, 2.7) < -100, "falls when the tank is empty"), c.ok(any("FUEL 100" in t for t in c.texts(-3, 0.3)) and any("FUEL 0" in t for t in c.texts()), "text with the fuel"), c.ok(any("dg_loop" in s for s in c.sounds()) and any("thrower_end" in s for s in c.sounds()), "both sounds")), do=["wait 0.4", "go", f"at_press {{b}} {JUMP} 1.6", "wait 2.8"])
-passive("special_flight", {"button": "11", "lift": "1600", "start": "0.0", "refill": "600"}, lambda c: c.ok(c.up(c.b, 0.3, 1.0) < 60, "an empty tank at the start"), do=["wait 0.3", "go", f"at_press {{b}} {M2} 1", "wait 1.2"], nothing=True)
+passive("special_flight", {"button": "11", "lift": "1600", "start": "0.0", "refill": "600"}, lambda c: c.ok(c.up(c.b, 0.5, 1.0) < 60, "an empty tank at the start, with fuel for one hop at most"), do=["wait 0.3", "go", f"at_press {{b}} {M2} 1", "wait 1.2"], nothing=True)
 passive("special_flight", {"button": "11", "lift": "1600", "duration": "0.5", "delay": "0.4", "refill": "0.5", "text": "FUEL %d"}, lambda c: c.ok((lambda v: v and max(v) > min(v) + 250)([(c.at(c.b, "move", t / 10) or (0,) * 6)[5] for t in range(22, 27)]), "lifts again after the delay"), do=["wait 0.3", "go", f"at_press {{b}} {M2} 0.8", "wait 2", f"at_press {{b}} {M2} 0.5", "wait 1"])
 
 # ---- rage_place

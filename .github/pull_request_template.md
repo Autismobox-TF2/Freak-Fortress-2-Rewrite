@@ -19,7 +19,7 @@ Fixes #
 
 ## Proof
 
-<!-- Required. The output of the checks and tests and the commit, and what the table under "Proof" in CONTRIBUTING.md asks for your change -->
+<!-- Required. What `python3 tools/test_pr.py` prints at the end, and what the table under "Proof" in CONTRIBUTING.md asks for your change -->
 
 ## Old bosses
 

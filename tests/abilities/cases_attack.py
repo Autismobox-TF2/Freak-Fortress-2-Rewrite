@@ -10,6 +10,8 @@ def haywire(**kw):
         n = kw.get("shots")
         if n is not None:
             c.eq("rockets", len(shots), n, 1.2)
+        if kw.get("some"):
+            c.between("rockets", len(shots), 1, kw["some"] + 1)
         if kw.get("none"):
             c.ok(not shots, f"no rockets out of reach ({len(shots)})")
         if kw.get("effect"):
@@ -27,8 +29,9 @@ def haywire(**kw):
     return f
 NEAR = dict(pre=["at_sentry {e5} 90", "wait 0.4"], stage="200 900 1000 1100 1200 330")
 SG = ["at_sentry {e5} 90", "wait 0.4", "px_place {e5} {b} -300 400 0"]
-case("rage_haywire", {"duration": "3.0", "rocket interval": "0.5", "turn interval": "1.0"}, haywire(shots=6, owner=False), wait=4, pre=SG)
-case("rage_haywire", {"duration": "2.0", "rocket interval": "0.25", "traitor": "true", "sentry particle": "ghost_smoke"}, haywire(shots=8, owner=True, effect="ghost_smoke"), wait=3.2, pre=SG)
+# A rocket that is aimed at the ground explodes before it is seen, so only an aim counts them all. Rockets that hurt could break the Sentry Gun or kill its builder, and then it stops
+case("rage_haywire", {"duration": "3.0", "rocket interval": "0.5", "turn interval": "1.0", "rocket damage": "1"}, haywire(some=6, owner=False), wait=4, pre=SG)
+case("rage_haywire", {"duration": "2.0", "rocket interval": "0.25", "aim": "1", "rocket damage": "1", "traitor": "true", "sentry particle": "ghost_smoke"}, haywire(shots=8, owner=True, effect="ghost_smoke"), wait=3.2, pre=SG)
 case("rage_haywire", {"duration": "2.0", "distance": "150"}, haywire(none=True), wait=1.5, pre=SG, nothing=True)
 case("rage_haywire", {"duration": "4.0", "rocket interval": "0.4", "aim": "1", "turn interval": "0.4", "rocket damage": "60", "traitor": "true"}, haywire(aimed=True, damage=60), wait=5, pre=SG, stage="200 260 320 380 440")
 case("rage_haywire", {"duration": "4.0", "rocket interval": "0.4", "aim": "2", "turn interval": "0.4", "rocket damage": "30"}, haywire(aimed=True, owner=False), wait=5, pre=SG)
@@ -294,7 +297,7 @@ def quake(c):
     c.eq("time between", d[2]["time"] - d[1]["time"] if len(d) > 2 else None, 0.4, 0.08)
     c.ok(any(b["color"] == "49,101,203,255" for b in c.beams()), "rings"), c.ok("ghost_smoke" in c.effects(), "particle effect"), c.ok("ExplosionCore_MidAir" in c.effects(), "landing effect")
 case("rage_quake_machine", {"model": QM, "duration": "2.5", "radius": "600", "damage": "40", "interval": "0.4", "color": "49 ; 101 ; 203 ; 255", "particle": "ghost_smoke", "land particle": "ExplosionCore_MidAir", "knock chance": "0", "gravity": "3.0", "shake": "true"}, quake, wait=5, pre=["at_float {b} 200 1", "wait 0.3"])
-case("rage_quake_machine", {"model": QM, "duration": "2", "radius": "600", "damage": "1", "knock": "500", "knock up": "400", "knock chance": "100", "knock interval": "0.5"}, lambda c: c.ok(c.up(c.e[1], 0.2, 4) > 250, f"thrown up at {c.up(c.e[1], 0.2, 4):.0f} (config 400)"), wait=4)
+case("rage_quake_machine", {"model": QM, "duration": "2", "radius": "600", "damage": "1", "knock": "500", "knock up": "400", "knock chance": "100", "knock interval": "1.5"}, lambda c: c.eq("thrown up this high, 400² / 1600", c.heights(c.e[1], 0, 4), 100, 15), wait=4)
 case("rage_quake_machine", {"model": QM, "duration": "2", "radius": "600", "damage": "20", "height": "80", "knock chance": "0"}, lambda c: (c.no_hit(c.e[1], "high above the ground")), wait=3.6, pre=["at_float {e1} 200 4"], nothing=True)
 case("rage_quake_machine", {"model": QM, "duration": "2", "radius": "600", "damage": "40", "buildings": "0.5", "knock chance": "0", "curve": "1.0"}, lambda c: c.ok(bool(c.sentry()) and int(c.sentry()[-1][1]["hp"]) < int(c.sentry()[0][1]["hp"]), "hurts the Sentry Gun"), wait=3.6, **NEAR)
 case("rage_quake_machine", {"model": QM, "duration": "6", "one": "true"}, lambda c: c.eq("machines", len([r for r in c.new() if "halloween_gift" in r["model"]]), 1, 0), do=["slot", "wait 1", "slot", "wait 1", "at_clear"])

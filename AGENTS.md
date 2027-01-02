@@ -19,6 +19,7 @@ This is a fork of its own. You may change code from the original when that makes
 | `docs/boss-selection.md` | Settings for who can opt out, and who gets a whitelist or a blacklist |
 | `docs/targets.md` | The `"targets"` section: who an ability affects, around which spot, and how abilities read it |
 | `docs/porting-todo.md` | Engine changes that ports need |
+| `docs/testing-in-game.md` | How to play and record a change on your own computer |
 | `docs/engine-notes.md` | Surprising behavior of TF2, SourceMod and bots that we can't fix |
 
 ## How a boss runs
@@ -40,7 +41,7 @@ Two traps with kills and hits:
 - Open an issue first, then make the smallest pull request that solves it, with `Fixes #number` in its text. One bug or feature per pull request. See "Issues and pull requests" in `CONTRIBUTING.md`.
 - Write the text of a pull request in steps that someone new to it understands on the first read: why, what changed, and what changes from now on. See "Text of a pull request" in `CONTRIBUTING.md`. `python3 tools/check_pr.py TEXT.md` checks the text before you open it, and a check on the pull request does it again.
 - When an issue or pull request names a boss that doesn't come with Freak Fortress 2: Overtime, link its name to its forum thread. See "Links to bosses" in `CONTRIBUTING.md`.
-- Give every pull request a `## Proof` section. The table under "Proof" in `CONTRIBUTING.md` says what counts for each kind of change. Paste real output, never output from memory. Ask the person you work for to record what you can't. An issue about a bug shows the problem.
+- Give every pull request a `## Proof` section. The table under "Proof" in `CONTRIBUTING.md` says what counts for each kind of change. Run `python3 tools/test_pr.py` after the last commit, and paste what it prints at the end. No Docker, or Steam is blocked? Then start the workflow "Everything" on your branch, which runs it on GitHub. Paste real output, never output from memory. Ask the person you work for to record what you can't. An issue about a bug shows the problem.
 - Give every issue and pull request one of the labels, and `compatibility` too when it is about old FF2 bosses and plugins. A pull request gets the same as its issue. An issue also gets a severity label, such as `severity: high`. See "Labels" in `CONTRIBUTING.md`.
 - The code of every pull request is reviewed by someone other than its author, who leaves a comment with "Approved", "Changes requested" or "Not needed" and the commit. "Not needed" is only for a problem that can never happen. Don't review your own work, and never merge without the owner's approval. See "Code review" in `CONTRIBUTING.md`.
 - Search the ability plugins before writing a new ability. Many old abilities already exist under the same name.

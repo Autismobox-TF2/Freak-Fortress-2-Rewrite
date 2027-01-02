@@ -71,7 +71,7 @@ Never put these plugins on a server where people play: the core with the tests i
 
 ## Testing with bots on your own server
 
-[`bots.cfg`](bots.cfg) has the settings that a server needs to run without players, and why. These tests use it too. Copy it to `tf/cfg`, and put `exec bots.cfg` in `server.cfg`.
+[`bots.cfg`](bots.cfg) has the settings that a server needs to run without players, and why. These tests use it too. Copy it to `tf/cfg`, and put `exec bots.cfg` in `tf/cfg/server.cfg`. A new server doesn't have that file yet, so make it. [docs/testing-in-game.md](../docs/testing-in-game.md) has all steps.
 
 ## When a test fails
 

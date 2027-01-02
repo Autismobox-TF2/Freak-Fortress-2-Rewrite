@@ -39,7 +39,7 @@ Everyone can help, with or without an agent. You need no rights on this reposito
 
 1. **Open an issue first**, or pick an open one, and say that you want to work on it. For something new, such as an ability or a setting, wait for a yes from the owner before you build it. For a bug fix or documentation you don't have to wait.
 2. **Fork this repository**, and make a branch from `main` for that one issue.
-3. **Make the change, test it yourself and keep the proof.** See "Making a change", "Testing on a server" and "Proof". A pull request without proof isn't reviewed.
+3. **Make the change, test it yourself and keep the proof.** After your last commit, run `python3 tools/test_pr.py`, which runs every test that GitHub runs. See "Making a change", "Testing on a server" and "Proof". A pull request without proof isn't reviewed.
 4. **Open a pull request to `main` of this repository**, not of the original, and turn on "Allow edits by maintainers".
 5. **Wait for the checks and the review.** On your first pull request, the checks start only after a maintainer allows them. A maintainer adds the labels.
 6. **Solve every remark.** Only the owner merges.
@@ -127,9 +127,9 @@ Every pull request has a `## Proof` section, also one by the owner or an agent o
 
 | Your change | Proof |
 | --- | --- |
-| Every change | The output of the checks and tests you ran, and the commit you ran them on |
+| Every change | What `python3 tools/test_pr.py` prints at the end: every test, its result and the commit |
 | A fix | The same moment without and with the change: a video or picture, or the output of a test that fails without the fix and passes with it |
-| A new ability or setting | The output of its automated test, a video from the game, and the config of the boss in the video. Also show that leaving the setting out changes nothing |
+| A new ability or setting | The output of its automated test, a video from the game, and the config of the boss in the video. One video may show several settings. For a setting with nothing to see, the output of a test or the log is enough. Also show that leaving the setting out changes nothing |
 | Something players see or hear | A picture or video from the game, without and with the change. Something new only needs the new one |
 | Something nobody sees, such as the core | The output of a test, or the lines of the server's log, without and with the change |
 | The compatibility layer | The same, with an old plugin that you didn't change, and its name |
@@ -141,6 +141,7 @@ Every pull request has a `## Proof` section, also one by the owner or an agent o
 - **Say which one is without and which is with the change.**
 - **Pick what fits.** Use a screenshot when one moment shows it, and a short video when it is about movement, sound or timing.
 - **Paste real output.** Never type or change it yourself. Shorten it only where you say so.
+- **Recording is free** with [OBS](https://obsproject.com), or with the Snipping Tool of Windows 11. GitHub takes a video of at most 10 MB, as `.mp4`, `.mov` or `.webm`. "Record it" in [docs/testing-in-game.md](docs/testing-in-game.md) says how to keep it small and your name out of it.
 - **An agent can't record the game?** Then the person it works for does that.
 - **Record it in the game**, on a server that runs the code of that pull request. Do not use mock-ups or edited pictures. Cropping is fine.
 - **Keep private things out of view.** Everyone can see these files, so check for player names, Steam IDs, chat and server addresses first.
@@ -324,6 +325,8 @@ It also warns about every new or changed text for players. Those come from a per
 
 ## Compiling
 
+The commands here are for Linux. On Windows, run them in [WSL](https://learn.microsoft.com/windows/wsl/install). Python scripts in `tools/` also run on Windows itself, with `python` instead of `python3`.
+
 Continuous integration compiles every pull request with SourceMod 1.12 and 1.13. The core and the default, menu and spell menu abilities are compiled without the optional includes too, and everything with them. Both must pass, so code there that uses an optional plugin must sit behind the same `#if defined` checks as the code around it. `ff2r_status_abilities`, `ff2r_power_abilities` and `ff2r_weapon_abilities` always need the optional includes. `.github/workflows/compile.yml` has the exact commands, and `.github/setup.sh` and `.github/optional.sh` fetch the includes.
 
 The easiest way to compile all plugins and the tests on your own Linux machine is this. It downloads the compiler into the folder, and needs Python 3.12 or newer, but no Docker:
@@ -390,11 +393,24 @@ For each change:
 - Play at least one full round with a boss that uses the change, and one with a default boss.
 - For compatibility layer changes, test with an unmodified old plugin.
 
+Also try what a boss maker or a player will do sooner or later:
+
+- **Again and again.** Use the ability several times in one round, also while the last use still runs, and play at least three rounds. Nothing may stay behind after the round, the boss or the map.
+- **Every setting** filled in, left empty and left out, and with 0, a number below 0 and a very high one. Then settings together, such as a delay with a duration.
+- **Every target** it accepts: one enemy, all enemies, allies, the boss, and nobody at all.
+- **Every trigger** that makes sense: the rage, a button, a timer, a kill and a hit.
+- **At a bad moment**: when the boss or the target dies, leaves, changes class or is stunned or übercharged in the middle of it.
+- **With more than one boss**, and with an ability that is on the boss twice with other settings.
+
+Say under "Tested" which of these you tried. Leave out what can't apply to your change.
+
 ### Ways to test
 
+- **`python3 tools/test_pr.py`** is required for every pull request. It runs everything that GitHub runs, on your last commit, and ends with the part for under "## Proof". It needs Linux or WSL, Git, Python 3.12 or newer, wget and Docker, and about 5 GB of disk space. It says what is missing. With only documents changed, it takes a minute and needs no Docker. Otherwise it takes 15 minutes to an hour, because it uses every ability of the plugins you changed, and all abilities when you changed the core. It says nothing during a test, so it doesn't hang. A check on the pull request fails when something in it failed, or when code changed after that commit. Then run it again. That also goes for a merge with `main` that changed the same file as you.
+  - Can't you use Docker? Let GitHub run it: open the Actions tab of your fork, allow workflows, choose "Everything" and start it on your branch. The proof is on the page of that run.
+  - The check only reads the text, so someone could type the result themselves, or change the checks in the same pull request. That's why GitHub runs the same tests again, and the review looks at every change in `tools/`, `tests/` and `.github/`.
 - **A test in `tests/`** runs on GitHub, or on your computer with Docker. Good for everything that bots can show. See [tests/README.md](tests/README.md).
-- **A server of your own with bots.** Follow the installation in the [README](README.md), then use [`tests/bots.cfg`](tests/bots.cfg).
-- **The game itself**, for what only a player sees or hears. Start your server with `-insecure` and join it.
+- **A server on your own computer, with bots and the game itself.** Needed for what only a player sees or hears. [docs/testing-in-game.md](docs/testing-in-game.md) goes from nothing to a video, step by step.
 
 All of this is free: TF2, a TF2 server on your own computer and Docker. Nobody tests your change for you. If you can't test it, open an issue instead, so someone else can make it.
 

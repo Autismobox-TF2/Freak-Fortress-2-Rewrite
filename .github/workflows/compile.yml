@@ -31,11 +31,7 @@ jobs:
         working-directory: ./
       
       - name: Minimum Compile ${{ matrix.sm-version }}
-        run: |
-          spcomp -E -O2 -v2 -i "include" freak_fortress_2.sp
-          spcomp -E -O2 -v2 -i "include" ff2r_default_abilities.sp
-          spcomp -E -O2 -v2 -i "include" ff2r_menu_abilities.sp
-          spcomp -E -O2 -v2 -i "include" ff2r_spellmenu_abilities.sp
+        run: bash "$GITHUB_WORKSPACE/.github/compile_minimum.sh"
         working-directory: ${{ env.SCRIPTS_PATH }}
       
       - name: Install Optional Includes
@@ -48,12 +44,4 @@ jobs:
       
       # The same as for a release, so a mistake there shows up before the merge
       - name: Check the Packages
-        run: |
-          ls "$SCRIPTS_PATH/plugins" > "$RUNNER_TEMP/plugins.txt"
-          bash -e .github/package.sh
-          for package in New-Server-Files Update-Existing-Server-Files; do
-            ls $package/addons/sourcemod/plugins | diff "$RUNNER_TEMP/plugins.txt" - || { echo "::error::$package doesn't have all plugins"; exit 1; }
-          done
-          for package in New-Server-Files Update-Existing-Server-Files Ability-Plugins Epic-Scout Gray-Mann Blitzkrieg; do
-            [ -n "$(find $package -type f)" ] || { echo "::error::$package is empty"; exit 1; }
-          done
+        run: bash .github/check_packages.sh
